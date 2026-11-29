@@ -272,6 +272,29 @@ fn sanskrit_dependent_vowels() {
     );
 }
 
+#[test]
+fn sanskrit_vowel_after_dependent_vowel() {
+    // A dependent vowel followed by an independent vowel (hiatus), e.g. साई,
+    // भाई. The second vowel must not replace the first vowel mark.
+    // See https://github.com/ambuda-org/vidyut/issues/253
+    assert_two_way_pairwise(&[
+        (Devanagari, "साई साइ साउ साऊ साए साओ साऋ भाई"),
+        (Iast, "sāī sāi sāu sāū sāe sāo sāṛ bhāī"),
+        (HarvardKyoto, "sAI sAi sAu sAU sAe sAo sAR bhAI"),
+        (Slp1, "sAI sAi sAu sAU sAe sAo sAf BAI"),
+        (Telugu, "సాఈ సాఇ సాఉ సాఊ సాఏ సాఓ సాఋ భాఈ"),
+        (Iso15919, "sāī sāi sāu sāū sāē sāō sār̥ bhāī"),
+    ]);
+
+    // Other vowel marks, and a mark followed by anusvara, visarga or avagraha.
+    assert_two_way_pairwise(&[
+        (Devanagari, "कीअ कुइ केउ कोआ कृअ साअ कांअ काःअ काऽइ"),
+        (Iast, "kīa kui keu koā kṛa sāa kāṃa kāḥa kā'i"),
+        (HarvardKyoto, "kIa kui keu koA kRa sAa kAMa kAHa kA'i"),
+        (Slp1, "kIa kui keu koA kfa sAa kAMa kAHa kA'i"),
+    ]);
+}
+
 // TODO: not very familiar with pluta, check with someone who knows better.
 #[test]
 fn sanskrit_pluta() {

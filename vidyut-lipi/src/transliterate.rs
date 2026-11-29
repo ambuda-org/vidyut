@@ -151,6 +151,9 @@ fn transliterate_inner(input: &str, mapping: &Mapping) -> String {
                         if let Some(mark) = mapping.marks.get(key) {
                             output.pop();
                             text = mark;
+                            // The vowel mark completes the syllable, so a vowel that follows
+                            // (as in "sāī") is an independent vowel, not another mark.
+                            had_virama = false;
                         }
                     }
 
