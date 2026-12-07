@@ -1686,9 +1686,26 @@ pub fn run_before_dvitva(p: &mut Prakriya, is_lun: bool, skip_at_agama: bool) ->
     //
     // A sup is never marked: no pratyaya is prescribed after it alone, even if one comes later in
     // the word (such as the kvip after the dhatu of an upapada samasa).
-    let i_last_pratyaya = p.terms().iter().rposition(|t| t.is_pratyaya());
+    //
+    // In a samasa, a sup that was deleted by luk (2.4.71) does not make the terms before it an
+    // anga (1.1.63, na lumatAGgasya): BU + ta + [su~] + Atman has no anga. Elsewhere, a luk-sup
+    // is still counted for now, since other rules rely on it (7.1.23 and 7.3.108, he vAre).
+    //
+    // A term of a finished base (such as the krdanta BUta) was already an anga in its own
+    // derivation. It is marked again only when a new pratyaya, not part of a finished base,
+    // follows it (BU + tavya + su).
+    let in_samasa = p.terms().iter().any(|t| t.is_samasa());
+    let is_nimitta = |t: &Term| t.is_pratyaya() && !(in_samasa && t.is_sup() && t.is_lupta());
+    let i_last_pratyaya = p.terms().iter().rposition(is_nimitta);
+    let i_last_new_pratyaya = p
+        .terms()
+        .iter()
+        .rposition(|t| is_nimitta(t) && !t.has_tag(T::Siddha));
     for (i, t) in p.terms_mut().iter_mut().enumerate() {
         let is_last_pratyaya = Some(i) == i_last_pratyaya;
+        if t.has_tag(T::Siddha) && !i_last_new_pratyaya.is_some_and(|j| i < j) {
+            continue;
+        }
         // `is_pratyaya` is for Snu (sunoti), etc.
         if !t.is_anga() && t.is_dhatu()
             || (t.is_pratipadika_or_nyapu() && i_last_pratyaya.is_some_and(|j| i < j))

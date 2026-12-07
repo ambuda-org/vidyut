@@ -4817,22 +4817,41 @@ mod tests {
     fn a_pratipadika_with_no_pratyaya_after_it_is_not_anga() {
         let word = first_derivation(SAMATMAN_CATURTHI);
 
-        // The base: no pratyaya follows `Atman`, so only `sama` (before the sup that was elided
-        // after it) is marked.
-        let marks: Vec<_> = word.bases[0]
-            .steps
-            .iter()
-            .filter(|s| s.code == "1.4.13")
-            .collect();
-        assert_eq!(marks.len(), 1);
-        assert_eq!(marks[0].terms, ["sama", "Atman"]);
-        assert_eq!(anga_marks(marks[0]), [true, false]);
+        // The base: no pratyaya follows `Atman`, and the sup after `sama` was deleted by luk, so
+        // nothing is marked (1.1.63).
+        let marks = word.bases[0].steps.iter().filter(|s| s.code == "1.4.13");
+        assert_eq!(marks.count(), 0);
 
         // Once `Ne` is added, `Atman` is the end of the anga.
         let marks: Vec<_> = word.steps.iter().filter(|s| s.code == "1.4.13").collect();
         assert_eq!(marks.len(), 1);
         assert_eq!(marks[0].terms, ["sama", "Atman", "e"]);
         assert_eq!(anga_marks(marks[0]), [true, true, false]);
+    }
+
+    #[test]
+    fn a_samasa_with_only_luk_sups_has_no_new_anga() {
+        // BU + ta + [su~] + Atman + [su~]: both sups are deleted by luk (2.4.71), so 1.4.13 is
+        // only in the derivation of the krdanta BUta, not in the samasa (1.1.63).
+        let word = first_derivation(
+            "(samAsa karmaDAraya \
+             (:sup (:kft (:DAtu (BU BvAdi)) kta) puM praTamA eka) \
+             (:sup (:prAtipadika Atman) puM praTamA eka))",
+        );
+        let marks: Vec<_> = word.steps.iter().filter(|s| s.code == "1.4.13").collect();
+        assert_eq!(marks.len(), 1);
+        assert_eq!(marks[0].terms, ["BU", "ta"]);
+        let i_luk = word
+            .steps
+            .iter()
+            .position(|s| s.code == "2.4.71")
+            .expect("2.4.71");
+        let i_anga = word
+            .steps
+            .iter()
+            .position(|s| s.code == "1.4.13")
+            .expect("1.4.13");
+        assert!(i_anga < i_luk);
     }
 
     #[test]
