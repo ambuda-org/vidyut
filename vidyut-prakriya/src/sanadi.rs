@@ -66,10 +66,9 @@ impl<'a> SanadiPrakriya<'a> {
         });
 
         let i_pratyaya = i_base + 1;
-        // Trigger 3.1.32 processing by adding Dhatu tag.
-        p.get_mut(i_pratyaya)
-            .expect("pratyaya was just added")
-            .add_tag(T::Dhatu);
+        // sanAdyantA DAtavaH: the base with its sanadi pratyaya is a dhatu. Later rules (it-samjna,
+        // the anga rules) rely on the tag, so it is added at once.
+        p.run_at("3.1.32", i_pratyaya, |t| t.add_tag(T::Dhatu));
         it_samjna::run(p, i_pratyaya).expect("ok")
     }
 

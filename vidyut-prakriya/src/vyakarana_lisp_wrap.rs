@@ -4830,6 +4830,45 @@ mod tests {
     }
 
     #[test]
+    fn a_sanadi_pratyaya_is_an_anga_only_when_a_pratyaya_follows_it() {
+        let word = first_derivation(r"(kft (:DAtu (qukf\Y tanAdi) (sanAdi Ric)) lyu~w)");
+        let marks: Vec<_> = word.steps.iter().filter(|s| s.code == "1.4.13").collect();
+        assert_eq!(marks.len(), 2);
+        // In kf + Ric, only kf is an anga.
+        assert_eq!(marks[0].terms, ["kf", "i"]);
+        assert_eq!(anga_marks(marks[0]), [true, false]);
+        // Before lyuw, kAri is the anga.
+        assert_eq!(marks[1].terms, ["kAr", "i", "ana"]);
+        assert_eq!(anga_marks(marks[1]), [true, true, false]);
+    }
+
+    #[test]
+    fn rule_3_1_32_makes_each_sanadi_pratyaya_a_dhatu() {
+        let word = first_derivation(r"(kft (:DAtu (qukf\Y tanAdi) (sanAdi Ric)) lyu~w)");
+        let i = word
+            .steps
+            .iter()
+            .position(|s| s.code == "3.1.32")
+            .expect("3.1.32");
+        assert_eq!(word.steps[i - 1].code, "3.1.26");
+        let step = &word.steps[i];
+        assert_eq!(step.terms, ["kf", "Ric"]);
+        assert!(step.samjnas[1].added.contains(&"DAtu"));
+        // The step before it does not yet show Ric as a dhatu.
+        assert!(!word.steps[i - 1].samjnas[1].samjnas.contains(&"DAtu"));
+
+        // One 3.1.32 for each sanadi pratyaya.
+        let word = first_derivation(
+            "(tiN (:DAtu (BU BvAdi) (sanAdi san Ric)) (la~w kartari praTama eka))",
+        );
+        let codes: Vec<_> = word.steps.iter().map(|s| s.code.as_str()).collect();
+        let after = |code: &str| codes[codes.iter().position(|c| *c == code).unwrap() + 1];
+        assert_eq!(codes.iter().filter(|c| **c == "3.1.32").count(), 2);
+        assert_eq!(after("3.1.7"), "3.1.32");
+        assert_eq!(after("3.1.26"), "3.1.32");
+    }
+
+    #[test]
     fn a_samasa_with_only_luk_sups_has_no_new_anga() {
         // BU + ta + [su~] + Atman + [su~]: both sups are deleted by luk (2.4.71), so 1.4.13 is
         // only in the derivation of the krdanta BUta, not in the samasa (1.1.63).

@@ -228,13 +228,6 @@ fn prepare_dhatu_inner(p: &mut Prakriya, dhatu: &Dhatu, args: MainArgs) -> Resul
         }
     }
 
-    if p.terms()
-        .last()
-        .is_some_and(|t| t.has_all_tags(&[Tag::Dhatu, Tag::Pratyaya]))
-    {
-        // This is an indicator of a 3.1.32 dhatu samjna
-        p.step("3.1.32");
-    }
     // The `dhatu + Ric` pair is complete. Later passes of the anga rules must not apply its own
     // rules to it again (7.2.116 for `jYap + Ric`), so we seal it. We seal the pair only, not the
     // sanadi pratyayas that follow it: rules such as 7.4.54 still change those after this point.

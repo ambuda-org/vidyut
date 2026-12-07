@@ -1707,7 +1707,10 @@ pub fn run_before_dvitva(p: &mut Prakriya, is_lun: bool, skip_at_agama: bool) ->
             continue;
         }
         // `is_pratyaya` is for Snu (sunoti), etc.
-        if !t.is_anga() && t.is_dhatu()
+        //
+        // A sanadi pratyaya is also a dhatu (3.1.32), but it is not an anga while it is the last
+        // pratyaya: in kf + Ric, only kf is (for 7.2.115). Once lyuw follows, kAri is the anga.
+        if !t.is_anga() && t.is_dhatu() && !(t.is_pratyaya() && is_last_pratyaya)
             || (t.is_pratipadika_or_nyapu() && i_last_pratyaya.is_some_and(|j| i < j))
             || (t.is_pratyaya() && !is_last_pratyaya && !t.is_sup())
         {
