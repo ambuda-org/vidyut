@@ -2,7 +2,8 @@
 //!
 //! `encode_expression` turns an expression (see `vyakarana_lisp_wrap`) into a short URL-safe string,
 //! and `decode_expression` turns that string back into the expression, written in its canonical
-//! form: on one line, with the aliases of list heads replaced by the canonical names. Evaluating
+//! form: on one line, with the aliases of list heads replaced by the canonical names, and the alias
+//! `unAdi:` of the uṇādi prefix replaced by `uRAdi:`. Evaluating
 //! the canonical form gives the same result as the original. Whitespace and the spelling of aliases
 //! are not kept.
 //!
@@ -222,11 +223,14 @@ fn canonical_name(word: &str) -> &str {
 fn encode_node(node: &Sexp, is_head: bool, out: &mut Vec<u8>) -> Result<(), CodecError> {
     match node {
         Sexp::Atom(word) => {
-            // Only the first word of a list is an alias of a head. Other words are text.
+            // Only the first word of a list is an alias of a head. Other words are text, but the
+            // alias `unAdi:` of the uṇādi prefix is written as `uRAdi:`.
+            let other;
             let word = if is_head {
                 canonical_name(word)
             } else {
-                word.as_str()
+                other = crate::vyakarana_lisp_wrap::canonical_krt_word(word);
+                other.as_ref()
             };
             if word.is_empty() || !word.bytes().all(is_word_byte) {
                 return Err(CodecError::InvalidExpression(format!(
@@ -399,8 +403,8 @@ mod tests {
     use crate::{Dhatupatha, Vyakarana};
 
     /// The number of entries of `VOCAB` that are frozen, and the digest of those entries.
-    const FROZEN_WORDS: usize = 940;
-    const FROZEN_DIGEST: &str = "6fa402cce9c6ced0374cbe440e2ad5dc70bcc53a63de296f422b5c49cea99559";
+    const FROZEN_WORDS: usize = 1031;
+    const FROZEN_DIGEST: &str = "a54414e0a90a5d306fa96f28f58edaeeccb7d0a02a3cba380b8dcd700c041462";
 
     const SAMPLE: &str = "(tiN (:DAtu (BU BvAdi)) (la~w kartari praTama eka))";
     const LONG: &str = "(sup (:samAsa karmaDAraya (:sup (:samAsa tatpuruza (:sup (:tadDita \
@@ -454,6 +458,16 @@ mod tests {
         assert_eq!(
             decoded,
             "(kft (:DAtu (BU BvAdi) (sanAdi san)) tavya (arTa Karta))"
+        );
+        // The alias `unAdi:` of the uṇādi prefix is written as `uRAdi:`.
+        let encoded = encode_expression("(kft (:DAtu (zWA\\ BvAdi)) unAdi:Ru)").unwrap();
+        assert_eq!(
+            encoded,
+            encode_expression("(kft (:DAtu (zWA\\ BvAdi)) uRAdi:Ru)").unwrap()
+        );
+        assert_eq!(
+            decode_expression(&encoded).unwrap(),
+            "(kft (:DAtu (zWA\\ BvAdi)) uRAdi:Ru)"
         );
         // A stem that spells an alias is not a head, so it is kept.
         let encoded = encode_expression("(sup (:prAtipadika artha) puM praTamA eka)").unwrap();

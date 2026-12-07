@@ -195,6 +195,19 @@ describe("Lisp expressions", () => {
     expect(r.vigraha[0].linga).toBe("");
   });
 
+  it("suggests uRAdi: and accepts its alias unAdi:", () => {
+    const krts = vidyut.lispCompletions().krts;
+    expect(krts).toContain("uRAdi:Ru");
+    expect(krts.some((k) => k.startsWith("unAdi:"))).toBe(false);
+    const canonical = vidyut.evaluateLisp("(kft (:DAtu (zWA\\ BvAdi)) uRAdi:Ru)");
+    const alias = vidyut.evaluateLisp("(kft (:DAtu (zWA\\ BvAdi)) unAdi:Ru)");
+    expect(canonical.error).toBeFalsy();
+    expect(alias).toEqual(canonical);
+    // A link made with the alias opens with the canonical prefix.
+    const link = vidyut.encodeLisp("(kft (:DAtu (zWA\\ BvAdi)) unAdi:Ru)").value;
+    expect(vidyut.decodeLisp(link).value).toBe("(kft (:DAtu (zWA\\ BvAdi)) uRAdi:Ru)");
+  });
+
   it("uses the form of yad of (vigraha-pada ...) in the vigraha", () => {
     const r = vidyut.evaluateLisp(
       "(samAsa bahuvrIhi (:sup (:prAtipadika prApta) napuMsaka praTamA eka)" +

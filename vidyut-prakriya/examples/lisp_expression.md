@@ -393,12 +393,13 @@ from `regressions.rs` (`test_nama_dhatu_Ric`, `kaumudi_2677__test`) and `kaumudi
 
 An uṇādi pratyaya is written in the same slot as any other `KRT`. There is no separate head. Base
 kṛts are tried first, so a label that is both a base kṛt and an uṇādi pratyaya always means the
-base kṛt. To select the uṇādi pratyaya in such a case, put `unAdi:` before its label: `Ru` is the
-base kṛt `ru`, and `unAdi:Ru` is the uṇādi `Ru` (the editor suggests these spellings).
+base kṛt. To select the uṇādi pratyaya in such a case, put `uRAdi:` before its label: `Ru` is the
+base kṛt `ru`, and `uRAdi:Ru` is the uṇādi `Ru` (the editor suggests these spellings). `unAdi:` is
+accepted as an alias of `uRAdi:`.
 
 | Expression | Forms |
 |---|---|
-| [`(kft (:DAtu (zWA\ BvAdi)) unAdi:Ru)`](index.html?tab=advanced&lisp=%28kft%20%28%3ADAtu%20%28zWA%5C%20BvAdi%29%29%20unAdi%3ARu%29) | `sTARu` |
+| [`(kft (:DAtu (zWA\ BvAdi)) uRAdi:Ru)`](index.html?tab=advanced&lisp=%28kft%20%28%3ADAtu%20%28zWA%5C%20BvAdi%29%29%20uRAdi%3ARu%29) | `sTARu` |
 | [`(kft (:DAtu (qukf\Y tanAdi)) uR)`](index.html?tab=advanced&lisp=%28kft%20%28%3ADAtu%20%28qukf%5CY%20tanAdi%29%29%20uR%29) | `kAru` |
 | [`(kft (:DAtu (jIva~ BvAdi)) radAnuk)`](index.html?tab=advanced&lisp=%28kft%20%28%3ADAtu%20%28jIva~%20BvAdi%29%29%20radAnuk%29) | `jIradAnu` |
 | [`(kft (:DAtu (ava~ BvAdi)) wizac)`](index.html?tab=advanced&lisp=%28kft%20%28%3ADAtu%20%28ava~%20BvAdi%29%29%20wizac%29) | `aviza` |

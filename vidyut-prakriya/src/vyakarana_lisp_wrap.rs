@@ -79,7 +79,8 @@
 //! ```
 //!
 //! `KRT` is an SLP1 label or variant name of a kRt pratyaya. `BaseKrt` is tried before `Unadi`; the
-//! prefix `unAdi:` selects an `Unadi` only (`unAdi:Ru`, since `Ru` alone is the `BaseKrt` `ru`).
+//! prefix `uRAdi:` selects an `Unadi` only (`uRAdi:Ru`, since `Ru` alone is the `BaseKrt` `ru`).
+//! `unAdi:` is accepted as an alias of `uRAdi:`.
 //! `TADDHITA` is the same for taddhita pratyayas. In place of a `TADDHITA`, `*` tries each of them
 //! and shows those that derive a form with the sense of `(arTa ...)`, which must be given. It is
 //! allowed only in a `(tadDita ...)` command, not in a nested one. `KRT_ARTHA` and `TADDHITA_ARTHA` are SLP1
@@ -505,8 +506,19 @@ fn parse_artha<'a, T: serde::Deserialize<'a>>(name: &str, value: &'a str) -> Res
     T::deserialize(de).map_err(|_| format!("invalid value for `{}`: `{}`", name, value))
 }
 
-/// The prefix that selects an `Unadi` in a krt slot (`unAdi:Ru`).
-const UNADI_PREFIX: &str = "unAdi:";
+/// The prefix that selects an `Unadi` in a krt slot (`uRAdi:Ru`).
+const UNADI_PREFIX: &str = "uRAdi:";
+
+/// An alias of `UNADI_PREFIX`, read as if it were `uRAdi:`.
+const UNADI_PREFIX_ALIAS: &str = "unAdi:";
+
+/// Returns `word` with the alias `unAdi:` replaced by `uRAdi:`. Other words are returned as is.
+pub(crate) fn canonical_krt_word(word: &str) -> std::borrow::Cow<'_, str> {
+    match word.strip_prefix(UNADI_PREFIX_ALIAS) {
+        Some(rest) => std::borrow::Cow::Owned(format!("{}{}", UNADI_PREFIX, rest)),
+        None => std::borrow::Cow::Borrowed(word),
+    }
+}
 
 /// The engine's label for kvip, which has no `i` (its `v` is what remains of it).
 const KVIP_ENGINE_LABEL: &str = "kvp";
@@ -518,7 +530,7 @@ const KVIP_LISP_LABEL: &str = "kvip";
 ///
 /// The engine labels kvip `kvp`, but the grammar writes it `kvip`. `kvi~p` and `kvp` are also
 /// accepted when a krt is read, so earlier expressions still work. The label of an `Unadi` may
-/// have the `unAdi:` prefix.
+/// have the `uRAdi:` prefix.
 fn lisp_krt_label(label: &str) -> String {
     match label.strip_prefix(UNADI_PREFIX) {
         Some(rest) => format!("{}{}", UNADI_PREFIX, lisp_krt_label(rest)),
@@ -535,15 +547,16 @@ fn lisp_term_text(text: &str) -> String {
 /// Parses a krt-pratyaya from its SLP1 label or variant name.
 ///
 /// `BaseKrt` is tried first, then `Unadi`. A few labels are in both, and `BaseKrt` wins. The old
-/// spelling `kvi~p` of kvip is accepted.
+/// spelling `kvi~p` of kvip is accepted, and so is the alias `unAdi:` of `uRAdi:`.
 pub fn parse_krt(s: &str) -> Result<Krt, String> {
     let s = if s == "kvi~p" { "kvip" } else { s };
-    let s = &s.replace("unAdi:kvi~p", "unAdi:kvip");
-    // `unAdi:Ru` selects the Unadi even when a BaseKrt matches the label.
+    let s = canonical_krt_word(s);
+    let s = &s.replace("uRAdi:kvi~p", "uRAdi:kvip");
+    // `uRAdi:Ru` selects the Unadi even when a BaseKrt matches the label.
     if let Some(label) = s.strip_prefix(UNADI_PREFIX) {
         return parse_enum!(Unadi, label)
             .map(Krt::from)
-            .map_err(|_| format!("invalid unAdi value: `{}`", label));
+            .map_err(|_| format!("invalid uRAdi value: `{}`", label));
     }
     if let Ok(k) = parse_enum!(BaseKrt, s) {
         return Ok(Krt::from(k));
@@ -615,7 +628,7 @@ pub fn completions() -> Completions {
     krts.dedup();
     let mut seen = std::collections::HashSet::new();
     krts.retain(|k| seen.insert(k.clone()));
-    // An uṇādi that a base kṛt shadows (`Ru` is read as `ru`) is reached with the `unAdi:` prefix.
+    // An uṇādi that a base kṛt shadows (`Ru` is read as `ru`) is reached with the `uRAdi:` prefix.
     for unadi in Unadi::iter() {
         let label = unadi.as_str();
         if parse_krt(label).ok() != Some(Krt::from(unadi)) {
@@ -3026,13 +3039,15 @@ mod tests {
         let expected = parse_krt("kvip").expect("ok");
         assert_eq!(parse_krt("kvp"), Ok(expected));
         assert_eq!(parse_krt("kvi~p"), Ok(expected));
-        let unadi = parse_krt("unAdi:kvip").expect("ok");
+        let unadi = parse_krt("uRAdi:kvip").expect("ok");
         assert_ne!(unadi, expected);
+        assert_eq!(parse_krt("uRAdi:kvi~p"), Ok(unadi));
+        assert_eq!(parse_krt("unAdi:kvip"), Ok(unadi));
         assert_eq!(parse_krt("unAdi:kvi~p"), Ok(unadi));
 
         let krts = completions().krts;
         assert!(krts.iter().any(|k| k == "kvip"));
-        assert!(krts.iter().any(|k| k == "unAdi:kvip"));
+        assert!(krts.iter().any(|k| k == "uRAdi:kvip"));
         assert!(!krts
             .iter()
             .any(|k| k.contains("kvp") || k.contains("kvi~p")));
@@ -3119,15 +3134,32 @@ mod tests {
         }
         // `Ru` alone is the base krt `ru`.
         assert_eq!(parse_krt("Ru").unwrap(), Krt::from(BaseKrt::ru));
-        assert_eq!(parse_krt("unAdi:Ru").unwrap(), Krt::from(Unadi::Ru));
+        assert_eq!(parse_krt("uRAdi:Ru").unwrap(), Krt::from(Unadi::Ru));
+        assert!(parse_krt("uRAdi:nosuch").is_err());
+        assert!(parse_krt("uRAdi:").is_err());
+    }
+
+    #[test]
+    fn unadi_prefix_has_the_alias_unadi() {
+        for unadi in Unadi::iter() {
+            let label = format!("{}{}", UNADI_PREFIX_ALIAS, unadi.as_str());
+            assert_eq!(parse_krt(&label).unwrap(), Krt::from(unadi), "{}", label);
+        }
         assert!(parse_krt("unAdi:nosuch").is_err());
-        assert!(parse_krt("unAdi:").is_err());
+        assert_eq!(
+            derived_forms("(kft (:DAtu (zWA\\ BvAdi)) unAdi:Ru)"),
+            derived_forms("(kft (:DAtu (zWA\\ BvAdi)) uRAdi:Ru)")
+        );
+        // The editor suggests only the canonical prefix.
+        let krts = completions().krts;
+        assert!(krts.iter().any(|k| k == "uRAdi:Ru"));
+        assert!(!krts.iter().any(|k| k.starts_with(UNADI_PREFIX_ALIAS)));
     }
 
     #[test]
     fn unadi_prefix_derives_stha_nu() {
         // 3.37 sTARu (the label `Ru` alone is the base krt `ru`).
-        let forms = derived_forms("(kft (:DAtu (zWA\\ BvAdi)) unAdi:Ru)");
+        let forms = derived_forms("(kft (:DAtu (zWA\\ BvAdi)) uRAdi:Ru)");
         assert_eq!(forms, vec!["sTARu"]);
     }
 
@@ -5739,7 +5771,7 @@ mod tests {
         // 6.4.137 looks at the whole base: `Sar` + `man` has a consonant before `ma`, so the `a`
         // of `man` is not dropped before a vowel-initial sup.
         let r = lisp()
-            .evaluate_str("(sup (:kfdanta (:DAtu (SF kryAdi)) unAdi:manin) puM caturTI eka)")
+            .evaluate_str("(sup (:kfdanta (:DAtu (SF kryAdi)) uRAdi:manin) puM caturTI eka)")
             .unwrap();
         let mut forms = Vec::new();
         for block in &r.blocks {
