@@ -2,7 +2,7 @@ extern crate test_utils;
 use test_utils::*;
 use vidyut_prakriya::args::Gana::*;
 use vidyut_prakriya::args::Linga::*;
-use vidyut_prakriya::args::{BaseKrt as Krt, Unadi};
+use vidyut_prakriya::args::{BaseKrt as Krt, SamasaType, Unadi, Vacana, Vibhakti};
 
 #[test]
 fn sk_443() {
@@ -133,6 +133,14 @@ fn sk_446() {
     assert_has_sup_3s(&caksus, Napumsaka, &["cakzuzA"]);
     assert_has_sup_3d(&caksus, Napumsaka, &["cakzurByAm"]);
 
+    // Unadi 2.118 (eterRicca): usi after i\R, with Rit.
+    let ayus = create_krdanta("Ayus", &[], &d("i\\R", Adadi), Unadi::usi);
+    assert_has_sup_1s(&ayus, Napumsaka, &["AyuH"]);
+    assert_has_sup_1d(&ayus, Napumsaka, &["AyuzI"]);
+    assert_has_sup_1p(&ayus, Napumsaka, &["AyUMzi"]);
+    assert_has_sup_3s(&ayus, Napumsaka, &["AyuzA"]);
+    assert_has_sup_3d(&ayus, Napumsaka, &["AyurByAm"]);
+
     let havis = create_krdanta("havis", &[], &d("hu\\", Juhotyadi), Unadi::isi);
     assert_has_sup_1s(&havis, Napumsaka, &["haviH"]);
     assert_has_sup_1d(&havis, Napumsaka, &["havizI"]);
@@ -152,7 +160,14 @@ fn sk_446() {
     assert_has_sup_3s("payas", Napumsaka, &["payasA"]);
     assert_has_sup_3d("payas", Napumsaka, &["payoByAm"]);
 
-    let supums = bahuvrihi("su", "pums");
+    // su (pUjAyAm) is a prAdi
+    let supums = samasa(
+        SamasaType::Tatpurusha,
+        vec![
+            pada_avyaya("su"),
+            pada("pums", Pum, Vibhakti::Prathama, Vacana::Eka),
+        ],
+    );
     assert_has_sup_1s(&supums, Napumsaka, &["supum"]);
     assert_has_sup_1d(&supums, Napumsaka, &["supuMsI"]);
     assert_has_sup_1p(&supums, Napumsaka, &["supumAMsi"]);

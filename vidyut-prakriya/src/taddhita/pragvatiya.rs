@@ -17,6 +17,20 @@ fn try_base_cases(tp: &mut TaddhitaPrakriya, _code: impl Into<Rule>) {
     tp.try_add("5.1.18", P::WaY);
 }
 
+/// The stems of 5.1.41, which 5.1.42 and 5.1.43 take with the same pratyayas.
+const BHUMI_STEMS: [&str; 2] = ["sarvaBUmi", "pfTivI"];
+
+/// Adds `aR` after `sarvaBUmi` (sArvaBOma) or `aY` after `pfTivI` (pArTiva) by `code`, in the
+/// sense of `code`.
+fn try_bhumi_rule(tp: &mut TaddhitaPrakriya, code: &'static str) {
+    use Taddhita as P;
+    let prati = tp.prati();
+    if prati.has_text_in(&BHUMI_STEMS) {
+        let sub = if prati.has_text("sarvaBUmi") { P::aR } else { P::aY };
+        tp.try_add(code, sub);
+    }
+}
+
 fn is_parimana(t: &Term) -> bool {
     t.has_text_in(&["prasTa", "kuqava"])
 }
@@ -90,15 +104,25 @@ pub fn run(tp: &mut TaddhitaPrakriya) {
             let code = "5.1.40";
             tp.try_add(code, yat);
             tp.try_add(code, Ca);
-        } else if prati.has_text_in(&["sarvaBUmi", "pfTivI"]) {
-            // sArvaBOma, pArTiva
-            let sub = if prati.has_text("sarvaBUmi") { aR } else { aY };
-            tp.try_add("5.1.41", sub);
+        } else if prati.has_text_in(&BHUMI_STEMS) {
+            try_bhumi_rule(tp, "5.1.41");
         } else {
             if prati.has_text("sannipAta") {
                 tp.p.step(Varttika("5.1.38.2"));
             }
             try_base_cases_arhiya(tp, "5.1.38");
+        }
+    });
+
+    tp.with_context(TasyaIshvara, |tp| {
+        try_bhumi_rule(tp, "5.1.42");
+    });
+
+    tp.with_context(TatraVidita, |tp| {
+        try_bhumi_rule(tp, "5.1.43");
+        if tp.prati().has_text_in(&["loka", "sarvaloka"]) {
+            // lOkika, sArvalOkika
+            tp.try_add("5.1.44", WaY);
         }
     });
 

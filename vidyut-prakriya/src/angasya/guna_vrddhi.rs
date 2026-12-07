@@ -1,5 +1,6 @@
 use crate::args::Agama as A;
 use crate::args::Aupadeshika as Au;
+use crate::args::BaseKrt as K;
 use crate::args::Gana;
 use crate::args::Lakara::*;
 use crate::args::Sanadi as S;
@@ -9,6 +10,7 @@ use crate::args::Vikarana as V;
 use crate::core::operators as op;
 use crate::core::Rule::Varttika;
 use crate::core::{Code, Prakriya, Rule, Tag as T, Term, TermView};
+use crate::ganapatha::{ANUSHATIKADI_SPLITS, SVAGATADI};
 use crate::sounds as al;
 use crate::sounds::{Set, AC, HAL, IK};
 
@@ -107,7 +109,10 @@ impl<'a> GunaVrddhiPrakriya<'a> {
         }) && n.has_tag(T::Ardhadhatuka)
         {
             self.try_block("1.1.4");
-        } else if n.is_knit() {
+        } else if n.is_knit() && !(n.has_tag(T::Rit) && is_non_ik_upadha(anga)) {
+            // 1.1.5 blocks only the guna/vrddhi of `ik` vowels (1.1.3). The `a --> A` of 7.2.116
+            // is not an `ik` change, so a `Rit` pratyaya such as the kirac of `ASira` (1.52)
+            // can still cause it even though it is kit.
             self.try_block("1.1.5");
         } else if anga.is_any_u(&[Au::dIDIN, Au::vevIN]) || anga.is_it_agama() {
             self.try_block("1.1.6");
@@ -138,6 +143,47 @@ impl<'a> GunaVrddhiPrakriya<'a> {
     }
 }
 
+/// Returns whether the anga ends in a consonant and has `a` as its upadha, so that only the `a -->
+/// A` of 7.2.116 (not an `ik` change) is possible.
+fn is_non_ik_upadha(anga: &Term) -> bool {
+    anga.has_upadha('a') && anga.has_antya(HAL)
+}
+
+/// Returns the index of the first term with a vowel if 7.3.3 applies to it: it is a pada whose only
+/// vowel is a final `ik` that becomes `y` or `v` before the next term (`su` in `su + aSva`).
+fn find_padanta_yv(p: &Prakriya) -> Option<usize> {
+    let i = p.find_first_where(|t| t.has_ac())?;
+    let t = p.get(i)?;
+    // The pada is followed by its empty sup.
+    let is_pada = p.has(i + 1, |x| x.is_empty() && x.is_pada());
+    let is_i = t.text.ends_with(['i', 'I']);
+    let is_u = t.text.ends_with(['u', 'U']);
+    if !is_pada || !(is_i || is_u) || t.text.chars().filter(|c| al::is_ac(*c)).count() != 1 {
+        return None;
+    }
+
+    // Before a similar vowel, there is no `y` or `v`.
+    let next = p.get(p.next_not_empty(i)?)?.adi()?;
+    let is_similar = if is_i { "iI" } else { "uU" }.contains(next);
+    (al::is_ac(next) && !is_similar).then_some(i)
+}
+
+/// Returns whether the stem before the taddhita at `i_n` is in *svAgatAdi* (7.3.7). `i_yv` is the
+/// term whose final `ik` would become `y` or `v`, if any.
+fn is_svagatadi(p: &Prakriya, i_yv: Option<usize>, i_n: usize) -> Option<bool> {
+    let i = p.find_first_where(|t| t.has_ac())?;
+    let mut stem = p.get(i)?.text.clone();
+    // The gana has its words with sandhi: `su + Agata` is `svAgata`.
+    if i_yv.is_some() {
+        let ik = stem.pop()?;
+        stem.push(if matches!(ik, 'i' | 'I') { 'y' } else { 'v' });
+    }
+    for t in &p.terms()[i + 1..i_n] {
+        stem.push_str(&t.text);
+    }
+    Some(SVAGATADI.items().contains(&stem.as_str()))
+}
+
 /// Tries rules that cause vrddhi when a taddhita-pratyaya follows.
 fn try_taddhita_vrddhi(p: &mut Prakriya, i_anga: usize, i_n: usize) -> Option<()> {
     const DVARA_ADI: &[&str] = &[
@@ -146,7 +192,10 @@ fn try_taddhita_vrddhi(p: &mut Prakriya, i_anga: usize, i_n: usize) -> Option<()
     ];
 
     let anga = p.get(i_anga)?;
-    let n = p.get_if(i_n, |t| t.is_taddhita())?;
+    // A taddhita that belongs to a finished base has already caused its own vrddhi. Without this
+    // check, vrddhi would apply again to the first vowel of the whole prakriya, which for a
+    // samasa is in an earlier member.
+    let n = p.get_if(i_n, |t| t.is_taddhita() && !t.is_settled())?;
 
     let rule = if n.has_tag_in(&[T::Yit, T::Rit]) {
         "7.2.117"
@@ -160,26 +209,76 @@ fn try_taddhita_vrddhi(p: &mut Prakriya, i_anga: usize, i_n: usize) -> Option<()
         p.run_at("7.3.2", i_anga, |t| t.find_and_replace_text("y", "iy"));
     }
 
+    // 7.3.20 needs the text of the base before the vrddhi of its first vowel.
+    let base_len: usize = p.terms()[..=i_anga].iter().map(|t| t.text.len()).sum();
+    let anushatikadi_split = anushatikadi_split(p, i_anga);
+    let hrd_bhaga_split = hrd_bhaga_sindhu_split(p, i_anga);
+
+    // 7.3.21 and 6.3.28 act only after the vrddhi of the first member below.
+    let is_devata_dvandva = p
+        .find_first_where(|t| t.has_tag(T::FlagDevataUttara))
+        .is_some();
+
+    // 7.3.1 - 7.3.5 replace the vrddhi of the stem's first vowel, so they apply only if their word
+    // has that vowel: `sva` in `pratisva` does not.
+    let is_adi = p.find_first_where(|t| t.has_ac()) == Some(i_anga);
+
+    let i_padanta_yv = find_padanta_yv(p);
+    let is_svagatadi = is_svagatadi(p, i_padanta_yv, i_n)?;
+
     let anga = p.get(i_anga)?;
-    if anga.is_any_phit(&["devikA", "SiMSapA", "dityavAh", "dIrGasatra", "Sreyas"]) {
+    // 7.3.6 applies to a stem of reciprocal action, which we recognize by its Rac.
+    let is_karmavyatihara = p.terms()[..i_n].iter().any(|t| t.is(K::Rac));
+    let no_aic = if is_karmavyatihara {
+        Some("7.3.6")
+    } else if is_svagatadi {
+        Some("7.3.7")
+    } else {
+        None
+    };
+
+    if let Some(code) = no_aic {
+        // vyAvakroSI, svAgatika: no aic, so the vowel after the `y` or `v` takes the usual vrddhi.
+        p.step(code);
+        let i_ac = match i_padanta_yv {
+            Some(i) => p.next_not_empty(i)?,
+            None => p.find_first_where(|t| t.has_ac())?,
+        };
+        let adi = p.get(i_ac)?;
+        let adi_ac = adi.text.find(al::is_ac)?;
+        let vrddhi = al::to_vrddhi(adi.get(adi_ac)?)?;
+        p.run_at(rule, i_ac, |t| t.set_at(adi_ac, vrddhi));
+    } else if let Some(i) = i_padanta_yv {
+        // vEyAkaraRa, sOvaSva
+        p.run_at("7.3.3", i, |t| {
+            let aic = if t.text.ends_with(['i', 'I']) {
+                "Ey"
+            } else {
+                "Ov"
+            };
+            t.text.pop();
+            t.text.push_str(aic);
+        });
+    } else if is_adi && anga.is_any_phit(&["devikA", "SiMSapA", "dityavAh", "dIrGasatra", "Sreyas"])
+    {
         // dAvikA, ...
         let adi_ac = anga.text.find(al::is_ac)?;
         p.run_at("7.3.1", i_anga, |t| t.set_at(adi_ac, "A"));
-    } else if anga.starts_with("vy") {
+    } else if is_adi && anga.starts_with("vy") {
         // HACK: should properly be only with vi-upasarga.
         // TODO: also apply for sv-, .etc.
         p.run_at("7.3.3", i_anga, |t| t.text.replace_range(..2, "vEy"));
-    } else if anga.is_any_phit(DVARA_ADI) {
+    } else if is_adi && anga.is_any_phit(DVARA_ADI) {
         // dvAra -> dOvArika, ...
         p.run_at("7.3.4", i_anga, |t| {
-            let i_yan = t.text.rfind(|c| c == 'y' || c == 'v').expect("ok");
+            let i_yan = t.text.rfind(['y', 'v']).expect("ok");
             if t.get(i_yan) == Some('y') {
                 t.text.insert(i_yan, 'E');
             } else {
                 t.text.insert(i_yan, 'O');
             }
         });
-    } else if anga.has_text("nyagroDa") {
+    } else if is_adi && anga.has_text("nyagroDa") {
         p.run_at("7.3.5", i_anga, |t| t.text.replace_range(..2, "nEy"));
     } else {
         let i_ac = p.find_first_where(|t| t.has_ac())?;
@@ -192,6 +291,162 @@ fn try_taddhita_vrddhi(p: &mut Prakriya, i_anga: usize, i_n: usize) -> Option<()
         });
     }
 
+    if is_devata_dvandva {
+        try_devata_dvandva_vrddhi(p);
+    }
+
+    try_hrd_bhaga_sindhu_vrddhi(p, i_anga, base_len, hrd_bhaga_split);
+    try_anushatikadi_vrddhi(p, i_anga, base_len, anushatikadi_split);
+
+    Some(())
+}
+
+/// Returns the length of the first member of the base if the base is a listed word of the
+/// *anuśatikādi-gaṇa* (`anu` for `anuSatika`).
+fn anushatikadi_split(p: &Prakriya, i_anga: usize) -> Option<usize> {
+    let text: String = p.terms()[..=i_anga]
+        .iter()
+        // `inaN` changes the end of a listed word (parastrin), so use its original form.
+        .map(|t| match &t.u {
+            Some(u) if t.has_tag(T::FlagInan) => u.as_str(),
+            _ => t.text.as_str(),
+        })
+        .collect();
+    ANUSHATIKADI_SPLITS
+        .iter()
+        .find(|(purva, uttara)| {
+            text.len() == purva.len() + uttara.len()
+                && text.starts_with(purva)
+                && text.ends_with(uttara)
+        })
+        .map(|(purva, _)| purva.len())
+}
+
+/// Returns the length of the first member of the base if the base is a compound that ends in
+/// `hfd`, `Baga` or `sinDu` (7.3.19). A stem might already have a substitute (`suBagin`), so this
+/// checks the original form of its last term.
+fn hrd_bhaga_sindhu_split(p: &Prakriya, i_anga: usize) -> Option<usize> {
+    let terms = &p.terms()[..=i_anga];
+    let i_last = terms.iter().rposition(|t| !t.text.is_empty())?;
+    let last = &terms[i_last];
+    let original = last.u.as_deref().unwrap_or(&last.text);
+    let member = ["hfd", "Baga", "BagA", "sinDu"]
+        .iter()
+        .find(|m| original.ends_with(*m))?;
+
+    let before: String = terms[..i_last].iter().map(|t| t.text.as_str()).collect();
+    let split = before.len() + (original.len() - member.len());
+    let text = before + &last.text;
+    // The first member must be a real word, so it must have a vowel.
+    text.get(..split)?.contains(al::is_ac).then_some(split)
+}
+
+/// Causes vrddhi in the first vowel of the second member of a compound that ends in `hfd`, `Baga`
+/// or `sinDu` (7.3.19). The caller has already caused the vrddhi of the first member. `split` and
+/// `base_len` are as in `try_anushatikadi_vrddhi`.
+fn try_hrd_bhaga_sindhu_vrddhi(
+    p: &mut Prakriya,
+    i_anga: usize,
+    base_len: usize,
+    split: Option<usize>,
+) -> Option<()> {
+    // The vrddhi of the first member can make it longer (`f` becomes `Ar`).
+    let new_len: usize = p.terms()[..=i_anga].iter().map(|t| t.text.len()).sum();
+    let mut start = split? + new_len - base_len;
+    let mut found = None;
+    for (i, t) in p.terms()[..=i_anga].iter().enumerate() {
+        if start < t.text.len() {
+            found = Some((i, start));
+            break;
+        }
+        start -= t.text.len();
+    }
+    let (i_term, i_vowel) = found?;
+
+    let term = p.get(i_term)?;
+    let adi_ac = i_vowel + term.text[i_vowel..].find(al::is_ac)?;
+    let vrddhi = al::to_vrddhi(term.get(adi_ac)?)?;
+    let is_single_term = i_vowel > 0;
+    p.run_at("7.3.19", i_term, |t| {
+        t.set_at(adi_ac, vrddhi);
+        if is_single_term {
+            t.add_tag(T::FlagDvipadaVrddhi);
+        }
+    });
+    Some(())
+}
+
+/// Causes vrddhi in the first vowel of the second member of an *anuśatikādi* word (7.3.20).
+///
+/// The word is either a samasa that the caller marked (`FlagAnushatikadiUttara`) or one of the
+/// words in `ANUSHATIKADI_SPLITS`. `split` is the length of the first member of the latter before
+/// its own vrddhi, and `base_len` is the length of the base at that time.
+fn try_anushatikadi_vrddhi(
+    p: &mut Prakriya,
+    i_anga: usize,
+    base_len: usize,
+    split: Option<usize>,
+) -> Option<()> {
+    // The index of the term and of the vowel that gets vrddhi.
+    let (i_term, i_vowel) =
+        if let Some(i) = p.find_first_where(|t| t.has_tag(T::FlagAnushatikadiUttara)) {
+            (i, 0)
+        } else {
+            // The vrddhi of the first member can make it longer (`f` becomes `Ar`).
+            let new_len: usize = p.terms()[..=i_anga].iter().map(|t| t.text.len()).sum();
+            let mut start = split? + new_len - base_len;
+            let mut found = None;
+            for (i, t) in p.terms()[..=i_anga].iter().enumerate() {
+                if start < t.text.len() {
+                    found = Some((i, start));
+                    break;
+                }
+                start -= t.text.len();
+            }
+            found?
+        };
+
+    let term = p.get(i_term)?;
+    let adi_ac = i_vowel + term.text[i_vowel..].find(al::is_ac)?;
+    let vrddhi = al::to_vrddhi(term.get(adi_ac)?)?;
+    if al::is_vrddhi(term.get(adi_ac)?) {
+        // The vowel already has vrddhi.
+        p.step("7.3.20");
+        return Some(());
+    }
+    p.run_at("7.3.20", i_term, |t| t.set_at(adi_ac, vrddhi));
+    Some(())
+}
+
+/// Causes vrddhi in the second member of a devata-dvandva, and then restores `i` in `agni`.
+///
+/// - 7.3.21 (devatAdvandve ca): AgnimAruta, AgnIsOma
+/// - 7.3.22 (nendrasya parasya): no vrddhi in `indra` as the second member (sOmendra)
+/// - 6.3.28 (kftavfdDAv uttarapade): `agni` ends in `i` again if vrddhi happened (AgnivAruRa)
+/// - The vartika `vizROr na` blocks 6.3.28 before `vizRu` (AgnAvEzRava).
+fn try_devata_dvandva_vrddhi(p: &mut Prakriya) -> Option<()> {
+    let i_purva = p.find_first_where(|t| t.has_tag(T::FlagDevataPurva))?;
+    let i_uttara = p.find_first_where(|t| t.has_tag(T::FlagDevataUttara))?;
+
+    if p.has(i_uttara, |t| t.has_text("indra")) {
+        p.step("7.3.22");
+        return None;
+    }
+
+    let is_vishnu = p.has(i_uttara, |t| t.has_text("vizRu"));
+    let uttara = p.get(i_uttara)?;
+    let adi_ac = uttara.text.find(al::is_ac)?;
+    let vrddhi = al::to_vrddhi(uttara.get(adi_ac)?)?;
+    p.run_at("7.3.21", i_uttara, |t| t.set_at(adi_ac, vrddhi));
+
+    let purva = p.get(i_purva)?;
+    if purva.has_text_in(&["agnAn", "AgnAn", "agnI", "AgnI"]) {
+        if is_vishnu {
+            p.step(Varttika("6.3.28.1"));
+        } else {
+            p.run_at("6.3.28", i_purva, |t| t.set_text("Agni"));
+        }
+    }
     Some(())
 }
 
@@ -209,6 +464,13 @@ fn try_nnit_vrddhi(p: &mut Prakriya, i_anga: usize, i_n: usize) -> Option<()> {
         t.is_agama() && t.is_knit() && !t.is_it_agama()
     });
     if anga_has_kit_agama {
+        // `kza + pu~k` (kzE + Ric) is one anga whose upadha is the `a` of `kza`, so 7.2.116 applies
+        // to it even though 7.2.115 does not (the final sound of the anga is `p`). After this,
+        // 6.4.92 shortens the dhatu again: kzApin.
+        let anga = p.get(i_anga)?;
+        if p.has(i_anga + 1, |t| t.is(A::puk)) && anga.has_antya('a') {
+            p.run_at("7.2.116", i_anga, op::antya("A"));
+        }
         return None;
     }
 
@@ -256,7 +518,7 @@ fn try_nnit_vrddhi(p: &mut Prakriya, i_anga: usize, i_n: usize) -> Option<()> {
         if !al::is_vrddhi(antya) {
             p.run_at("7.2.115", i_anga, |t| t.try_antya_vrddhi());
         }
-    } else if anga.has_upadha('a') {
+    } else if anga.has_upadha('a') && !anga.has_tag(T::FlagSamjnaPurvaka) {
         if anga.has_u_in(&["kamu~\\", "wuvama~"]) {
             // akAmi, avAmi
             p.step(Varttika("7.3.34.1"))
@@ -470,6 +732,18 @@ fn try_r_guna_before_lit(p: &mut Prakriya, i: usize) -> Option<()> {
         }
     }
 
+    Some(())
+}
+
+/// Runs the vrddhi rules for the dhatu at `i_anga` after the Ric after it was removed (6.4.51),
+/// so that the pratyaya that follows the Ric (`in` of `yam + Ric + Rini`) acts on the dhatu.
+pub(crate) fn run_vrddhi_after_ni_lopa(p: &mut Prakriya, i_anga: usize, i_ni: usize) -> Option<()> {
+    let i_n = p.find_next_where(i_ni, |t| !t.is_empty())?;
+    // The dhatu and its Agama belong to a sealed stem, but this pratyaya is a new nimitta for
+    // the dhatu, so the rules may change it.
+    p.allowing_settled_changes(|p| {
+        try_vrddhi_adesha(p, i_anga, i_n);
+    });
     Some(())
 }
 

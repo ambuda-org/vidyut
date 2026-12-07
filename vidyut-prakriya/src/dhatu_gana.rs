@@ -316,6 +316,54 @@ pub const VRT_ADI: &[&str] = &["vftu~\\", "vfDu~\\", "SfDu~\\", "SfDu~^", "syand
 /// (3.1.6)
 pub const MAN_BADHA: &[Aupadeshika] = &[mAna_a, baDa_a, dAna, SAna];
 
+/// Dhatus that take `aN` by 3.3.104 (*ṣidbhidādibhyō'ṅ*). Extracted from `ganapatha::BHIDADI`,
+/// which lists the derived stems (`BidA`, `CidA`, ...) rather than the dhatus.
+///
+/// `SradDA` (`Srat` + `quDA\Y`) is not listed here. It is covered by 3.3.106 and its *vārttika*.
+pub const BHID_ADI: &[&str] = &[
+    // BidA, CidA
+    "Bi\\di~^r",
+    "Ci\\di~^r",
+    // vidA (the adAdi `vida~`)
+    "vida~",
+    // guhA
+    "guhU~^",
+    // kzipA
+    "kzi\\pa~",
+    "kzi\\pa~^",
+    // meDA
+    "meDf~^",
+    // goDA
+    "guDa~",
+    // ArA
+    "f\\",
+    // hArA
+    "hf\\Y",
+    // kArA
+    "kf\\Y",
+    // kziyA
+    "kzi\\",
+    // tArA
+    "tF",
+    // DArA
+    "DF",
+    // cUqA (from the churAdi `cula~`)
+    "cula~",
+    // reKA
+    "riKa~",
+    // pIqA
+    "pIqa~",
+    // vapA
+    "quva\\pa~^",
+    // vasA
+    "vasa~\\",
+    // sfjA
+    "sf\\ja~",
+    "sf\\ja~\\",
+    // kfpA
+    "krapa~\\",
+];
+
 pub const SHAM_ADI: &[&str] = &[
     "Samu~", "tamu~", "damu~", "Sramu~", "Bramu~", "kzamU~", "klamu~", "madI~",
 ];

@@ -6,6 +6,25 @@ use vidyut_prakriya::args::Taddhita as T;
 use vidyut_prakriya::args::TaddhitaArtha;
 use vidyut_prakriya::args::TaddhitaArtha::*;
 use vidyut_prakriya::args::Unadi;
+use vidyut_prakriya::args::{
+    Pratipadika, Samasa, SamasaType, Slp1String, Subanta, Vacana, Vibhakti,
+};
+
+/// Creates a nan-tatpurusha, such as `apaTu`.
+fn nan_tatpurusha(text: &str) -> Samasa {
+    let nan = Subanta::avyaya(Pratipadika::avyaya(Slp1String::from("naY").expect("ok")));
+    let uttara = Subanta::new(
+        Pratipadika::basic(Slp1String::from(text).expect("ok")),
+        Pum,
+        Vibhakti::Prathama,
+        Vacana::Eka,
+    );
+    Samasa::builder()
+        .padas(vec![nan, uttara])
+        .samasa_type(SamasaType::Tatpurusha)
+        .build()
+        .unwrap()
+}
 
 fn assert_blocked(text: &str, artha: TaddhitaArtha, t: T) {
     assert_has_artha_taddhita(text, artha, t, &[]);
@@ -185,7 +204,6 @@ fn sutra_5_1_19() {
     assert_has_artha_taddhita("zazwi", TenaKritam, T::WaY, &["zAzwika"]);
 }
 
-#[ignore]
 #[test]
 fn sutra_5_1_20() {
     assert_has_artha_taddhita("nizka", TenaKritam, T::Wak, &["nEzkika"]);
@@ -281,12 +299,47 @@ fn sutra_5_1_40() {
     assert_has_artha_taddhita("putra", artha, T::yat, &["putrya"]);
 }
 
-#[ignore]
 #[test]
 fn sutra_5_1_41() {
     let artha = TasyaNimittamSamyogotpattau;
     assert_has_artha_taddhita("sarvaBUmi", artha, T::aR, &["sArvaBOma"]);
     assert_has_artha_taddhita("pfTivI", artha, T::aY, &["pArTiva"]);
+}
+
+#[test]
+fn sutra_5_1_42() {
+    let artha = TasyaIshvara;
+    assert_has_artha_taddhita("sarvaBUmi", artha, T::aR, &["sArvaBOma"]);
+    assert_has_artha_taddhita("pfTivI", artha, T::aY, &["pArTiva"]);
+    assert_has_artha_taddhita("sarvaBUmi", artha, T::aY, &[]);
+    assert_has_artha_taddhita("pfTivI", artha, T::aR, &[]);
+    // Only these stems.
+    assert_has_artha_taddhita("loka", artha, T::WaY, &[]);
+    assert_has_artha_taddhita("rAjan", artha, T::aR, &[]);
+}
+
+#[test]
+fn sutra_5_1_43() {
+    let artha = TatraVidita;
+    assert_has_artha_taddhita("sarvaBUmi", artha, T::aR, &["sArvaBOma"]);
+    assert_has_artha_taddhita("pfTivI", artha, T::aY, &["pArTiva"]);
+    assert_has_artha_taddhita("sarvaBUmi", artha, T::aY, &[]);
+    assert_has_artha_taddhita("pfTivI", artha, T::aR, &[]);
+    assert_has_artha_taddhita("rAjan", artha, T::aR, &[]);
+}
+
+#[test]
+fn sutra_5_1_44() {
+    let artha = TatraVidita;
+    assert_has_artha_taddhita("loka", artha, T::WaY, &["lOkika"]);
+    assert_has_artha_taddhita("sarvaloka", artha, T::WaY, &["sArvalOkika"]);
+    assert_has_artha_taddhita("rAjan", artha, T::WaY, &[]);
+    // Without a sense, too.
+    assert_has_taddhita("loka", T::WaY, &["lOkika"]);
+    assert_has_taddhita("sarvaloka", T::WaY, &["sArvalOkika"]);
+
+    let laukika = artha_taddhitanta("loka", artha, T::WaY);
+    assert_has_sup_1s(&laukika, Stri, &["lOkikI"]);
 }
 
 #[test]
@@ -563,6 +616,30 @@ fn sutra_5_1_106() {
 }
 
 #[test]
+fn sutra_5_1_115() {
+    assert_has_artha_taddhita("brAhmaRa", TenaTulyam, T::vati, &["brAhmaRavat"]);
+    assert_has_artha_taddhita("kzatriya", TenaTulyam, T::vati, &["kzatriyavat"]);
+    // Without an artha, this rule applies first.
+    assert_has_taddhita("brAhmaRa", T::vati, &["brAhmaRavat"]);
+}
+
+#[test]
+fn sutra_5_1_116() {
+    assert_has_artha_taddhita("maTurA", TatraIva, T::vati, &["maTurAvat"]);
+    assert_has_artha_taddhita("devadatta", TasyaIva, T::vati, &["devadattavat"]);
+}
+
+#[test]
+fn sutra_5_1_117() {
+    assert_has_artha_taddhita("rAjan", TadArham, T::vati, &["rAjavat"]);
+    assert_has_artha_taddhita("fzi", TadArham, T::vati, &["fzivat"]);
+    // `vati` has no other sense.
+    assert_has_artha_taddhita("rAjan", TasyaBhava, T::vati, &[]);
+    // 5.1.63 `tad arhati` is another sense.
+    assert_has_artha_taddhita("rAjan", TadArhati, T::vati, &[]);
+}
+
+#[test]
 fn sutra_5_1_119() {
     assert_has_taddhita("aSva", T::tva, &["aSvatva"]);
     assert_has_taddhita("aSva", T::tal, &["aSvatA"]);
@@ -571,9 +648,91 @@ fn sutra_5_1_119() {
 }
 
 #[test]
+fn sutra_5_1_121() {
+    let bhava = |text: &str, t: T, expected: &[&str]| {
+        let base = nan_tatpurusha(text);
+        assert_has_artha_taddhita(&base, TasyaBhava, t, expected);
+    };
+    // tva and tal come before 5.1.121, so they are not blocked.
+    bhava("paTu", T::tva, &["apaTutva"]);
+    bhava("paTu", T::tal, &["apaTutA"]);
+    // The pratyayas after 5.1.121 are blocked, even for words that take them without the nan.
+    assert_has_taddhita("mfdu", T::imanic, &["mradiman"]);
+    bhava("mfdu", T::imanic, &[]);
+    assert_has_taddhita("Sukla", T::zyaY, &["SOklya"]);
+    bhava("Sukla", T::zyaY, &[]);
+    assert_has_taddhita("dfQa", T::zyaY, &["dArQya"]);
+    bhava("dfQa", T::zyaY, &[]);
+    assert_has_taddhita("brAhmaRa", T::zyaY, &["brAhmaRya"]);
+    bhava("brAhmaRa", T::zyaY, &[]);
+    // Not blocked if the second member is `lavaRa`.
+    bhava("lavaRa", T::zyaY, &["AlavaRya"]);
+    bhava("lavaRa", T::imanic, &["alavaRiman"]);
+    // Not blocked if the second member is one of the other exception words. They are guNavacanas,
+    // so the artha must say so (5.1.124).
+    let gunavacana = |text: &str, expected: &[&str]| {
+        let base = nan_tatpurusha(text);
+        assert_has_artha_taddhita(&base, GunavacanaBhava, T::zyaY, expected);
+    };
+    gunavacana("catura", &["Acaturya"]);
+    gunavacana("saNgata", &["AsaNgatya"]);
+    gunavacana("vaWa", &["AvaWya"]);
+    gunavacana("budDa", &["AbudDya"]);
+    gunavacana("kata", &["Akatya"]);
+    gunavacana("rasa", &["Arasya"]);
+    gunavacana("lasa", &["Alasya"]);
+    // Other guNavacanas are blocked.
+    gunavacana("sundara", &[]);
+    // TODO: ApaTava (a bahuvrihi is not blocked, but its base is matched by its whole text).
+}
+
+#[test]
 fn sutra_5_1_122() {
     assert_has_taddhita("pfTu", T::imanic, &["praTiman"]);
     assert_has_taddhita("pfTu", T::aR, &["pArTava"]);
     assert_has_taddhita("mfdu", T::imanic, &["mradiman"]);
     assert_has_taddhita("mfdu", T::aR, &["mArdava"]);
+}
+
+#[test]
+fn sutra_5_1_123() {
+    // varNa
+    assert_has_taddhita("Sukla", T::zyaY, &["SOklya"]);
+    assert_has_taddhita("Sukla", T::imanic, &["Sukliman"]);
+    assert_has_taddhita("kfzRa", T::zyaY, &["kArzRya"]);
+    assert_has_taddhita("kfzRa", T::imanic, &["kfzRiman"]);
+    // dfQAdi
+    assert_has_taddhita("dfQa", T::zyaY, &["dArQya"]);
+    assert_has_taddhita("dfQa", T::imanic, &["draQiman"]);
+    assert_has_taddhita("jaqa", T::zyaY, &["jAqya"]);
+    assert_has_taddhita("mUrKa", T::zyaY, &["mOrKya"]);
+    assert_has_taddhita("lavaRa", T::zyaY, &["lAvaRya"]);
+    // The usual pratyayas are still available.
+    assert_has_taddhita("Sukla", T::tva, &["Suklatva"]);
+    assert_has_taddhita("Sukla", T::tal, &["SuklatA"]);
+    // Other words do not get `zyaY` by this sutra.
+    assert_has_taddhita("aSva", T::zyaY, &[]);
+}
+
+#[test]
+fn sutra_5_1_124() {
+    // brAhmaRAdi
+    assert_has_taddhita("brAhmaRa", T::zyaY, &["brAhmaRya"]);
+    assert_has_artha_taddhita("brAhmaRa", TasyaBhava, T::zyaY, &["brAhmaRya"]);
+    assert_has_artha_taddhita("brAhmaRa", TasyaKarman, T::zyaY, &["brAhmaRya"]);
+    assert_has_taddhita("cora", T::zyaY, &["cOrya"]);
+    assert_has_taddhita("DUrta", T::zyaY, &["DOrtya"]);
+    assert_has_taddhita("rAjan", T::zyaY, &["rAjya"]);
+    assert_has_taddhita("gaRapati", T::zyaY, &["gARapatya"]);
+    assert_has_taddhita("kuSala", T::zyaY, &["kOSalya"]);
+    // caturvedAdi (the vArttika that gives vfddhi to both members is a TODO)
+    assert_has_taddhita("caturveda", T::zyaY, &["cAturvedya"]);
+
+    // guRavacana: any word can be marked as a guRavacana with an artha.
+    assert_has_artha_taddhita("sundara", GunavacanaBhava, T::zyaY, &["sOndarya"]);
+    assert_has_artha_taddhita("sundara", GunavacanaKarman, T::zyaY, &["sOndarya"]);
+    assert_has_artha_taddhita("sundara", GunavacanaBhava, T::tva, &["sundaratva"]);
+    // Without the guRavacana marking, `sundara` does not take `zyaY`.
+    assert_has_taddhita("sundara", T::zyaY, &[]);
+    assert_has_artha_taddhita("sundara", TasyaBhava, T::zyaY, &[]);
 }

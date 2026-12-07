@@ -30,15 +30,55 @@ fn sutra_7_3_2() {
     assert_has_taddhita("pralaya", T::aR, &["prAleya"]);
 }
 
-#[ignore]
 #[test]
 fn sutra_7_3_3() {
     assert_has_artha_taddhita("vyasana", TatraBhava, T::aR, &["vEyasana"]);
     assert_has_artha_taddhita("vyAkaraRa", TadAdhiteTadVeda, T::aR, &["vEyAkaraRa"]);
     let svashva = create_bahuvrihi("svaSva", "su", "aSva");
-    assert_has_taddhita(&svashva, T::aR, &["sOvaSva"]);
+    // The bahuvrihi also takes the optional kap (5.4.154).
+    assert_has_taddhita(&svashva, T::aR, &["sOvaSva", "sOvaSvaka"]);
 
     // TODO: others
+}
+
+#[test]
+fn sutra_7_3_6() {
+    let check = |dhatu: &Dhatu, expected: &str| {
+        let rac = krdanta(&["vi", "ava"], dhatu, Krt::Rac);
+        let stem = Pratipadika::from(taddhitanta(rac, T::aY));
+        let args = Subanta::new(stem, Stri, Vibhakti::Prathama, Vacana::Eka);
+        let forms: Vec<_> = vidyut_prakriya::Vyakarana::new()
+            .derive_subantas(&args)
+            .iter()
+            .map(|p| p.text())
+            .collect();
+        assert_eq!(forms, vec![expected]);
+    };
+    check(&d("kru\\Sa~", Bhvadi), "vyAvakroSI");
+    check(&d("liKa~", Tudadi), "vyAvaleKI");
+    check(&d("hase~", Bhvadi), "vyAvahAsI");
+}
+
+#[test]
+fn sutra_7_3_7() {
+    // A stem that is one term.
+    assert_has_taddhita("svAgata", T::Wak, &["svAgatika"]);
+    assert_has_taddhita("vyavahAra", T::Wak, &["vyAvahArika"]);
+
+    let agata = krdanta(&["su", "AN"], &d("ga\\mx~", Bhvadi), Krt::kta);
+    assert_has_taddhita(&agata, T::Wak, &["svAgatika"]);
+
+    let vyavahara = krdanta(&["vi", "ava"], &d("hf\\Y", Bhvadi), Krt::GaY);
+    assert_has_taddhita(&vyavahara, T::Wak, &["vyAvahArika"]);
+}
+
+#[test]
+fn sutra_7_3_3_across_an_upasarga() {
+    let lyut = krdanta(&["vi", "AN"], &d("qukf\\Y", Tanadi), Krt::lyuw);
+    assert_has_taddhita(&lyut, T::aR, &["vEyAkaraRa"]);
+
+    let ghan = krdanta(&["ni"], &d("i\\R", Adadi), Krt::GaY);
+    assert_has_taddhita(&ghan, T::Wak, &["nEyAyika"]);
 }
 
 #[test]
@@ -54,9 +94,150 @@ fn sutra_7_3_4() {
 }
 
 #[test]
+fn sutra_7_3_4_not_in_a_later_member() {
+    // `sva` is not at the start of `pratisva`, so the first vowel of `prati` takes vrddhi.
+    let sva = Pratipadika::basic(Slp1String::from("sva").expect("ok"));
+    let pratisva = Samasa::builder()
+        .padas(vec![
+            Subanta::avyaya(Pratipadika::avyaya(Slp1String::from("prati").expect("ok"))),
+            Subanta::new(sva, Pum, Vibhakti::Dvitiya, Vacana::Eka),
+        ])
+        .samasa_type(SamasaType::Avyayibhava)
+        .build()
+        .unwrap();
+    assert_has_taddhita(&pratisva, T::Wak, &["prAtisvika"]);
+}
+
+#[test]
+fn avyayibhava_base_does_not_stay_bha() {
+    // `sva` is bha before the `am` of the avyayibhava. If it stayed so before `tva`, 6.4.148
+    // would delete its `a`.
+    let sva = Pratipadika::basic(Slp1String::from("sva").expect("ok"));
+    let pratisva = Samasa::builder()
+        .padas(vec![
+            Subanta::avyaya(Pratipadika::avyaya(Slp1String::from("prati").expect("ok"))),
+            Subanta::new(sva, Pum, Vibhakti::Dvitiya, Vacana::Eka),
+        ])
+        .samasa_type(SamasaType::Avyayibhava)
+        .build()
+        .unwrap();
+    assert_has_artha_taddhita(&pratisva, TasyaBhava, T::tva, &["pratisvatva"]);
+}
+
+#[test]
 fn sutra_7_3_5() {
     assert_has_artha_taddhita("nyagroDa", TasyaVikara, T::aR, &["nEyagroDa"]);
     // TODO: others
+}
+
+/// Creates a dvandva of two deities as a base for a taddhita.
+fn devata_dvandva(first: &str, second: &str) -> Samasa {
+    let member = |text: &str| {
+        let prati = Pratipadika::basic(Slp1String::from(text).expect("ok"));
+        Subanta::new(prati, Pum, Vibhakti::Prathama, Vacana::Eka)
+    };
+    Samasa::builder()
+        .padas(vec![member(first), member(second)])
+        .samasa_type(SamasaType::Dvandva)
+        .build()
+        .unwrap()
+}
+
+#[allow(non_snake_case)]
+fn assert_has_devata_aR(first: &str, second: &str, expected: &[&str]) {
+    let base = devata_dvandva(first, second);
+    assert_has_artha_taddhita(&base, SaAsyaDevata, T::aR, expected);
+}
+
+#[test]
+fn sutra_7_3_19() {
+    assert_has_taddhita("suhfd", T::aR, &["sOhArda"]);
+    assert_has_taddhita("durhfd", T::aR, &["dOrhArda"]);
+    assert_has_taddhita("suBagA", T::Qak, &["sOBAgineya"]);
+    // 8.4.2 does not cross the two members.
+    assert_has_taddhita("durBagA", T::Qak, &["dOrBAgineya"]);
+    assert_has_taddhita("saktusinDu", T::aR, &["sAktusEnDava"]);
+    // Not a compound.
+    assert_has_taddhita("sinDu", T::aR, &["sEnDava"]);
+}
+
+#[test]
+fn sutra_7_3_20() {
+    // Listed words of the anuSatikAdi gaNa.
+    assert_has_taddhita("anuSatika", T::aR, &["AnuSAtika"]);
+    assert_has_taddhita("anuhoqa", T::Wak, &["AnuhOqika"]);
+    assert_has_taddhita("anusaMvaraRa", T::aR, &["AnusAMvaraRa"]);
+    assert_has_taddhita("anusaMvatsara", T::Wak, &["AnusAMvatsarika"]);
+    assert_has_taddhita("aNgAraveRu", T::aR, &["ANgAravERava"]);
+    assert_has_taddhita("vaDyoga", T::aR, &["vADyOga"]);
+    assert_has_taddhita("puzkarasad", T::aR, &["pOzkarasAda"]);
+    assert_has_taddhita("anuharat", T::aR, &["AnuhArata"]);
+    assert_has_taddhita("kurukata", T::aR, &["kOrukAta"]);
+    assert_has_taddhita("udakaSudDa", T::aR, &["OdakaSOdDa"]);
+    assert_has_taddhita("ihaloka", T::Wak, &["EhalOkika"]);
+    assert_has_taddhita("paraloka", T::Wak, &["pAralOkika"]);
+    assert_has_taddhita("sarvaloka", T::Wak, &["sArvalOkika"]);
+    assert_has_taddhita("sarvapuruza", T::aR, &["sArvapOruza"]);
+    assert_has_taddhita("sarvaBUmi", T::aR, &["sArvaBOma"]);
+    assert_has_taddhita("prayoga", T::Wak, &["prAyOgika"]);
+    assert_has_taddhita("sUtranaqa", T::aR, &["sOtranAqa"]);
+    assert_has_taddhita("aBigama", T::Wak, &["ABigAmika"]);
+    assert_has_taddhita("aDiBUta", T::Wak, &["ADiBOtika"]);
+    assert_has_taddhita("aDideva", T::Wak, &["ADidEvika"]);
+
+    // A samasa of the same words is also covered, with no marker.
+    let anu_shatika = Samasa::builder()
+        .padas(vec![
+            Subanta::avyaya(Pratipadika::avyaya(Slp1String::from("anu").expect("ok"))),
+            Subanta::new(
+                Pratipadika::basic(Slp1String::from("Satika").expect("ok")),
+                Pum,
+                Vibhakti::Prathama,
+                Vacana::Eka,
+            ),
+        ])
+        .samasa_type(SamasaType::Tatpurusha)
+        .build()
+        .unwrap();
+    assert_has_taddhita(&anu_shatika, T::aR, &["AnuSAtika"]);
+
+    // The gaNa is an akrti-gaNa. A word that is not listed has vrddhi in the second member only
+    // if the caller marks it.
+    let anu_yoga = |marked: bool| {
+        Samasa::builder()
+            .padas(vec![
+                Subanta::avyaya(Pratipadika::avyaya(Slp1String::from("anu").expect("ok"))),
+                Subanta::new(
+                    Pratipadika::basic(Slp1String::from("yoga").expect("ok")),
+                    Pum,
+                    Vibhakti::Prathama,
+                    Vacana::Eka,
+                ),
+            ])
+            .samasa_type(SamasaType::Tatpurusha)
+            .build()
+            .unwrap()
+            .with_anushatikadi(marked)
+    };
+    assert_has_taddhita(&anu_yoga(false), T::Wak, &["Anuyogika"]);
+    assert_has_taddhita(&anu_yoga(true), T::Wak, &["AnuyOgika"]);
+}
+
+#[test]
+fn sutra_7_3_21() {
+    assert_has_devata_aR("agni", "marut", &["AgnimAruta"]);
+    assert_has_devata_aR("agni", "soma", &["AgnisOma"]);
+    assert_has_devata_aR("agni", "varuRa", &["AgnivAruRa"]);
+    assert_has_devata_aR("uzas", "sUrya", &["OzAsAsOrya"]);
+    // Only for a devata-dvandva: not for a pair that is not well known as a pair.
+    assert_has_devata_aR("skanda", "viSAKa", &["skAndaviSAKa"]);
+}
+
+#[test]
+fn sutra_7_3_22() {
+    assert_has_devata_aR("indra", "agni", &["EndrAgna"]);
+    assert_has_devata_aR("soma", "indra", &["sOmendra"]);
+    assert_has_devata_aR("agni", "indra", &["Agnendra"]);
 }
 
 #[test]
@@ -173,6 +354,14 @@ fn sutra_7_3_37_v2() {
 #[test]
 fn sutra_7_3_38() {
     assert_has_tip(&[], &nic_d("vA\\", Adadi), Lat, &["vAjayati", "vApayati"]);
+
+    // In the sense of vidhUnana, juk is obligatory. In any other sense it is blocked.
+#[allow(non_snake_case)]
+    let vA = nic_d("vA\\", Adadi);
+    let fan = vA.clone().with_artha(DhatuArtha::Vidhunana);
+    assert_has_tip(&[], &fan, Lat, &["vAjayati"]);
+    let other = vA.with_artha(DhatuArtha::Hetubhaya);
+    assert_has_tip(&[], &other, Lat, &["vApayati"]);
 }
 
 #[test]
@@ -190,6 +379,14 @@ fn sutra_7_3_39() {
         &["vilInayati", "vilAyayati", "vilAlayati", "vilApayati"],
     );
 
+    // In the sense of snehavipAtana, the agama is still optional. In another sense it is blocked.
+#[allow(non_snake_case)]
+    let lI = nic_d("lI\\N", Divadi);
+    let sneha = lI.clone().with_artha(DhatuArtha::Snehavipatana);
+    assert_has_tip(&["vi"], &sneha, Lat, &["vilInayati", "vilAyayati", "vilAlayati", "vilApayati"]);
+    let other = lI.with_artha(DhatuArtha::Gati);
+    assert_has_tip(&["vi"], &other, Lat, &["vilAyayati", "vilApayati"]);
+
     // snehavipAtane?
     assert_has_tip(
         &["vi"],
@@ -206,6 +403,16 @@ fn sutra_7_3_40() {
         &nic_d("YiBI\\", Juhotyadi),
         &["BIzayate", "BApayate", "BAyayati", "BAyayate"],
     );
+
+    // With the sense of hetu-bhaya given up front, 1.3.68 applies without an option.
+    let bhi = nic_d("YiBI\\", Juhotyadi).with_artha(DhatuArtha::Hetubhaya);
+    assert_has_lat(&[], &bhi, &["BIzayate", "BApayate"]);
+    // 7.3.40 and 6.1.56 also apply to kRdantas.
+    assert_has_krdanta(&[], &bhi, Krt::kta, &["BIzita", "BApita"]);
+    assert_has_krdanta(&[], &nic_d("YiBI\\", Juhotyadi), Krt::kta, &["BAyita"]);
+    // Another sense blocks 1.3.68, 6.1.56 and 7.3.40.
+    let gati = nic_d("YiBI\\", Juhotyadi).with_artha(DhatuArtha::Gati);
+    assert_has_lat(&[], &gati, &["BAyayati", "BAyayate"]);
 }
 
 #[test]
@@ -221,6 +428,9 @@ fn sutra_7_3_42() {
         Lat,
         &["SAtayati", "SAdayati"],
     );
+    // In the sense of gati, 7.3.42 is blocked.
+    let gati = nic_d("Sa\\dx~", Bhvadi).with_artha(DhatuArtha::Gati);
+    assert_has_tip(&[], &gati, Lat, &["SAdayati"]);
 }
 
 #[test]
@@ -965,6 +1175,10 @@ fn sutra_7_3_108() {
     // But, not for these because the prAtipadika was not originally hrasva
     assert_has_sup_ss(&nyap("kumArI"), Stri, &["kumAri"]);
     assert_has_sup_ss("brahmabanDU", Stri, &["brahmabanDu"]);
+    // In the neuter, 1.1.63 blocks the guna after luk, but it is anitya (SK on 7.1.73).
+    assert_has_sup_ss("vAri", Napumsaka, &["vAri", "vAre"]);
+    assert_has_sup_ss("susmfti", Napumsaka, &["susmfti", "susmfte"]);
+    assert_has_sup_ss("maDu", Napumsaka, &["maDu", "maDo"]);
 }
 
 #[test]

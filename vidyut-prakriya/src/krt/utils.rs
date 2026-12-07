@@ -32,6 +32,15 @@ impl Krt {
     }
 }
 
+/// Returns the index of the first term of the dhatu that a krt is added to.
+///
+/// An upapada ends with its sup, and it can itself contain a dhatu (as in a krdanta or an unadi
+/// word such as `jagat`), so the dhatu is the first one after the last sup.
+pub(crate) fn first_dhatu(p: &Prakriya) -> Option<usize> {
+    let start = p.find_last_where(|t| t.has_tag(T::Sup)).map_or(0, |i| i + 1);
+    (start..p.terms().len()).find(|&i| p.has(i, |t| t.is_dhatu()))
+}
+
 /// Wrapper for `Prakriya` with the following features:
 ///
 /// - remembers which `krt` pratyaya the caller wishes to add, which simplifies the calling API.
@@ -55,7 +64,7 @@ pub(crate) struct KrtPrakriya<'a> {
 impl<'a> KrtPrakriya<'a> {
     /// Creates a new `KrtPrakriya` struct.
     pub fn new(p: &'a mut Prakriya, krt: BaseKrt) -> Self {
-        let i_dhatu = p.find_first_where(|t| t.is_dhatu()).unwrap_or(0);
+        let i_dhatu = first_dhatu(p).unwrap_or(0);
         let i_dhatu_end = p.find_last_where(|t| t.is_dhatu()).unwrap_or(0);
         KrtPrakriya {
             p,
@@ -218,6 +227,9 @@ impl<'a> KrtPrakriya<'a> {
                 t.remove_tag(T::fdit);
             });
             op::adesha(rule, self.p, i_lakara, krt.as_str());
+            // `adesha` keeps the morph of the lakara, which is `None`. Mark the term as this krt,
+            // as `Krt::to_term` does, so that `is(krt)` and `is_any_krt` can see it.
+            self.p.set(i_lakara, |t| t.morph = Morph::Krt(krt));
             self.has_krt = true;
             true
         } else {
@@ -228,6 +240,21 @@ impl<'a> KrtPrakriya<'a> {
     pub fn do_nipatana(&mut self, rule: impl Into<Rule>, sub: &str) {
         self.p.run(rule, |p| {
             op::nipatana(sub)(p);
+
+            // For later rules, also push an empty version of the pratyaya.
+            // (Example: 8.2.62 kvin-pratyayasya kuH)
+            let mut t = Krt::Base(self.krt).to_term();
+            t.set_text("");
+            p.push(t);
+        });
+        self.had_match = true;
+        self.has_krt = true
+    }
+
+    /// Like `do_nipatana`, but replaces only the dhatu and keeps the upapada and upasargas.
+    pub fn do_nipatana_dhatu(&mut self, rule: impl Into<Rule>, sub: &str) {
+        self.p.run(rule, |p| {
+            op::nipatana_dhatu(sub)(p);
 
             // For later rules, also push an empty version of the pratyaya.
             // (Example: 8.2.62 kvin-pratyayasya kuH)

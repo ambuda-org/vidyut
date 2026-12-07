@@ -52,6 +52,19 @@ fn try_haladi(text: &str) -> TermString {
     ret
 }
 
+/// Simplifies the abhyasa at index `i` per 7.4.60, if it needs it.
+///
+/// Rules that apply to the abhyasa before 7.4.60 in the normal order (such as 7.4.4) use this to
+/// work on the reduced abhyasa (`pA` and not `pAy`).
+pub(crate) fn run_haladi_shesha(p: &mut Prakriya, i: usize) {
+    if let Some(abhyasa) = p.get(i) {
+        let res = try_haladi(&abhyasa.text);
+        if res != abhyasa.text {
+            p.run_at("7.4.60", i, |t| t.set_text(&res));
+        }
+    }
+}
+
 /// Simplifies the abhyasa per 7.4.61.
 fn try_shar_purva(text: &str) -> TermString {
     let mut ret = TermString::from("");
@@ -151,13 +164,15 @@ fn run_for_sani_or_cani_at_index(p: &mut Prakriya, i: usize) -> Option<()> {
     // quick HACK for jAgr
     let is_laghuni = anga.is_laghu() && !anga.starts_with("jA");
     let has_at_lopa = p.has(i_abhyasta, |t| t.has_tag(T::FlagAtLopa));
+    // An `ak` vowel was deleted (e.g. by ti-lopa before Ric), so the anga is aglopin (7.4.93).
+    let has_ak_lopa = p.has(i_abhyasta, |t| t.has_tag(T::FlagAkLopa));
     let is_ni = p
         .find_next_where(i_abhyasta, |t| t.is_ni_pratyaya())
         .is_some();
     let is_cani = p
         .find_next_where(i_abhyasta + 1, |t| t.is(V::caN))
         .is_some();
-    let is_laghu_cani = is_ni && is_laghuni && is_cani && !has_at_lopa;
+    let is_laghu_cani = is_ni && is_laghuni && is_cani && !has_at_lopa && !has_ak_lopa;
 
     let is_sanvat = is_laghu_cani || p.find_next_where(i, |t| t.is_san()).is_some();
     const SRU_ADI: &[&str] = &["sru\\", "Sru\\", "dru\\", "pru\\N", "plu\\N", "cyu\\N"];
@@ -188,11 +203,9 @@ fn run_for_sani_or_cani_at_index(p: &mut Prakriya, i: usize) -> Option<()> {
                 p.optional_run_at("7.4.97", i, op::antya("I"));
             } else if dhatu.has_text_in(&["vezw", "cezw"]) {
                 p.optional_run_at("7.4.96", i, op::antya("a"));
-            } else if is_laghu_cani {
-                if !dhatu.is_samyogadi() {
-                    if let Some(sub) = al::to_dirgha(abhyasa.antya()?) {
-                        p.run_at("7.4.94", i, op::antya_char(&sub));
-                    }
+            } else if is_laghu_cani && !dhatu.is_samyogadi() {
+                if let Some(sub) = al::to_dirgha(abhyasa.antya()?) {
+                    p.run_at("7.4.94", i, op::antya_char(&sub));
                 }
             }
         }

@@ -126,6 +126,16 @@ fn sutra_8_3_17() {
 }
 
 #[test]
+fn sutra_8_3_19() {
+    // The `y` or `v` of 6.1.78 (ecoyavAyAvaH) is optionally deleted at the end of a pada.
+    assert_has_sandhi("vane", "udakam", &["vanayudakam", "vana udakam"]);
+    assert_has_sandhi("vizRo", "iha", &["vizRaviha", "vizRa iha"]);
+    assert_has_sandhi("nE", "eva", &["nAyeva", "nA eva"]);
+    // A `v` or `y` that does not come from 6.1.78 is not deleted.
+    assert_has_sandhi("tava", "idam", &["tavedam"]);
+}
+
+#[test]
 fn sutra_8_3_22() {
     assert_has_sandhi("Bos", "hasati", &["Bo hasati"]);
     assert_has_sandhi("Bagos", "hasati", &["Bago hasati"]);
@@ -172,9 +182,100 @@ fn sutra_8_3_24() {
 }
 
 #[test]
+fn sutra_8_3_28() {
+    // N takes kuk.
+    assert_has_sandhi(
+        "prAN",
+        "Sete",
+        &[
+            "prAN Sete",
+            "prANk Sete",
+            "prANk Cete",
+            "prANK Sete",
+            "prANK Cete",
+        ],
+    );
+    assert_has_sandhi("prAN", "sAye", &["prAN sAye", "prANk sAye", "prANK sAye"]);
+    // R takes wuk.
+    assert_has_sandhi(
+        "vaR",
+        "Sete",
+        &[
+            "vaR Sete",
+            "vaRw Sete",
+            "vaRw Cete",
+            "vaRW Sete",
+            "vaRW Cete",
+        ],
+    );
+    assert_has_sandhi("vaR", "sAye", &["vaR sAye", "vaRw sAye", "vaRW sAye"]);
+    // No Sar sound follows.
+    assert_has_sandhi("prAN", "gacCati", &["prAN gacCati"]);
+}
+
+#[test]
+fn varttika_8_3_28_1() {
+    // Kaumudi: prANKzazWaH, prANkzazWaH, prANzazWaH; sugaRWzazWaH, sugaRwzazWaH, sugaRzazWaH
+    assert_has_sandhi(
+        "prAN",
+        "zazWaH",
+        &["prAN zazWaH", "prANk zazWaH", "prANK zazWaH"],
+    );
+    assert_has_sandhi(
+        "sugaR",
+        "zazWaH",
+        &["sugaR zazWaH", "sugaRw zazWaH", "sugaRW zazWaH"],
+    );
+}
+
+#[test]
 fn sutra_8_3_29() {
     assert_has_sandhi("Svaliw", "sAye", &["Svaliw sAye", "Svaliw tsAye"]);
     assert_has_sandhi("maDuliw", "sAye", &["maDuliw sAye", "maDuliw tsAye"]);
+}
+
+#[test]
+fn sutra_8_3_30() {
+    assert_has_sandhi("BavAn", "sAye", &["BavAn sAye", "BavAnt sAye"]);
+    assert_has_sandhi("mahAn", "sAye", &["mahAn sAye", "mahAnt sAye"]);
+    // Kaumudi
+    assert_has_sandhi("san", "sa", &["san sa", "sant sa"]);
+    // Not before a non-s sound.
+    assert_has_sandhi("BavAn", "gacCati", &["BavAn gacCati"]);
+}
+
+#[test]
+fn sutra_8_3_31() {
+    // Kaumudi
+    assert_has_sandhi(
+        "san",
+        "SamBuH",
+        &["saYSamBuH", "saYcSamBuH", "saYcCamBuH", "saYCamBuH"],
+    );
+    // Kashika. The `n` of `kurvan` does not become `R`, even though `tuk` follows it.
+    assert_has_sandhi(
+        "kurvan",
+        "Sete",
+        &["kurvaYSete", "kurvaYcSete", "kurvaYcCete", "kurvaYCete"],
+    );
+    // Not before a non-S sound.
+    assert_has_sandhi("BavAn", "gacCati", &["BavAn gacCati"]);
+}
+
+#[test]
+fn sutra_8_3_32() {
+    assert_has_sandhi("pratyaN", "Aste", &["pratyaNNAste"]);
+    assert_has_sandhi("vaR", "Aste", &["vaRRAste"]);
+    assert_has_sandhi("kurvan", "Aste", &["kurvannAste"]);
+    assert_has_sandhi("kurvan", "avocat", &["kurvannavocat", "kurvannavocad"]);
+    assert_has_sandhi("kfzan", "Aste", &["kfzannAste"]);
+    // ṅam: not m.
+    assert_has_sandhi("tvam", "Asse", &["tvamAsse"]);
+    // hrasvAt: not after a long vowel.
+    assert_has_sandhi("prAN", "Aste", &["prANAste"]);
+    assert_has_sandhi("BavAn", "Aste", &["BavAnAste"]);
+    // aci: not before a consonant.
+    assert_has_sandhi("pratyaN", "karoti", &["pratyaN karoti"]);
 }
 
 #[test]
@@ -298,8 +399,28 @@ fn sutra_8_3_59() {
     assert_has_sup_7p("vAyu", Pum, &["vAyuzu"]);
     assert_has_sup_7p("kartf", Pum, &["kartfzu"]);
     assert_has_sup_7p("hartf", Pum, &["hartfzu"]);
+    assert_has_sup_7p("gIr", Stri, &["gIrzu"]);
+    assert_has_sup_7p("DUr", Stri, &["DUrzu"]);
+    assert_has_sup_7p("vAc", Stri, &["vAkzu"]);
+    assert_has_sup_7p("tvac", Stri, &["tvakzu"]);
 
-    // TODO: others
+    // By vyapadeSivadBAva, the `s` of the sip-vikarana of leT counts as a pratyaya.
+    assert_has_tip(
+        &[],
+        &d("ya\\ja~^", Bhvadi),
+        Let,
+        &["yakzat", "yakzati", "yajAt", "yajAti"],
+    );
+    assert_has_tip(
+        &[],
+        &d("va\\ha~^", Bhvadi),
+        Let,
+        &["vakzat", "vakzati", "vahAt", "vahAti"],
+    );
+
+    // iRkoH?
+    assert_has_tip(&[], &d("dA\\Y", Juhotyadi), Lrt, &["dAsyati"]);
+    assert_has_sup_1s("adas", Pum, &["asO"]);
 }
 
 #[test]
@@ -472,6 +593,27 @@ fn sutra_8_3_65() {
     // upasargAt?
     assert_has_sandhi("daDi", "siYcati", &["daDi siYcati"]);
     assert_has_sandhi("maDu", "siYcati", &["maDu siYcati"]);
+
+    // These forms depend on rule 8.3.58 (numvisarjanIyaSarvyavAye 'pi). The upasargas `dus`,
+    // `dur`, `nis` and `nir` end in a visarjanIya or `s` (`duH`, `dus`) after `u` or `i`, and
+    // 8.3.58 lets that sound come between the iR/ku sound and the `s` of the dhatu.
+    {
+        let su = d("zu\\Y", Svadi);
+        assert_has_tip(&["dus"], &su, Lat, &["duHzuRoti", "duzzuRoti"]);
+        assert_has_tip(&["nis"], &su, Lat, &["niHzuRoti", "nizzuRoti"]);
+        assert_has_tip(&["dur"], &su, Lat, &["duHzuRoti", "duzzuRoti"]);
+        assert_has_tip(&["nir"], &su, Lat, &["niHzuRoti", "nizzuRoti"]);
+
+        let stu = d("zwu\\Y", Adadi);
+        assert_has_tip(
+            &["dus"],
+            &stu,
+            Lat,
+            &["duHzwOti", "duzzwOti", "duHzwavIti", "duzzwavIti"],
+        );
+        let sic = d("zi\\ca~^", Tudadi);
+        assert_has_tip(&["nis"], &sic, Lat, &["niHziYcati", "nizziYcati"]);
+    }
 }
 
 #[test]
@@ -754,12 +896,36 @@ fn sutra_8_3_79() {
     assert_has_dhvam(&[], &kf, Lit, &["cakfQve"]);
 }
 
-#[ignore]
 #[test]
 fn sutra_8_3_82() {
     assert_has_sasthi_tatpurusha("agni", "stut", &["agnizwut"]);
     assert_has_sasthi_tatpurusha("agni", "stoma", &["agnizwoma"]);
     assert_has_sasthi_tatpurusha("agni", "soma", &["agnizoma"]);
+}
+
+#[test]
+fn sutra_8_3_84() {
+    // Only the initial `s` of the uttarapada changes.
+    assert_has_sasthi_tatpurusha(
+        "mAtf",
+        "svasf",
+        &["mAtfzvasf", "mAtuHsvasf", "mAtuHzvasf", "mAtussvasf"],
+    );
+    assert_has_sasthi_tatpurusha(
+        "pitf",
+        "svasf",
+        &["pitfzvasf", "pituHsvasf", "pituHzvasf", "pitussvasf"],
+    );
+}
+
+#[test]
+fn sutra_8_3_85() {
+    // 6.3.24 keeps the sup, and then 8.3.85 makes the `z` optional.
+    assert_has_sasthi_tatpurusha(
+        "mAtf",
+        "svasf",
+        &["mAtfzvasf", "mAtuHsvasf", "mAtuHzvasf", "mAtussvasf"],
+    );
 }
 
 #[test]

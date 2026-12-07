@@ -29,7 +29,15 @@ pub enum PyAgama {
     /// TODO
     juw,
     /// TODO
+    kuk,
+    /// TODO
+    wuk,
+    /// TODO
     Ruk,
+    /// TODO
+    Nuw,
+    /// TODO
+    Ruw,
     /// TODO
     tuk,
     /// TODO
@@ -40,6 +48,10 @@ pub enum PyAgama {
     Tuw,
     /// TODO
     duk,
+    /// TODO
+    Duk,
+    /// TODO
+    guk,
     /// TODO
     duw,
     /// TODO
@@ -102,9 +114,9 @@ py_aupadeshika!(
     PyAgama,
     Agama,
     [
-        aw, Aw, Anuk, Apuk, iw, iruw, Iw, Muk, juk, juw, Ruk, tuk, tuw, Tuk, Tuw, duk, duw, Duw,
-        nIk, nuk, nuw, num, puk, buk, maw, muk, muw, yAsuw, yAw, yiw, yuk, yuw, rIk, rik, ruk, ruw,
-        luk, vuk, zuk, Suw, sIyuw, suw, syAw, huk
+        aw, Aw, Anuk, Apuk, iw, iruw, Iw, Muk, juk, juw, kuk, wuk, Ruk, Nuw, Ruw, tuk, tuw, Tuk,
+        Tuw, duk, Duk, guk, duw, Duw, nIk, nuk, nuw, num, puk, buk, maw, muk, muw, yAsuw, yAw, yiw,
+        yuk, yuw, rIk, rik, ruk, ruw, luk, vuk, zuk, Suw, sIyuw, suw, syAw, huk
     ]
 );
 

@@ -102,7 +102,7 @@ fn try_enclitics(p: &mut Prakriya) -> Option<()> {
             });
         }
     }
-    let t = p.get_mut(i).unwrap();
+    let t = p.get_mut(i)?;
     t.remove_tag(T::FlagAntyaAcSandhi); // Otherwise this won't trigger 8.3.15  r->s
     Some(())
 }

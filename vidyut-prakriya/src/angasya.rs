@@ -31,8 +31,8 @@ use crate::args::Taddhita as D;
 use crate::args::Upasarga as U;
 use crate::args::Vikarana as V;
 use crate::core::char_view::IndexPrakriya;
-use crate::core::{operators as op, Stage};
-use crate::core::{Morph, Prakriya, PrakriyaTag as PT, Rule, Rule::Varttika, Tag as T, Term};
+use crate::core::{operators as op, Stage, Tag};
+use crate::core::{Morph, Prakriya, Rule, Rule::Varttika, Tag as T, Term};
 use crate::dhatu_gana as gana;
 use crate::it_agama;
 use crate::it_samjna;
@@ -168,13 +168,34 @@ fn try_pratyaya_adesha_at_index(p: &mut Prakriya, i_anga: usize) -> Option<()> {
         if anga.is_u(Au::vida_2) && anga.has_gana(Adadi) && n.has_u("Satf~") {
             op::optional_adesha("7.1.36", p, i_n, "vasu~");
         } else if n.is(K::ktvA)
-            && (p.terms().first()?.is_pratipadika() || p.terms().first()?.is_upasarga())
+            && ((p.terms().first()?.is_pratipadika() && !p.terms().first()?.has_u("naY"))
+                || p.terms().first()?.is_upasarga()
+                || follows_samasa_member(p, i_anga))
         {
             op::adesha("7.1.37", p, i_n, "lyap");
         }
     }
 
     Some(())
+}
+
+/// Returns whether the anga at `i_anga` is a member of a samasa that comes after another member
+/// that is not `naY`: the sup of that member is the term just before the anga (kAraRI + BU + ktvA).
+///
+/// This is the condition of 7.1.37 *samAse 'naYpUrve ktvo lyap* for a samasa whose members were
+/// derived on their own, where the first term of the prakriya is a finished base and not a
+/// prAtipadika or an upasarga.
+fn follows_samasa_member(p: &Prakriya, i_anga: usize) -> bool {
+    let Some(i_sup) = i_anga.checked_sub(1) else {
+        return false;
+    };
+    if !p.has(i_sup, |t| t.is_sup()) {
+        return false;
+    }
+    match p.find_prev_where(i_sup, |t| !t.is_empty()) {
+        Some(i_prev) => !p.has(i_prev, |t| t.has_u("naY")),
+        None => false,
+    }
 }
 
 /// Runs rules that change one or more letters in the anga to a 't'.
@@ -463,6 +484,29 @@ fn try_ato_dirgha(p: &mut Prakriya, i: usize) -> Option<()> {
     if p.stage == Stage::DhatuPrep {
         return None;
     }
+    // A neuter sambuddhi `su` is deleted by luk (7.1.23), so 1.1.63 (*na lumatāṅgasya*) blocks
+    // 7.3.108. But 1.1.63 is anitya, so the guna is optional: he vAri, he vAre.
+    //
+    // > na lumatā iti niṣedhasya anityatvāt pakṣe sambuddhi-nimitto guṇaḥ. he vāre, he vāri.
+    // -- Siddhantakaumudi on 7.1.73
+    if let (Some(anga), Some(sup)) = (p.get(i), p.get(i + 1)) {
+        if anga.is_pratipadika()
+            && sup.is_sup()
+            && sup.is_lupta()
+            && sup.is_sambuddhi()
+            && p.next_not_empty(i).is_none()
+        {
+            if let Some(last) = anga.antya() {
+                if al::is_hrasva(last) && !anga.has_antya('a') {
+                    if let Some(sub) = al::to_guna(last) {
+                        p.optional_run_at("7.3.108", i, op::antya(sub));
+                    }
+                }
+            }
+            return None;
+        }
+    }
+
     // HACK: work around lack of support for "ekah pUrvaparayoH" by skipping empty wAp-pratyaya.
     let i_next = p.next_not_empty(i)?;
     let n = p.pratyaya(i_next)?;
@@ -609,6 +653,28 @@ fn try_shit_pratyaya_rules(p: &mut Prakriya) {
     option_block(p, |p| {
         let i = p.find_last_with_tag(T::Dhatu)?;
         let i_n = p.next_not_empty(i)?;
+        // The dhatu is not the anga of a Sit-pratyaya that follows a krt which was elided (vic,
+        // kvip): the anga is then the whole krdanta (`kIlAlapA`), not `pA`.
+        if p.has(i + 1, |t| t.is_krt() && t.is_empty()) {
+            return None;
+        }
+
+        // 7.3.70 (ghor lopo leṭi vā): "for ghu dhātus (dā, dhā), [the antya] is
+        // optionally elided under leṬ." This gives both `dadhat` (weak, elided)
+        // and `dadhāti` (strong, retained) as alternates for non-Uttama; for
+        // Uttama corpus mostly retains the long ā (`dadhāni`, `dadhāma`) but
+        // the rule's optionality permits both.
+        {
+            let anga = p.get(i)?;
+            let n = p.pratyaya(i_n)?;
+            let fire_7_3_70 = anga.has_tag(T::Ghu)
+                && anga.has_antya('A')
+                && n.has_tag(T::Sarvadhatuka)
+                && n.last().has_lakara(Let);
+            if fire_7_3_70 {
+                p.optional_run_at("7.3.70", i, op::antya_lopa);
+            }
+        }
 
         fn map_pa_ghra(anga: &Term) -> Option<&'static str> {
             // Check ganas above to avoid `pA rakzaRe` (pAti), `f gatO` (iyarti)
@@ -783,8 +849,13 @@ fn try_ric_agama(p: &mut Prakriya) {
 
         // Check explicitly that ni-pratyaya is the *last* term so that we don't try applying these
         // rules again after adding a tin/krt pratyaya.
-        let is_ni = p.has(i + 1, |t| t.is_ni_pratyaya());
-        let is_dhatu = p.terms().last().map_or(false, |t| t.is_dhatu());
+
+        let is_ni: bool = if p.get(i + 1)?.is_empty() {
+            p.has(i + 2, |t| t.is_ni_pratyaya())
+        } else {
+            p.has(i + 1, |t| t.is_ni_pratyaya())
+        };
+        let is_dhatu = p.terms().last().is_some_and(|t| t.is_dhatu());
 
         if !is_ni || !is_dhatu {
             return None;
@@ -797,9 +868,16 @@ fn try_ric_agama(p: &mut Prakriya) {
         } else if dhatu.has_text_in(&["prI", "DU"]) {
             // Optional per Haradatta (see commentary on prIY in siddhAnta-kaumudI)
             added_agama = p.optional_run(Varttika("7.3.37.2"), |p| p.insert_after(i, A::nuk));
-        } else if dhatu.has_u("vA\\") {
+        } else if dhatu.has_u("vA\\") && dhatu.has_tag(T::ArthaVidhunana) {
+            // Obligatory in this sense: vAjayati
+            p.run("7.3.38", |p| p.insert_after(i, A::juk));
+            added_agama = true;
+        } else if dhatu.has_u("vA\\") && dhatu.allows_dhatu_artha(T::ArthaVidhunana) {
             added_agama = p.optional_run("7.3.38", |p| p.insert_after(i, A::juk));
-        } else if dhatu.has_text_in(&["lI", "lA"]) && !dhatu.has_gana(Curadi) {
+        } else if dhatu.has_text_in(&["lI", "lA"])
+            && !dhatu.has_gana(Curadi)
+            && dhatu.allows_dhatu_artha(T::ArthaSnehavipatana)
+        {
             // curAdi lI is not in scope.
             let sub = if dhatu.has_text("lI") { A::nuk } else { A::luk };
             added_agama = p.optional_run("7.3.39", |p| p.insert_after(i, sub));
@@ -818,13 +896,13 @@ fn try_ric_agama(p: &mut Prakriya) {
         } else if dhatu.has_text("pA") && dhatu.has_gana(Adadi) {
             // pAlayati
             op::insert_after("7.3.36", p, i, A::luk);
-        } else if dhatu.has_u("YiBI\\") && p.has_tag(PT::FlagHetuBhaya) {
+        } else if dhatu.has_u("YiBI\\") && dhatu.has_tag(T::ArthaHetubhaya) {
             // BIzayate
             op::insert_after("7.3.40", p, i, A::zuk);
         } else if dhatu.has_text("sPAy") {
             // sPAvayati
             p.run_at("7.3.41", i, op::antya("v"));
-        } else if dhatu.has_text("Sad") {
+        } else if dhatu.has_text("Sad") && dhatu.allows_dhatu_artha(T::ArthaGati) && !dhatu.has_tag(T::ArthaGati) {
             p.optional_run_at("7.3.42", i, op::antya("t"));
         } else if dhatu.has_text("ruh") {
             // ropayati
@@ -1090,6 +1168,24 @@ fn try_pu_adi_hrasva(p: &mut Prakriya) {
     });
 }
 
+fn try_hrsva_rules_for_kan_kap(p: &mut Prakriya) {
+    option_block(p, |p| {
+        let i = p.find_last_where(|t| t.is_any_taddhita(&[D::kan]))?;
+        let j = p.find_prev_where(i, |t| !t.is_empty())?;
+        if p.get(j)?.has_antya(Set::from("AIU")) {
+            p.run_at("7.4.13", j, |t| {
+                if t.has_antya('A') {
+                    t.set_antya("a");
+                } else if t.has_antya('I') {
+                    t.set_antya("i");
+                } else if t.has_antya('U') {
+                    t.set_antya("u");
+                }
+            });
+        }
+        Some(())
+    });
+}
 /// Runs rules that add nu~m to the base after na-lopa rules. (7.1.58 - 7.1.69)
 ///
 /// These rules add a nu~m-Agama that future rules will not delete.
@@ -1107,7 +1203,10 @@ fn try_num_agama_after_na_lopa(p: &mut Prakriya) {
         // 7.1.58 (idito nuM dhAtoH) is in `dhatu_karya`, so we skip it here.
 
         let n = p.pratyaya(i + 1)?;
-        if n.last().is(V::Sa) && dhatu.has_u_in(gana::MUC_ADI) {
+        if dhatu.has_tag(T::FlagNum) {
+            // The num-Agama was already added (for example, when the dhatu is part of a base
+            // that is derived on its own, like `go` + `vid` + `Sa`).
+        } else if n.last().is(V::Sa) && dhatu.has_u_in(gana::MUC_ADI) {
             // muYcati
             p.run_at("7.1.59", i, add_num);
         } else if n.last().is(V::Sa) && dhatu.has_u_in(gana::TRMPH_ADI) {
@@ -1280,6 +1379,28 @@ fn try_cani_before_guna(p: &mut Prakriya, is_lun: bool) {
     });
 }
 
+/// Deletes the final `n` of an `n`-final stem before `kyac`, `kyaN`, or `kyaz`.
+///
+/// By 1.4.15 (naH kye), such a stem is `pada` before these pratyayas, so 8.2.7 deletes its `n`.
+/// But 8.2.7 is part of the tripadi, which comes after the lengthening in 7.4.25 (kyaN, ...) and
+/// 7.4.33 (kyac), and those rules need to see the final `a` (rAja + kyac -> rAjIyati). So, apply
+/// the lopa here, as if it were siddha.
+///
+/// Stems marked `idit` are skipped. These are nipatana stems such as `udann` (see 7.4.34) that
+/// keep a final `n` on purpose.
+fn try_na_lopa_before_kya(p: &mut Prakriya) {
+    for i in 0..p.len() {
+        let is_n_stem = p.has(i, |t| {
+            t.is_pratipadika() && t.has_antya('n') && !t.has_tag(T::idit)
+        });
+        let kya_follows = p
+            .next_not_empty(i).is_some_and(|j| p.has(j, |t| t.is_kya()));
+        if is_n_stem && kya_follows {
+            p.run_at("8.2.7", i, op::antya(""));
+        }
+    }
+}
+
 /// Anga changes with sarva/krt pratyaya. (7.4.21 - 7.4.33)
 fn try_anga_changes_for_sarva_krt(p: &mut Prakriya) {
     option_block_iter(p, |p, i| {
@@ -1348,9 +1469,25 @@ fn try_anga_changes_for_sarva_krt(p: &mut Prakriya) {
             // jeGrIyate, deDmIyate
             p.run_at("7.4.31", i, op::antya("I"));
         } else if yi {
-            if anga.has_antya(AA) && n.last().is(S::kyac) {
+            if anga.has_antya(AA) && n.last().is(S::kyac) && p.stage == Stage::DhatuPrep {
                 // putrIyati, ...
-                p.run_at("7.4.33", i, op::antya("I"));
+                let mut optional = false;
+                if anga.has_text_in(&["aSana", "Dana"]) {
+                    // aSanAyati DanAyati ...
+                    optional = p.optional_run_at("7.4.34", i, op::antya("A"));
+                } else if anga.has_text_in(&["udaka"]) {
+                    optional = p.optional_run_at("7.4.34", i, |term| {
+                        // Since this is a nipatana, this has to be made to work with the
+                        // rest of the Paninian engine. So
+                        //  1. Replace "udaka" with "udann" // to allow 8.2.7 to remove one "n"
+                        //  2. Mark it as "idit".  // to prevent 6.4.24 from removing "n"
+                        term.set_text("udann");
+                        term.add_tag(T::idit);
+                    });
+                }
+                if !optional {
+                    p.run_at("7.4.33", i, op::antya("I"));
+                }
             } else if akrt_sarva() && kniti {
                 // suKAyate, ...
                 let sub = al::to_dirgha(anga.antya()?)?;
@@ -1386,7 +1523,7 @@ fn try_an_pratyaya_rules(p: &mut Prakriya) {
     option_block(p, |p| {
         let i = p.find_last_with_tag(T::Dhatu)?;
 
-        if !p.has(i + 1, |t| t.is(V::aN)) {
+        if !p.has(i + 1, |t| t.is(V::aN) || t.is(K::aN)) {
             return None;
         }
 
@@ -1475,6 +1612,9 @@ pub fn try_cani_rules(p: &mut Prakriya) {
         let dhatu = p.get(i)?;
         if i > 0 && dhatu.has_u("pA\\") && dhatu.has_gana(Bhvadi) {
             // apIpyat
+            //
+            // The abhyasa of `pA` includes its yuk (`pAy`), and 7.4.60 reduces it first.
+            abhyasasya::run_haladi_shesha(p, i - 1);
             p.run("7.4.4", |p| {
                 p.set(i - 1, |t| {
                     t.set_antya("I");
@@ -1498,7 +1638,7 @@ pub fn try_cani_rules(p: &mut Prakriya) {
         if dhatu.has_upadha(AC) && !dhatu.has_upadha(FF) {
             // Ignore 'f' because it is handled by 7.4.7.
             let sub = al::to_hrasva(dhatu.upadha()?)?;
-            if dhatu.has_tag_in(&[T::FlagAtLopa, T::fdit]) || dhatu.has_text("SAs") {
+            if dhatu.has_tag_in(&[T::FlagAtLopa, T::FlagAkLopa, T::fdit]) || dhatu.has_text("SAs") {
                 p.step("7.4.2");
             } else if !dhatu.has_upadha(sub) {
                 p.run_at("7.4.1", i, op::upadha_char(&sub));
@@ -1515,12 +1655,14 @@ pub fn try_cani_rules(p: &mut Prakriya) {
         //       needs to follow some of the rules given below. In this implementation
         //       dvitva creates 3 abhyasta terms and we apply the rules
         //       applicable to the upadha!
-        //       Eg. undhi
+        //       Eg. UrRuY eDa
         let first_abhyasta = p.get(i_first_abhyasta)?;
         if first_abhyasta.has_upadha(AC) {
+            // dhatu: UrRuY
             let sub = al::to_hrasva(first_abhyasta.upadha()?)?;
             p.run_at("7.4.1", i_first_abhyasta, op::upadha_char(&sub));
         } else if first_abhyasta.len() == 1 && first_abhyasta.has_antya(AC) {
+            // dhatu: eDa
             let sub = al::to_hrasva(first_abhyasta.antya()?)?;
             p.run_at("7.4.1", i_first_abhyasta, op::antya_char(&sub));
         }
@@ -1532,9 +1674,22 @@ pub fn try_cani_rules(p: &mut Prakriya) {
 pub fn run_before_dvitva(p: &mut Prakriya, is_lun: bool, skip_at_agama: bool) -> Option<()> {
     // Mark relevant terms as `anga`.
     let mut added = false;
-    for t in p.terms_mut() {
+    // An anga comes before a pratyaya (1.4.13), so the last pratyaya (tip in Bavati) is not one,
+    // even if it is also a pratipadika or NyAp (such as kvip or wAp). A pratipadika after the last
+    // pratyaya is not one either: no pratyaya follows it (the `Atman` of `samAtman` before its
+    // sup is added). If another pratyaya is added later, a later run of this function marks these
+    // terms.
+    //
+    // A sup is never marked: no pratyaya is prescribed after it alone, even if one comes later in
+    // the word (such as the kvip after the dhatu of an upapada samasa).
+    let i_last_pratyaya = p.terms().iter().rposition(|t| t.is_pratyaya());
+    for (i, t) in p.terms_mut().iter_mut().enumerate() {
+        let is_last_pratyaya = Some(i) == i_last_pratyaya;
         // `is_pratyaya` is for Snu (sunoti), etc.
-        if t.is_dhatu() || t.is_pratipadika_or_nyapu() || t.is_pratyaya() {
+        if !t.is_anga() && t.is_dhatu()
+            || (t.is_pratipadika_or_nyapu() && i_last_pratyaya.is_some_and(|j| i < j))
+            || (t.is_pratyaya() && !is_last_pratyaya && !t.is_sup())
+        {
             t.add_tag(T::Anga);
             added = true;
         }
@@ -1544,6 +1699,7 @@ pub fn run_before_dvitva(p: &mut Prakriya, is_lun: bool, skip_at_agama: bool) ->
     }
 
     try_iw_agama(p);
+
     try_shit_pratyaya_rules(p);
     try_ksa_lopa(p);
     try_sarvadhatuke(p);
@@ -1595,6 +1751,8 @@ pub fn run_before_dvitva(p: &mut Prakriya, is_lun: bool, skip_at_agama: bool) ->
     // Must apply again after guna for aBUv + t -> aBUt.
     ac_sandhi::try_lopo_vyor_vali(p);
 
+    // Must precede 7.4.25 and 7.4.33, which need the final vowel of the stem.
+    try_na_lopa_before_kya(p);
     try_anga_changes_for_sarva_krt(p);
     try_an_pratyaya_rules(p);
 
@@ -1613,7 +1771,8 @@ pub fn run_before_dvitva(p: &mut Prakriya, is_lun: bool, skip_at_agama: bool) ->
     }
 
     try_tuk_agama_for_pit_krt(p);
-
+    // Do it after the above which is sensitive to "hrsva".
+    try_hrsva_rules_for_kan_kap(p);
     Some(())
 }
 
@@ -1638,6 +1797,85 @@ pub fn run_after_it_agama_karya_and_dvitva_karya(p: &mut Prakriya, i: usize) -> 
     Some(())
 }
 
+/// A nama-dhatu base whose stem is substituted before `Ric`.
+struct StemSubstitution {
+    /// The stem before substitution.
+    from: &'static str,
+    /// The alternatives as (rule, replacement), tried in order. Every alternative but the last is
+    /// optional; the last applies if none of the earlier ones was chosen.
+    options: &'static [(&'static str, &'static str)],
+}
+
+/// Substitutions for `yuzmad` and `asmad` before `Ric`.
+///
+/// Balamanorama on 3.1.21 gives two views of `tvam` and `aham` + `Ric` (7.2.97 pratyayottarapadayoH
+/// ca replaces them with `tva` and `ma`):
+///
+/// - older view: ti-lopa, then vrddhi and puk (tvApayati, mApayati);
+/// - the author's view: pararupa first (tvad, mad), then prakrtibhava (6.4.163) blocks ti-lopa, so
+///   the upadha takes vrddhi (tvAdayati, mAdayati).
+const YUSMAD_ASMAD: &[StemSubstitution] = &[
+    StemSubstitution {
+        from: "tvam",
+        options: &[("7.2.97", "tva"), ("7.2.98", "tvad")],
+    },
+    StemSubstitution {
+        from: "aham",
+        options: &[("7.2.97", "ma"), ("7.2.98", "mad")],
+    },
+];
+
+/// Applies the first matching row of `table` to the term at index `i`, if any.
+fn try_stem_substitution(p: &mut Prakriya, i: usize, table: &[StemSubstitution]) -> Option<()> {
+    let row = table
+        .iter()
+        .find(|row| p.has(i, |t| t.has_text(row.from)))?;
+    let (last, optional) = row.options.split_last()?;
+
+    for (rule, text) in optional {
+        if p.optional_run_at(*rule, i, op::text(text)) {
+            return Some(());
+        }
+    }
+    p.run_at(last.0, i, op::text(last.1));
+    Some(())
+}
+
+pub fn run_ishtavat_for_namadhatu(p: &mut Prakriya, i: usize) -> Option<()> {
+    let i_next = p.next_not_empty(i)?;
+    // Mirrors `try_bhasya_for_index`: the flag blocks vrddhi/guna of the pratipadika, skips the
+    // late ti-lopa pass, and is honored by the tripadi rules.
+    // 5.3.62 - 5.3.64: vfdDa --> jya, antika --> neda, yuvan --> kan, ... See Balamanorama on 3.1.21.
+    if crate::taddhita::pragiviya::try_prag_ivat_adesha(p, i) {
+        // Ric is treated like izWan (vA 6.4.155.1), which is not Nit, so there is no vrddhi of
+        // the upadha (kanizWa, kanayati).
+        p.set(i, |t| t.add_tag(Tag::FlagPratipadikaTiLopa));
+    }
+    // The substitution must precede ti-lopa (6.4.155) of `aham`.
+    option_block(p, |p| try_stem_substitution(p, i, YUSMAD_ASMAD));
+    asiddhavat::try_ishtha_iman_iyas_rules(p, i, i_next);
+    let bha = p.get_mut(i)?;
+    bha.add_tags(&[Tag::Dhatu, Tag::Anga]);
+    bha.force_save_sthanivat();
+
+    // Deferred ti-lopa (6.4.155) must follow vrddhi but precede ac-sandhi (pawO -> paw, not pawAv).
+    option_block(p, |p| {
+        guna_vrddhi::run(p);
+        try_ric_agama(p);
+        // In case the ti-lopa is deferred, it must be applied after vrddhi and any agama.
+        // The ti-lopa has to be applied after nic_agama as puk etc. come after a->A vriddhi
+        if p.has(i, |t| t.has_tag(Tag::FlagPratipadikaDeferredTiLopa)) {
+            p.run_at("6.4.155", i, |t| {
+                op::ti("")(t);
+                t.add_tag(T::FlagPratipadikaTiLopa);
+                t.remove_tag(Tag::FlagPratipadikaDeferredTiLopa);
+            });
+        }
+        Some(())
+    });
+    Some(())
+}
+
 pub fn run_after_dvitva(p: &mut Prakriya) -> Option<()> {
     if !p.terms().iter().any(|t| t.has_u("kvasu~")) {
         for i in 0..p.len() {
@@ -1656,6 +1894,7 @@ pub fn run_after_dvitva(p: &mut Prakriya) -> Option<()> {
     for i in 0..p.len() {
         asiddhavat::try_et_adesha_and_abhyasa_lopa_for_lit(p, i);
     }
+    asiddhavat::try_et_adesha_for_nash_man(p); // 6.4.120.2
 
     // ADDED for ciccheda, etc.
     try_add_tuk_agama(p);

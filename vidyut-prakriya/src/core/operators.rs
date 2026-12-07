@@ -157,6 +157,22 @@ pub fn nipatana(sub: &str) -> impl Fn(&mut Prakriya) + '_ {
     }
 }
 
+/// Simple op: nipAtana of the dhatu alone.
+///
+/// Unlike `nipatana`, this keeps the other terms, such as an upapada or upasarga that is not
+/// part of the nipAtana.
+///
+/// Algorithm:
+/// - replace the text of the last term with `sub`.
+pub fn nipatana_dhatu(sub: &str) -> impl Fn(&mut Prakriya) + '_ {
+    move |p: &mut Prakriya| {
+        let n = p.terms().len();
+        if n > 0 {
+            p.set(n - 1, |t| t.set_text(sub));
+        }
+    }
+}
+
 /// Complex op
 pub fn adesha(rule: impl Into<Rule>, p: &mut Prakriya, i: usize, sub: &str) {
     p.run_at(rule, i, |t| {

@@ -413,6 +413,13 @@ fn sutra_1_1_38() {
     assert_has_taddhita("yad", T::dA, &["yadA"]);
     assert_has_taddhita("sarva", T::dA, &["sarvadA", "sadA"]);
 
+    // cvi-anta words are avyaya, so their sup-pratyayas are deleted (2.4.82).
+    let sukli = taddhitanta("Sukla", T::cvi);
+    assert_has_sup_1s(&sukli, Pum, &["SuklI"]);
+    assert_has_sup_1d(&sukli, Pum, &["SuklI"]);
+    assert_has_sup_3s(&sukli, Pum, &["SuklI"]);
+    assert_has_sup_7p(&sukli, Pum, &["SuklI"]);
+
     // taddhite?
     assert_has_sup_1s("eka", Pum, &["ekaH"]);
     assert_has_sup_1d("dvi", Pum, &["dvO"]);

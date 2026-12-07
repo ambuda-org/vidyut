@@ -23,6 +23,14 @@ PRIOR_KRDANTA_OUTPUT:=krdantas_main.txt
 ## Eg. make regression_test OUTPUT_SCHEME=Slp1
 OUTPUT_SCHEME ?= Devanagari
 
+
+
+### Setup Section
+
+## Assumes npm installed already
+dev_setup:
+	cd tests/js && npm install --save-dev vitest jsdom
+
 ### Build section
 # -----
 
@@ -143,6 +151,11 @@ wasm_release:
 # will not be optimized.
 wasm_dev:
 	wasm-pack build --target web --debug -- --features serde
+	wasm-pack build --target nodejs --out-dir tests/js/pkg-node --debug -- --features serde
+
+# Renders examples/lisp_expression.md to www/expression_help.html (needs `pip install markdown`).
+expression_help:
+	python3 scripts/make_expression_help.py
 
 # Builds a simple web debugger.
 debugger:
@@ -203,8 +216,8 @@ regression_test: all-krt-tin-anta-diff.txt
 	else echo; echo "⚠️  👉🏽  Please create a python venv: 'uv venv -p path_to_python'"; fi
 
 all-krt-tin-anta-diff.txt: current_regression_data prior_regression_data
-	@(echo "Tinantas"; diff --suppress-common-lines -W 1000 -y $(CURRENT_TINANTA_OUTPUT) $(PRIOR_TINANTA_OUTPUT) || true; \
+	@(echo "Tinantas"; diff --suppress-common-lines -W 2000 -y $(CURRENT_TINANTA_OUTPUT) $(PRIOR_TINANTA_OUTPUT) || true; \
     echo "Krdantas"; \
-	diff --suppress-common-lines -W 1000 -y $(CURRENT_KRDANTA_OUTPUT) $(PRIOR_KRDANTA_OUTPUT) || true) > $@
+	diff --suppress-common-lines -W 2000 -y $(CURRENT_KRDANTA_OUTPUT) $(PRIOR_KRDANTA_OUTPUT) || true) > $@
 
 endif   ## END OSFlavor=Darwin

@@ -24,6 +24,7 @@ pub const LAUKIKA_SANKHYA: &[&str] = &[
     "zazwi",
     "saptati",
     "aSIti",
+    "navati",
     "Sata",
     "sahasra",
 ];

@@ -11,6 +11,9 @@ code	text
 1.4.60.3	duraH zatvaRatvayorupasargatvapratizeDo vaktavyaH
 1.4.65.1	antaHSabdasya aNkiviDiRatvezu upasargasaMjYA vaktavyA
 2.1.37.1	BayaBItaBItiBIBiriti vaktavyam
+2.2.24.1	prAdiByo DAtujasya vAcyo vA cottarapadalopaH
+2.2.24.2	naYo'styarTAnAM vAcyo vA cottarapadalopaH
+2.2.24.3	saptamyupamAnapUrvapadasyottarapadalopaSca
 2.4.45.1	iRvadika iti vaktavyam
 2.4.54.1	varjane pratizeDo vaktavyaH
 2.4.56.1	GaYapoH pratizeDe kyapa upasaNKyAnam
@@ -34,6 +37,7 @@ code	text
 3.1.97.1	takiSasicatiyatijanInAmupasaNKyAnam
 3.1.97.2	hano vA vaDa ca
 3.1.100.1	carerANi cAgurO
+3.1.109.1	SaMsiduhiguhiByo vA
 3.1.134.1	ajviDiH sarvaDAtuByaH paWyante ca pacAdayaH . aRbADanArTameva syAt siDyanti SvapacAdayaH ..
 3.1.140.1	tanoterRasyopasaNKyAnaM kartavyam
 3.2.8.1	pibateH surASIDvoriti vaktavyam
@@ -41,13 +45,18 @@ code	text
 3.2.9.2	sUtre ca DAryarTe
 3.2.60.1	samAnAnyayoSceti vaktavyam
 3.2.174.1	krukannapi vaktavyaH
-3.2.178.1	kvibvacipracCAyatastukawaprujuSrIRAM dIrGo'saMprasAraRaM ca
+3.2.178.1	kvibvacipracCyAyatastukawaprujuSrIRAM dIrGo'saMprasAraRaM ca
 3.2.178.2	dyutigamijuhotInAM dve ca
-3.2.178.3	juhoterdIrGaSca
+3.2.178.3	dyutigamijuhotInAM dve ca; juhoterdIrGaSca
 3.2.178.4	DyAyateH saMprasAraRaM ca
+3.2.178.5	dF Baye ityasya hrasvaSca dve ca
+3.2.178.99	dvitva kAryam (yaTA pUrva iNgitam)
+3.2.180.1	mitadrvAdiBya upasaMKyAnam
 3.3.106.1	SradantarorupasargavadvfttiH
 3.3.125.1	KanerqaqarekekavakA vAcyAH
-4.1.6.1	DAtorugitaH pratizeDaH
+4.1.6.1	DAtorugitaH pratizeDaH; aYcateSca upasaNKyAnam
+4.1.21.1	akArAntodattarapado dviguH striyAM BAzate
+4.1.21.2	saMKyApUrvaM rAtraM klIbam
 4.1.68.1	SvaSurasyokArAkAralopaSca
 4.1.97.1	vyAsavaruqanizAdacaRqAlabimbAnAm iti vaktavyam
 4.1.128.1	cawakAc ceti vaktavyam
@@ -57,6 +66,10 @@ code	text
 4.2.42.1	pfzWAdupasaNKyAnam
 4.2.43.1	gajAcceti vaktavyam
 4.2.93.1	avArapArAdvigfhItAdapi viparItAcceti vaktavyam
+4.3.60.1	samAnaSabdAwWaY vaktavyaH. tadAdeSca
+4.3.60.2	aDyAtmAdezWaYizyate
+4.3.60.3	lokottarapadAcca
+4.3.60.4	UrDvadehAcca
 4.4.41.1	aDarmAcceti vaktavyam
 4.4.49.1	narAcceti vaktavyam
 5.1.6.1	yatprakaraRe raTAcca
@@ -66,14 +79,17 @@ code	text
 5.1.77.1	AhftaprakaraRe vArijaNgalasTalkAntArapUrvapadAdupasaNKyAnam
 5.1.77.2	ajapaTaSaNkupaTAByAM copasaNKyAnam
 5.1.77.3	maDukamaricayoraR sTalAt
+5.2.103.1	jyotsnAdiBya upasaMKyAnam
 5.2.29.1	alAbUtilomABaNgAByo rajasyupasaNKyAnam
 5.2.112.1	anyeByo'pi dfSyata iti vaktavyam
 5.4.3.1	caYcabfhayorupasaNKyAnam
+5.4.67.1	BadrAcceti vaktavyam
 5.4.78.1	palyarAjaByAM ca
 6.1.3.3	Irzyates tftIyasya dve Bavata iti vaktavyam
 6.1.64.1	subDAtuzWivuzvazkatInAM satvapratizeDo vaktavyaH
 6.1.64.2	zWivu ityasya dvitIyasTakArazWakAraSca izyate
 6.3.11.1	antAcca
+6.3.18.1	apo yoniyanmatuzu
 6.3.118.1	anutsAhaBrAtfpitFRAm ityeva
 6.4.12.90	hanteH anunAsikasya kviJaloH kNiti 6.4.15 iti dIrGatvaM yat, tadapi niyamena bADyate ...
 6.4.16.1	gameriNAdeSasyeti vaktavyam
@@ -85,8 +101,10 @@ code	text
 6.4.114.1	daridrAterArDaDAtuke lopo vaktavyaH
 6.4.114.2	adyatanyAM veti vaktavyam
 6.4.120.1	damBeretvaM vaktavyam
+6.4.120.2	naSimanyoraliwyetvaM vaktavyam
 6.4.122.1	SranTeSceti vaktavyam
-6.4.144.1	nAnatasya wilope sabrahmacAripIWasarpikalApikuTumitEtilijAjalilANgaliSilAliSiKaRqisUkarasadmasuparvaRAmupasaNKyAnaM kartavyam 
+6.4.144.1	nAnatasya wilope sabrahmacAripIWasarpikalApikuTumitEtilijAjalilANgaliSilAliSiKaRqisUkarasadmasuparvaRAmupasaNKyAnaM kartavyam
+6.4.144.5	avyayAnAM ca sAyaMprAtikAdyarTamupasaNKyAnam
 6.4.148.1	yasyetyONaH SyAM pratizeDo vaktavyaH
 6.4.155.1	RAvizWavat prAtipadikasya kAryaM BavatIti vaktavyam
 7.1.26.1	ekatarAtpratizeDo vaktavyaH
@@ -105,7 +123,9 @@ code	text
 7.4.54.1	sani rADo hiMsAyAmaca is vaktavyaH
 7.4.85.1	padAntavacceti vaktavyam
 7.4.90.1	rIgftvata iti vaktavyam
+8.1.12.1	qAci dve Bavata iti vaktavyam
 8.2.8.1	NAvuttarapade pratizeDasya pratizeDo vaktavyaH
 8.2.8.3	vA napuMsakAnAm iti vaktavyam
+8.3.28.1	cayo dvitIyAH Sari pOzkarasAderiti vAcyam
 8.3.118.1	svaYjerupasaNKyAnaM kartavyam
 8.4.29.1	nirviRRasyopasaNKyAnam

@@ -10,7 +10,7 @@ use crate::args::{Aupadeshika as Au, Aupadeshika};
 use crate::core::char_view::{CharIndex, IndexPrakriya};
 use crate::core::Rule::Varttika;
 use crate::core::{operators as op, Tag};
-use crate::core::{Prakriya, Rule, Tag as T, Term};
+use crate::core::{Prakriya, Rule, Stage, Tag as T, Term};
 use crate::sounds as al;
 use crate::sounds::{map, s, Map, Set, AC, HAL, JHAL};
 
@@ -66,6 +66,13 @@ fn try_natva_for_span(
 
     let x = ip.p.get(i_x)?;
     let y = ip.p.get(i_y)?;
+
+    // The two members of the compound are different padas, even though they share a term
+    // (dOrBAgineya). This is a HACK for words like "durBaga" from kalyanAdi gana
+    // They are actually samasas but present themselves as single terms.
+    if i_x == i_y && x.has_tag(T::FlagDvipadaVrddhi) {
+        return None;
+    }
 
     /*
     if y.is_samasa() {
@@ -206,7 +213,7 @@ fn try_natva_for_span(
         } else if y.is_krt() {
             // SC Vasu: the change takes place, even where the कृत् affix does not follow directly after the affix णि
             // So check if there is a णिच् after the dhatu in some position. This takes care of पुक् Agama also
-            let dhatu_pratayaya_is_nic = !ip.p.find_next_where(i_dhatu, |t| t.is_nic()).is_none();
+            let dhatu_pratayaya_is_nic = ip.p.find_next_where(i_dhatu, |t| t.is_nic()).is_some();
             let prev_is_ac = if let Some(i) = ip.prev(i_n) {
                 AC.contains(ip.char_at(&i))
             } else {
@@ -246,9 +253,9 @@ fn try_natva_for_span(
             // 8.4.29.1  nirviRRasyopasaNKyAnam
             //           parasya Ratvam -> hence next term
             let i_next = ip.p.find_next_where(i_y, |t| t.is_krt())?;
-            ip.p.run_at(Varttika("8.4.29.1"), i_next, |t| {
-                t.find_and_replace_text("na", "Ra")
-            });
+            // The `n` is the first sound of the krt. Its vowel might already have been lengthened
+            // by 7.3.102 (`nirviRRAya`), so do not search for `na`.
+            ip.p.run_at(Varttika("8.4.29.1"), i_next, |t| t.set_adi("R"));
         }
     } else {
         // 8.4.1 states *samAna-pade*, which means that the span must not cross a pada.
@@ -264,8 +271,9 @@ fn try_natva_for_span(
                 && i_n.i_char + 1 < t.text.len() // n is within pratipadika and not final
             || t.starts_with("srOGn") // special exception for srOGna from sruGna
         });
-        // The non samAna-pada case
-        if !is_samana_pada && i_x != i_y && ip.p.is_pada(i_x) {
+        // The non samAna-pada case. This is for the members of a samasa. In a vakya, `x` and `y`
+        // belong to different padas that were derived separately, so this does not apply.
+        if !is_samana_pada && i_x != i_y && ip.p.is_pada(i_x) && ip.p.stage != Stage::Vakya {
             if x.has_text_in(&["grAma", "agra"]) && y.has_u("RI\\Y") {
                 // See Kashika on 3.2.61 and SK 2975.
                 ip.run_for_char(Rule::Kaumudi("2975"), i_n, "R");
@@ -273,7 +281,7 @@ fn try_natva_for_span(
                 let i_z = ip.p.find_prev_where(i_y, |t| !t.is_empty())?;
                 let z = ip.p.get(i_z)?;
 
-                if y.is_ekac() && i_z == i_x
+                if is_ekac_uttarapada(ip.p, i_x, i_y) && i_z == i_x
                     || (z.text.len() == 1
                         && (y.is_vibhakti() || y.is_pratyaya() || y.has_tag(T::FlagNum))
                         && i_z != i_x)
@@ -300,6 +308,42 @@ fn try_natva_for_span(
     Some(())
 }
 
+/// Returns whether the uttarapada that follows the purvapada at `i_x` has exactly one vowel
+/// (8.4.12). `i_y` is the term that contains the `n`.
+///
+/// The uttarapada can have several terms (`ni + vAs`), so we must check all of them and not
+/// just the term that contains the `n`. The upasarga, the dhatu and the krt pratyayas before the
+/// `n` are counted. If the `n` is in the upasarga, a krt that follows is counted too, since it is
+/// part of the same uttarapada: `ni + sT + a` (`nizWa`) is not ekAc, so `vyaktimAtra + nizWa` has
+/// no Natva. In any other case, a pratyaya after the `n` is not counted (`Slezma + Gn + a` is still
+/// ekAc in the code, as the Kashika has `SlezmaGna`). A sup, tin or taddhita (such as the samasanta
+/// `kap`) is never part of the uttarapada, so it ends the count. An upapada is a purvapada
+/// (`kzIra` in `kzIrapa`), so it comes before `i_x` and is not counted.
+fn is_ekac_uttarapada(p: &Prakriya, i_x: usize, i_y: usize) -> bool {
+    let n_in_upasarga = p.get(i_y).is_some_and(|t| t.is_upasarga());
+    let mut num_vowels = 0;
+    for (i, t) in p.terms().iter().enumerate().skip(i_x + 1) {
+        if t.is_empty() {
+            let had_vowel =
+                t.u.as_ref()
+                    .is_some_and(|u| u.chars().any(|c| AC.contains(c)));
+            if i < i_y && !t.is_pratyaya() && had_vowel {
+                num_vowels += 1;
+            }
+            continue;
+        }
+        if i > i_y && (t.is_pratyaya() || t.has_tag_in(&[T::Sup, T::Tin])) {
+            // A krt of the same krdanta, after the `n` of its upasarga, is part of the uttarapada.
+            let krt_after_upasarga = n_in_upasarga && t.is_krt() && !t.has_tag_in(&[T::Sup, T::Tin]);
+            if !krt_after_upasarga {
+                break;
+            }
+        }
+        num_vowels += t.num_vowels();
+    }
+    num_vowels == 1
+}
+
 /*
  * 8.4.14
  * 8.4.15
@@ -317,9 +361,22 @@ fn run_natva_rules(ip: &mut IndexPrakriya) {
 
         if RS.contains(c) {
             i_rs = Some(i.clone());
+        } else if c == 'n' && ip.p.is_in_derived_pada(i.i_term) {
+            // By 8.4.1 the `r` or `z` and the `n` must be in the same pada, and a pada of a vakya
+            // that was derived on its own had its natva rules in its own derivation.
+            i_rs = None;
         } else if c == 'n' {
             if let Some(i_rasha) = i_rs {
-                let is_last = ip.next(&i).is_none();
+                // `n` is also last if it ends a pada that is followed by another pada or by an
+                // augment of the pada (such as the `tuk` of 8.3.31), but not by a pratyaya.
+                let t = ip.term_at(&i);
+                let ends_pada = ip.p.is_pada(i.i_term)
+                    && i.i_char + 1 == t.len()
+                    && ip
+                        .p
+                        .get(i.i_term + 1)
+                        .is_some_and(|y| y.is_agama() || (!y.is_pratyaya() && y.is_pada()));
+                let is_last = ip.next(&i).is_none() || ends_pada;
                 try_natva_for_span(ip, &i_rasha, &i, is_last);
             }
             i_rs = None;
@@ -383,6 +440,19 @@ fn try_change_stu_to_parasavarna(ip: &mut IndexPrakriya) {
                 if STU.contains(x) {
                     let sub = stu_to_scu(x).expect("");
                     ip.set_char_at(i_x, sub);
+                    // The sound before `x` is now also in contact with a scu sound. Example:
+                    // `n + t + S` -> `n + c + S` -> `Y + c + S` (8.3.31).
+                    let mut i_prev = ip.prev(i_x);
+                    while let Some(i_p) = i_prev {
+                        let c = ip.char_at(&i_p);
+                        match stu_to_scu(c) {
+                            Some(sub) if STU.contains(c) => {
+                                ip.set_char_at(&i_p, sub);
+                                i_prev = ip.prev(&i_p);
+                            }
+                            _ => break,
+                        }
+                    }
                 } else {
                     let sub = stu_to_scu(y).expect("");
                     ip.set_char_at(&i_y, sub);
@@ -532,9 +602,14 @@ fn try_jhal_adesha(ip: &mut IndexPrakriya) -> Option<()> {
         let sub = JHAL_TO_CAR.get_or_init(|| map("Jal", "car")).get(x);
 
         if let Some(sub) = sub {
-            if KHAR.contains(y) {
-                if x != sub {
+
+            if KHAR.contains(y) && x != sub {
+                // The aspirate of the varttika 8.3.28.1 is not changed back.
+                let is_pozkarasade = ip.term_at(&i_x).has_tag(T::FlagpOzkarasAde);
+                if !is_pozkarasade {
                     ip.run_for_char("8.4.55", &i_x, &sub.to_string());
+                } else {
+                    ip.p.step(Rule::Anyatra("pOzkarasAdeH vivakzA, Kari ca 8.4.55 ❌, https://ashtadhyayi.com/sutraani/8.3.28"));
                 }
             }
         }
@@ -547,10 +622,8 @@ fn try_jhal_adesha(ip: &mut IndexPrakriya) -> Option<()> {
 
         if let Some(sub) = sub {
             let last = ip.p.terms().last()?;
-            if x != sub {
-                if ip.next(i_x).is_none() && last.is_pada() {
-                    ip.optional_run_for_char("8.4.56", i_x, &sub.to_string());
-                }
+            if x != sub && ip.next(i_x).is_none() && last.is_pada() {
+                ip.optional_run_for_char("8.4.56", i_x, &sub.to_string());
             }
         }
         ip.next(i_x)
@@ -566,7 +639,7 @@ fn try_to_savarna(ip: &mut IndexPrakriya) {
         let i_y = ip.next(i_x)?;
         let y = ip.char_at(&i_y);
 
-        if x == 'M' && YAY.contains(y) {
+        if x == 'M' && YAY.contains(y) && !ip.p.is_inside_derived_pada(i_x.i_term, ip.is_term_end(i_x)) {
             let sub = match y {
                 'k' | 'K' | 'g' | 'G' | 'N' => "N",
                 'c' | 'C' | 'j' | 'J' | 'Y' => "Y",
@@ -648,8 +721,15 @@ fn try_to_savarna(ip: &mut IndexPrakriya) {
         if JHAY.contains(x) && y == 'S' && AT.contains(z) {
             let term = ip.term_at(i_x);
             // Exception for akSAsIt, etc
-            if !term.has_u("kSAY") {
-                ip.optional_run_for_char("8.4.63", &i_y, "C");
+            if !term.has_u("kSAY") && ip.optional_run_for_char("8.4.63", &i_y, "C") {
+                // `x` is now in front of a `C`, so 8.4.65 can delete it when a hal precedes it.
+                // Example: `Y + c + C` -> `Y + C` (8.3.31).
+                if let Some(i_w) = ip.prev(i_x) {
+                    if HAL.contains(ip.char_at(&i_w)) && JHAR.contains(x) && al::is_savarna(x, 'C')
+                    {
+                        ip.optional_run_for_char("8.4.65", i_x, "");
+                    }
+                }
             }
             Some(i_y)
         } else if HAL.contains(x) && YAM.contains(y) && y == z {
@@ -683,7 +763,9 @@ pub fn run(p: &mut Prakriya) {
     let p = ip.into_p();
 
     // This is an indicator of a 1.4.14 Pada samjna
-    let last_term = p.terms().last().unwrap();
+    let Some(last_term) = p.terms().last() else {
+        return;
+    };
     if last_term.has_all_tags(&[Tag::Pada, Tag::Tin])
         || last_term.has_all_tags(&[Tag::Pada, Tag::Sup])
     {

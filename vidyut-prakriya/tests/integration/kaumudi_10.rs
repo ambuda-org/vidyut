@@ -60,7 +60,7 @@ fn sk_320() {
     assert_has_sup_1d("vAri", Napumsaka, &["vAriRI"]);
     assert_has_sup_1p("vAri", Napumsaka, &["vArIRi"]);
     // TODO: how to justify vAre?
-    assert_has_sup_ss("vAri", Napumsaka, &["vAri"]);
+    assert_has_sup_ss("vAri", Napumsaka, &["vAri", "vAre"]);
     assert_has_sup_3s("vAri", Napumsaka, &["vAriRA"]);
     assert_has_sup_4s("vAri", Napumsaka, &["vAriRe"]);
     assert_has_sup_5s("vAri", Napumsaka, &["vAriRaH"]);

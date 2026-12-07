@@ -5,7 +5,7 @@ use vidyut_prakriya::args::Gana::*;
 use vidyut_prakriya::args::Lakara::*;
 use vidyut_prakriya::args::Linga::*;
 use vidyut_prakriya::args::*;
-use vidyut_prakriya::Vyakarana;
+use vidyut_prakriya::{Rule, Vyakarana};
 
 fn assert_has_lrt_sat(dhatu: &Dhatu, krt: BaseKrt, expected: &[&str]) {
     let v = Vyakarana::new();
@@ -478,6 +478,8 @@ fn sutra_3_2_39() {
 fn sutra_3_2_40() {
     let yam = &d("ya\\ma~", Bhvadi);
     assert_has_upapada_krdanta("vAc", &[], &yam, Krt::Kac, &["vAcaMyama"]);
+    let vacamyama = upapada_krdanta("vAc", &[], &yam, Krt::Kac);
+    assert_has_sup_1s(vacamyama, Pum, &["vAcaMyamaH"]);
 }
 
 #[test]
@@ -486,6 +488,11 @@ fn sutra_3_2_41() {
     let sah = &d("zaha~\\", Bhvadi);
     assert_has_upapada_krdanta("pur", &[], &daari, Krt::Kac, &["purandara"]);
     assert_has_upapada_krdanta("sarva", &[], &sah, Krt::Kac, &["sarvaMsaha"]);
+
+    // The `am` of 6.3.69 is added only once, even after a sup-pratyaya is added.
+    let purandara = upapada_krdanta("pur", &[], &daari, Krt::Kac);
+    assert_has_sup_1s(purandara.clone(), Pum, &["purandaraH"]);
+    assert_has_sup_4s(purandara, Pum, &["purandarAya"]);
 }
 
 #[test]
@@ -800,6 +807,67 @@ fn sutra_3_2_70() {
 
 // 3.2.71 - 3.2.72 are mAntra.
 // 3.2.73 - 3.2.75 are chAndasa.
+#[test]
+fn sutra_3_2_75() {
+    let t = Tester::with_chaandasa();
+    // manin
+    t.assert_has_upapada_krdanta("su", &[], &d("SF", Kryadi), Krt::manin, &["suSarman"]);
+    // kvanip
+    t.assert_has_upapada_krdanta(
+        "prAtar",
+        &[],
+        &d("i\\R", Adadi),
+        Krt::kvanip,
+        &["prAtaritvan"],
+    );
+    // dhIvA and pIvA are from unadi 4.114 (see `unadi_4_114`) and from 3.2.74.
+    // vanip
+    t.assert_has_krdanta(&["vi"], &d("janI~\\", Divadi), Krt::vanip, &["vijAvan"]);
+    // TODO: agregAvA
+    // vic
+    t.assert_has_krdanta(&[], &d("riza~", Bhvadi), Krt::vic, &["rez"]);
+    // gaRa (curAdi)
+    let gana = d("gaRa", Curadi);
+    t.assert_has_krdanta(&[], &gana, Krt::manin, &["gaRman"]);
+    t.assert_has_krdanta(&[], &gana, Krt::kvanip, &["gaRvan"]);
+    t.assert_has_krdanta(&[], &gana, Krt::vanip, &["gaRvan"]);
+    t.assert_has_krdanta(&[], &gana, Krt::vic, &["gaR"]);
+}
+
+#[test]
+fn sutra_3_2_74() {
+    let t = Tester::with_chaandasa();
+    let kilalapaa = upapada_krdanta("kIlAla", &[], &d("pA\\", Bhvadi), Krt::vic);
+    t.assert_has_sup_1s(kilalapaa, Pum, &["kIlAlapAH"]);
+    let vishvapaa = upapada_krdanta("viSva", &[], &d("pA\\", Adadi), Krt::vic);
+    t.assert_has_sup_1s(vishvapaa, Pum, &["viSvapAH"]);
+
+    // Todo (pfzodarAdi) : aSvatTAman
+    // "aSvatTAman is what the engine generates
+    // t.assert_has_upapada_krdanta("aSva", &[], &d("zWA\\", Bhvadi), Krt::manin, &["aSvasTAman"]);
+    t.assert_has_upapada_krdanta(
+        "su",
+        &[],
+        &d("qudA\\Y", Juhotyadi),
+        Krt::manin,
+        &["sudAman"],
+    );
+    t.assert_has_upapada_krdanta(
+        "su",
+        &[],
+        &d("quDA\\Y", Juhotyadi),
+        Krt::kvanip,
+        &["suDIvan"],
+    );
+    t.assert_has_upapada_krdanta("su", &[], &d("pA\\", Bhvadi), Krt::kvanip, &["supIvan"]);
+    t.assert_has_upapada_krdanta(
+        "BUri",
+        &[],
+        &d("qudA\\Y", Juhotyadi),
+        Krt::vanip,
+        &["BUridAvan"],
+    );
+}
 
 #[ignore]
 #[test]
@@ -979,16 +1047,54 @@ fn sutra_3_2_96() {
 #[test]
 fn sutra_3_2_97() {
     let jan = d("janI~\\", Divadi);
-    assert_has_upapada_krdanta("upasara", &[], &jan, Krt::qa, &["upasaraja"]);
-    assert_has_upapada_krdanta("mandura", &[], &jan, Krt::qa, &["manduraja"]);
+    assert_has_vibhakti_upapada_krdanta(
+        "upasara",
+        Vibhakti::Saptami,
+        &[],
+        &jan,
+        Krt::qa,
+        &["upasaraja"],
+    );
+    assert_has_vibhakti_upapada_krdanta(
+        "mandura",
+        Vibhakti::Saptami,
+        &[],
+        &jan,
+        Krt::qa,
+        &["manduraja"],
+    );
+
+    // The upapada must be in the saptamI.
+    assert_has_vibhakti_upapada_krdanta("upasara", Vibhakti::Dvitiya, &[], &jan, Krt::qa, &[]);
 }
 
 #[test]
 fn sutra_3_2_98() {
     let jan = d("janI~\\", Divadi);
-    assert_has_upapada_krdanta("budDi", &[], &jan, Krt::qa, &["budDija"]);
-    assert_has_upapada_krdanta("saMskAra", &[], &jan, Krt::qa, &["saMskAraja"]);
-    assert_has_upapada_krdanta("duHKa", &[], &jan, Krt::qa, &["duHKaja"]);
+    assert_has_vibhakti_upapada_krdanta(
+        "budDi",
+        Vibhakti::Panchami,
+        &[],
+        &jan,
+        Krt::qa,
+        &["budDija"],
+    );
+    assert_has_vibhakti_upapada_krdanta(
+        "saMskAra",
+        Vibhakti::Panchami,
+        &[],
+        &jan,
+        Krt::qa,
+        &["saMskAraja"],
+    );
+    assert_has_vibhakti_upapada_krdanta(
+        "duHKa",
+        Vibhakti::Panchami,
+        &[],
+        &jan,
+        Krt::qa,
+        &["duHKaja"],
+    );
 
     // TODO: a-jAtau
 }
@@ -996,17 +1102,59 @@ fn sutra_3_2_98() {
 #[test]
 fn sutra_3_2_99() {
     let jan = d("janI~\\", Divadi);
-    assert_has_upapada_krdanta("pra", &[], &jan, Krt::qa, &["praja"]);
+    assert_has_vibhakti_upapada_krdanta("pra", Vibhakti::Prathama, &[], &jan, Krt::qa, &["praja"]);
+
+    // The upasarga is a prefix of the dhatu, and the word must be a name.
+    assert_has_artha_krdanta(&["pra"], &jan, KrtArtha::Samjna, Krt::qa, &["praja"]);
+    assert_has_artha_krdanta(&["pra"], &jan, KrtArtha::Karta, Krt::qa, &[]);
 }
 
 #[test]
 fn sutra_3_2_100() {
     let jan = d("janI~\\", Divadi);
-    assert_has_upapada_krdanta("pums", &["anu"], &jan, Krt::qa, &["pumanuja"]);
-    assert_has_upapada_krdanta("strI", &["anu"], &jan, Krt::qa, &["stryanuja"]);
+    assert_has_vibhakti_upapada_krdanta(
+        "pums",
+        Vibhakti::Prathama,
+        &["anu"],
+        &jan,
+        Krt::qa,
+        &["pumanuja"],
+    );
+    assert_has_vibhakti_upapada_krdanta(
+        "strI",
+        Vibhakti::Prathama,
+        &["anu"],
+        &jan,
+        Krt::qa,
+        &["stryanuja"],
+    );
 }
 
-// 3.2.101 is miscellaneous
+#[test]
+fn sutra_3_2_101() {
+    let jan = d("janI~\\", Divadi);
+    assert_has_vibhakti_upapada_krdanta(
+        "brAhmaRa",
+        Vibhakti::Panchami,
+        &[],
+        &jan,
+        Krt::qa,
+        &["brAhmaRaja"],
+    );
+    assert_has_vibhakti_upapada_krdanta("dvi", Vibhakti::Caturthi, &[], &jan, Krt::qa, &["dvija"]);
+
+    // aja: the upapada is the avyaya `naY`.
+    let args = Krdanta::builder()
+        .dhatu(jan.clone())
+        .krt(Krt::qa)
+        .upapada(pada_avyaya("naY"))
+        .build()
+        .unwrap();
+    assert_has_results(Tester::default().derive_krdantas(&args), &["aja"]);
+
+    // Not attested.
+    assert_has_vibhakti_upapada_krdanta("kuru", Vibhakti::Caturthi, &[], &jan, Krt::qa, &[]);
+}
 
 #[test]
 fn sutra_3_2_102() {
@@ -1470,6 +1618,15 @@ fn sutra_3_2_180() {
 }
 
 #[test]
+fn sutra_3_2_180_v1() {
+    let bhu = d("BU", Bhvadi);
+    let dru = d("dru\\", Bhvadi);
+    assert_has_upapada_krdanta("Sam", &[], &bhu, Krt::qu, &["SamBu"]);
+    assert_has_upapada_krdanta("mita", &[], &dru, Krt::qu, &["mitadru"]);
+    assert_has_upapada_krdanta("Sata", &[], &dru, Krt::qu, &["Satadru"]);
+}
+
+#[test]
 fn sutra_3_2_181() {
     assert_has_krdanta(&[], &d("De\\w", Bhvadi), Krt::zwran, &["DAtra"]);
     // TODO: stri
@@ -1518,8 +1675,29 @@ fn sutra_3_2_185() {
 }
 
 #[test]
+fn sutra_3_2_186() {
+    // `pavitra` in the sense of an agent is derived by 3.2.186, not by 3.2.185.
+    let derive = |artha: Option<KrtArtha>| -> Vec<&'static str> {
+        let mut b = Krdanta::builder().dhatu(d("pUY", Kryadi)).krt(Krt::itra);
+        if let Some(a) = artha {
+            b = b.artha(a);
+        }
+        let k = b.build().unwrap();
+        let v = Vyakarana::new();
+        let ps = v.derive_krdantas(&k);
+        let p = ps.iter().find(|p| p.text() == "pavitra").expect("pavitra");
+        ["3.2.185", "3.2.186"]
+            .into_iter()
+            .filter(|c| p.history().iter().any(|s| s.rule() == Rule::Ashtadhyayi(c)))
+            .collect()
+    };
+    assert_eq!(derive(Some(KrtArtha::Karta)), ["3.2.186"]);
+    assert_eq!(derive(Some(KrtArtha::Samjna)), ["3.2.185"]);
+}
+
+#[test]
 fn sutra_3_2_187() {
     assert_has_krdanta(&[], &d("YimidA~\\", Bhvadi), Krt::kta, &["minna"]);
     assert_has_krdanta(&[], &d("YikzvidA~", Divadi), Krt::kta, &["kzviRRa"]);
-    assert_has_krdanta(&[], &d("YiDfzA~", Svadi), Krt::kta, &["Dfzwa"]);
+    assert_has_krdanta(&[], &d("YiDfzA~", Svadi), Krt::kta, &["Dfzwa", "Darzita"]);
 }

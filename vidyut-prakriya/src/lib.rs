@@ -1,9 +1,11 @@
 #![doc = include_str!("../README.md")]
 #![deny(missing_docs)]
 #![deny(clippy::unwrap_used)]
+// Tests may panic on failure.
+#![cfg_attr(test, allow(clippy::unwrap_used))]
 #![deny(unsafe_code)]
 
-pub use crate::core::{Decision, Error, Prakriya, Rule, RuleChoice, Step};
+pub use crate::core::{Decision, Error, Prakriya, Rule, RuleChoice, Step, TermSamjnas};
 pub use crate::dhatupatha::Dhatupatha;
 pub use crate::vyakarana::{Vyakarana, VyakaranaBuilder};
 
@@ -55,7 +57,12 @@ mod taddhita;
 mod tin_pratyaya;
 mod tripadi;
 mod uttarapade;
+mod vigraha;
 mod vikarana;
 mod vyakarana;
+mod vyakarana_lisp_artha;
+pub mod vyakarana_lisp_codec;
+mod vyakarana_lisp_vocab;
+pub mod vyakarana_lisp_wrap;
 
 pub mod wasm;

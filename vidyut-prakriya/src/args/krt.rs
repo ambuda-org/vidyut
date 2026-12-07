@@ -263,6 +263,8 @@ pub enum BaseKrt {
     se,
     /// -se
     sen,
+    /// -a (3.3.43). Listed last so that no other variant is renumbered.
+    Rac,
 }
 
 sanskrit_enum!(BaseKrt, {
@@ -322,7 +324,7 @@ sanskrit_enum!(BaseKrt, {
     kvarap => "kvarap",
     kvasu => "kvasu~",
     kvin => "kvi~n",
-    kvip => "kvi~p",
+    kvip => "kvp",
     ksnu => "ksnu",
     Kac => "Kac",
     KaS => "KaS",
@@ -388,6 +390,7 @@ sanskrit_enum!(BaseKrt, {
     zvun => "zvu~n",
     se => "se",
     sen => "sen",
+    Rac => "Rac",
 });
 
 impl BaseKrt {
@@ -431,7 +434,7 @@ impl BaseKrt {
         use BaseKrt::*;
         match self {
             kta | tavyat | tavya | anIyar | yat | Satf | SAnac | kvasu | Rvul | tfc => ALL,
-            ktin | Rvuc | ani | yuc | aN | a | Sa => STRI,
+            ktin | Rvuc | ani | yuc | aN | a | Sa | Rac => STRI,
             _ => &[],
         }
     }
@@ -627,8 +630,31 @@ pub enum KrtArtha {
     Desha,
     /// Designation. (3.3.118)
     Samjna,
+    /// Craft: a craftsman's work. (3.1.145)
+    Shilpa,
     /// Agent. (3.4.67)
     Karta,
+    /// Instrument. (3.3.117)
+    Karana,
+}
+
+impl KrtArtha {
+    /// Iterates over all values of this enum in order.
+    ///
+    /// Keep this list in sync with the variants above.
+    pub fn iter() -> impl Iterator<Item = KrtArtha> {
+        const ITEMS: &[KrtArtha] = &[
+            KrtArtha::TacchilaTaddharmaTatsadhukara,
+            KrtArtha::Bhava,
+            KrtArtha::Murti,
+            KrtArtha::Desha,
+            KrtArtha::Samjna,
+            KrtArtha::Shilpa,
+            KrtArtha::Karta,
+            KrtArtha::Karana,
+        ];
+        ITEMS.iter().copied()
+    }
 }
 
 /// The information required to derive a *kṛdanta*.

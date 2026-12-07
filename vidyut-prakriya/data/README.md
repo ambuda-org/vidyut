@@ -49,6 +49,49 @@ create `dhatupatha.tsv`, we downloaded this file and made the following changes:
 [sanskrit-verb]: https://github.com/drdhaval2785/SanskritVerb
 
 
+`namadhatu.tsv`
+---------------
+
+`namadhatu.tsv` lists *nāmadhātu*s (verbs derived from a nominal stem) for the web demo's
+"nāmadhātu" tab. Unlike `dhatupatha.tsv`, this list is not a traditional text. The demo reads it
+at startup, and the Rust crate does not use it. It is a 4-column TSV file with a header row, and
+all text is encoded in SLP1:
+
+- `code`, a stable identifier. The demo uses it in URLs, so please do not renumber existing rows.
+- `pratipadika`, the nominal stem.
+- `sanadi`, the *sanādi pratyaya* that follows the stem directly: one of `kAmyac`, `kyaN`, `kyac`,
+  or `Ric`. Use `-` if the rules in 3.1 should choose the pratyaya (for example, `lohita` gets `kyaN`
+  by 3.1.13, and `muRqa` gets `Ric` by 3.1.21).
+- `artha`, a free-text note. For the current rows, this is the sūtra that the row exemplifies,
+  followed by the expected form from the Kāśikā (for example, `3.1.8 putrIyati`).
+
+The current rows come from the examples for sūtras 3.1.8 - 3.1.25 in
+`tests/integration/kashika_3_1.rs`. Only simple stems are supported for now.
+
+
+`shabdapatha.tsv`
+-----------------
+
+`shabdapatha.tsv` is the list of words of the "Subantani" tab. We wrote it by hand. It is a
+TSV file with a header row and these three columns:
+
+- `shabda`, the word, in SLP1.
+- `arTa`, the meaning of the word, in Devanagari. It was copied from the `artha` of the entry of
+  the same word and linga in `shabda_list.json`, and is empty if there is none.
+- `lisp`, the Lisp expression that the tab shows for the word, in SLP1 and on one line. See
+  `expression_help.html`. It is the last column.
+
+There is no column for the linga. A word's linga is the one in its expression, `(sup STEM LINGA)`
+with `puM`, `strI` or `napuMsaka`, so that there is one source for it. The tab shows it next to the
+word and can search for it. A word that is the same in every linga (`yuzmad`, `asmad`) uses `puM`.
+
+The `lisp` column alone decides what the tab shows, so a word can be any expression, such as a
+stem that ends in a nyAp-pratyaya (`(sup (:nyAp latA) strI)`).
+
+A word may appear on more than one line if its linga differs. A link then names it as
+`word:linga`. A line without a word or an expression, or whose expression has no linga, is skipped,
+and the console says which.
+
 Sutra files
 -----------
 

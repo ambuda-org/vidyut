@@ -54,6 +54,9 @@ impl<'a> SanadiPrakriya<'a> {
                 }
             };
 
+            if aupadeshika == "Ric" {
+                p.set(i_base, |t| t.save_pre_ni_text());
+            }
             p.insert_after(i_base, sanadi);
             func(p);
 
@@ -64,7 +67,9 @@ impl<'a> SanadiPrakriya<'a> {
 
         let i_pratyaya = i_base + 1;
         // Trigger 3.1.32 processing by adding Dhatu tag.
-        p.get_mut(i_pratyaya).unwrap().add_tag(T::Dhatu);
+        p.get_mut(i_pratyaya)
+            .expect("pratyaya was just added")
+            .add_tag(T::Dhatu);
         it_samjna::run(p, i_pratyaya).expect("ok")
     }
 
@@ -103,7 +108,12 @@ impl<'a> SanadiPrakriya<'a> {
 ///
 /// 2. If `sanadi` is `None`, the function tries to add the first possible sanadi pratyaya and
 ///    does nothing if no such rule can be found. Examples: bAzpayate, muRqayati, ...
-fn try_add(p: &mut Prakriya, sanadi: &Option<Sanadi>, is_ardhadhatuka: bool) -> Option<()> {
+fn try_add(
+    p: &mut Prakriya,
+    sanadi: &Option<Sanadi>,
+    is_ardhadhatuka: bool,
+    requested: Option<Sanadi>,
+) -> Option<()> {
     use Sanadi::*;
 
     let i_last = p.terms().len() - 1;
@@ -256,7 +266,7 @@ fn try_add(p: &mut Prakriya, sanadi: &Option<Sanadi>, is_ardhadhatuka: bool) -> 
         }
     } else if (sup
         && base.has_text_in(&[
-            "satya", "pASa", "rUpa", "vIRA", "tUla", "Sloka", "senA", "loman", "tvaca", "varman",
+            "satya", "pASa", "rUpa", "vIRA", "tUla", "Sloka", "senA", "loma", "tvaca", "varma",
             "varRa", "cUrRa", "arTa", "veda",
         ]))
         || (base.has_gana(Curadi) && !base.has_tag(T::FlagNoNic))
@@ -285,7 +295,12 @@ fn try_add(p: &mut Prakriya, sanadi: &Option<Sanadi>, is_ardhadhatuka: bool) -> 
     } else if base.has_u_in(AYADAYA) {
         let mut can_add_pratyaya = true;
 
-        if is_ardhadhatuka {
+        if matches!(requested, Some(Sanadi::yaN) | Some(Sanadi::yaNluk)) {
+            // `yaN` (3.1.22) applies to the bare ekac dhatu (gup -> jogupyate), so the dhatu does
+            // not take its own pratyaya (`Aya`, ...) first.
+            can_add_pratyaya = false;
+        } else if is_ardhadhatuka || matches!(requested, Some(Sanadi::san)) {
+            // `san` is ardhadhatuka, so `Aya` etc. are optional before it (3.1.31).
             can_add_pratyaya = !sp.p.optionally("3.1.31", |rule, p| {
                 p.run_at(rule, i_base, |t| {
                     // TODO: not sure where to do this.
@@ -335,6 +350,9 @@ pub fn try_create_namadhatu(p: &mut Prakriya, dhatu: &Namadhatu) -> Option<()> {
         Pratipadika::Basic(basic) => {
             pratipadika_karya::add_basic(p, basic);
         }
+        Pratipadika::Krdanta(krdanta) => {
+            pratipadika_karya::add_krdanta(p, krdanta);
+        }
         _ => panic!("Unsupported type for namadhatu"),
     }
 
@@ -343,18 +361,23 @@ pub fn try_create_namadhatu(p: &mut Prakriya, dhatu: &Namadhatu) -> Option<()> {
     su.add_tags(&[T::Vibhakti, T::V1, T::Luk]);
     p.push(su);
 
-    try_add(p, dhatu.nama_sanadi(), false);
+    try_add(p, dhatu.nama_sanadi(), false, None);
 
     Some(())
 }
 
-pub fn try_add_required(p: &mut Prakriya, is_ardhadhatuka: bool) {
-    try_add(p, &None, is_ardhadhatuka);
+/// Tries to add the *sanādi pratyaya* that the dhatu requires on its own (`san` for `gupa~\\`,
+/// `Aya` for `gupU~`, ...).
+///
+/// `requested` is the first *sanādi* that the caller asked for, if any. It affects dhatus whose
+/// own pratyaya (e.g. `Aya` of `gupU~`) must be decided before the requested one.
+pub fn try_add_required(p: &mut Prakriya, is_ardhadhatuka: bool, requested: Option<Sanadi>) {
+    try_add(p, &None, is_ardhadhatuka, requested);
 }
 
 /// Tries to add the given `sanadi`-pratyaya and returns an error if the addition failed.
 pub fn try_add_optional(p: &mut Prakriya, sanadi: Sanadi) -> Result<()> {
-    try_add(p, &Some(sanadi), false);
+    try_add(p, &Some(sanadi), false, None);
 
     // For now, raise errors only for yan and yan-luk, since these are the only two public values
     // that can fail.

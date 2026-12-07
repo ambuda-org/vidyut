@@ -7,9 +7,35 @@ use vidyut_prakriya::args::Linga::*;
 use vidyut_prakriya::args::Taddhita as T;
 use vidyut_prakriya::args::TaddhitaArtha::*;
 use vidyut_prakriya::args::*;
+use vidyut_prakriya::Vyakarana;
 
 fn assert_has_hi(prefixes: &[&str], d: &Dhatu, expected: &[&str]) {
     assert_has_sip(prefixes, &d, Lot, expected);
+}
+
+/// Checks that deriving `prati` with `aR` gives only `expected` and uses the rule `code`.
+fn assert_taddhita_uses_rule(
+    prati: &str,
+    artha: Option<TaddhitaArtha>,
+    code: &str,
+    expected: &str,
+) {
+    let base = Pratipadika::basic(Slp1String::from(prati).expect("ok"));
+    let mut builder = Taddhitanta::builder();
+    builder.pratipadika(base).taddhita(T::aR);
+    if let Some(a) = artha {
+        builder.artha(a);
+    }
+    let prakriyas = Vyakarana::new().derive_taddhitantas(&builder.build().expect("ok"));
+
+    assert!(!prakriyas.is_empty(), "{prati} {artha:?}");
+    for p in &prakriyas {
+        assert_eq!(p.text(), expected, "{prati} {artha:?}");
+        assert!(
+            p.history().iter().any(|s| s.rule().code() == code),
+            "{prati} {artha:?} does not use {code}"
+        );
+    }
 }
 
 #[test]
@@ -133,21 +159,32 @@ fn sutra_6_4_11() {
     assert_has_sup_1p(&bahvap, Napumsaka, &["bahvAmpi"]);
 }
 
+/// Creates a karmadharaya of `bahu` and `uttara`.
+fn karmadharaya_bahu(uttara: impl Into<SafePratipadika>) -> Samasa {
+    samasa(
+        SamasaType::Karmadharaya,
+        vec![
+            pada("bahu", Pum, Vibhakti::Prathama, Vacana::Eka),
+            pada(uttara, Pum, Vibhakti::Prathama, Vacana::Eka),
+        ],
+    )
+}
+
 #[test]
 fn sutra_6_4_12() {
-    let bahudandin = create_bahuvrihi("bahudaRqin", "bahu", "daRqin");
+    let bahudandin = karmadharaya_bahu("daRqin");
     assert_has_sup_1p(&bahudandin, Napumsaka, &["bahudaRqIni"]);
     assert_has_sup_2p(&bahudandin, Napumsaka, &["bahudaRqIni"]);
 
-    let bahucchatrin = create_bahuvrihi("bahucCatrin", "bahu", "Catrin");
+    let bahucchatrin = karmadharaya_bahu("Catrin");
     assert_has_sup_1p(&bahucchatrin, Napumsaka, &["bahucCatrIRi"]);
     assert_has_sup_2p(&bahucchatrin, Napumsaka, &["bahucCatrIRi"]);
 
-    let bahupuzan = create_bahuvrihi("bahupUzan", "bahu", "pUzan");
+    let bahupuzan = karmadharaya_bahu("pUzan");
     assert_has_sup_1p(&bahupuzan, Napumsaka, &["bahupUzARi"]);
     assert_has_sup_2p(&bahupuzan, Napumsaka, &["bahupUzARi"]);
 
-    let bahvaryaman = create_bahuvrihi("bahvaryaman", "bahu", "aryaman");
+    let bahvaryaman = karmadharaya_bahu("aryaman");
     assert_has_sup_1p(&bahvaryaman, Napumsaka, &["bahvaryamARi"]);
     assert_has_sup_2p(&bahvaryaman, Napumsaka, &["bahvaryamARi"]);
 
@@ -164,10 +201,10 @@ fn sutra_6_4_12() {
     assert_has_sup_7s(&bahu_puzan, Napumsaka, &["bahupUzaRi", "bahupUzRi"]);
 
     let vftrahan = upapada_krdanta("vftra", &[], &d("ha\\na~", Adadi), Krt::kvip);
-    let bahuvftrahan = create_bahuvrihi("bahuvftrahan", "bahu", &vftrahan);
+    let bahuvftrahan = karmadharaya_bahu(&vftrahan);
     assert_has_sup_1p(&bahuvftrahan, Napumsaka, &["bahuvftrahARi"]);
 
-    let bahvaryaman = create_bahuvrihi("bahvaryaman", "bahu", &aryaman);
+    let bahvaryaman = karmadharaya_bahu(&aryaman);
     assert_has_sup_1p(&bahvaryaman, Napumsaka, &["bahvaryamARi"]);
 }
 
@@ -200,8 +237,8 @@ fn sutra_6_4_14() {
 #[test]
 fn sutra_6_4_15() {
     let sham = d("Samu~", Divadi);
-    assert_has_krdanta(&[], &sham, Krt::kta, &["SAnta"]);
-    assert_has_krdanta(&[], &sham, Krt::ktavatu, &["SAntavat"]);
+    assert_has_krdanta(&[], &sham, Krt::kta, &["SAnta", "Samita"]);
+    assert_has_krdanta(&[], &sham, Krt::ktavatu, &["SAntavat", "Samitavat"]);
     assert_has_krdanta(&[], &sham, Krt::ktvA, &["SAntvA", "SamitvA"]);
     assert_has_krdanta(&[], &sham, Krt::ktin, &["SAnti"]);
 }
@@ -536,16 +573,16 @@ fn sutra_6_4_37() {
     // anudAttopadeSavanatitanotyAdInAm ?
 
     let sham = d("Samu~", Divadi);
-    assert_has_krdanta(&[], &sham, Krt::kta, &["SAnta"]);
-    assert_has_krdanta(&[], &sham, Krt::ktavatu, &["SAntavat"]);
+    assert_has_krdanta(&[], &sham, Krt::kta, &["SAnta", "Samita"]);
+    assert_has_krdanta(&[], &sham, Krt::ktavatu, &["SAntavat", "Samitavat"]);
 
     let tam = d("tamu~", Divadi);
     assert_has_krdanta(&[], &tam, Krt::kta, &["tAnta"]);
     assert_has_krdanta(&[], &tam, Krt::ktavatu, &["tAntavat"]);
 
     let dam = d("damu~", Divadi);
-    assert_has_krdanta(&[], &dam, Krt::kta, &["dAnta"]);
-    assert_has_krdanta(&[], &dam, Krt::ktavatu, &["dAntavat"]);
+    assert_has_krdanta(&[], &dam, Krt::kta, &["dAnta", "damita"]);
+    assert_has_krdanta(&[], &dam, Krt::ktavatu, &["dAntavat", "damitavat"]);
     // anunAsikasya
 
     let pac = d("qupa\\ca~^z", Bhvadi);
@@ -1289,11 +1326,11 @@ fn sutra_6_4_84() {
 
 #[test]
 fn sutra_6_4_84_v1() {
-    let punarbhu = create_bahuvrihi("punarBU", "punar", "BU");
+    let punarbhu = create_upapada_krdanta("punarBU", "punar", &[], &d("BU", Bhvadi), Krt::kvip);
     assert_has_sup_1d(&punarbhu, Stri, &["punarBvO"]);
     assert_has_sup_1p(&punarbhu, Stri, &["punarBvaH"]);
 
-    let karabhu = create_bahuvrihi("kAraBU", "kAra", "BU");
+    let karabhu = create_upapada_krdanta("kAraBU", "kAra", &[], &d("BU", Bhvadi), Krt::kvip);
     assert_has_sup_1d(&karabhu, Stri, &["kAraBvO"]);
     assert_has_sup_1p(&karabhu, Stri, &["kAraBvaH"]);
 }
@@ -1303,6 +1340,17 @@ fn sutra_6_4_85() {
     let pratibhu = create_upapada_krdanta("pratiBU", "prati", &[], &d("BU", Bhvadi), Krt::kvip);
     assert_has_sup_1d(&pratibhu, Stri, &["pratiBuvO"]);
     assert_has_sup_1p(&pratibhu, Stri, &["pratiBuvaH"]);
+
+    // su + DyE + kvip: 6.4.77 gives iy, since 6.4.82 is blocked.
+    let sudhi = create_upapada_krdanta("suDI", "su", &[], &d("DyE\\", Bhvadi), Krt::kvip);
+    assert_has_sup_1d(&sudhi, Pum, &["suDiyO"]);
+    assert_has_sup_1p(&sudhi, Pum, &["suDiyaH"]);
+    assert_has_sup_2s(&sudhi, Pum, &["suDiyam"]);
+    assert_has_sup_4s(&sudhi, Pum, &["suDiye"]);
+    assert_has_sup_6p(&sudhi, Pum, &["suDiyAm"]);
+    assert_has_sup_1d(&sudhi, Stri, &["suDiyO"]);
+    assert_has_sup_1p(&sudhi, Stri, &["suDiyaH"]);
+    assert_has_sup_2s(&sudhi, Stri, &["suDiyam"]);
 }
 
 #[test]
@@ -1424,7 +1472,6 @@ fn sutra_6_4_94() {
     assert_has_upapada_krdanta("pur", &[], &daari, Krt::Kac, &["purandara"]);
 }
 
-#[ignore]
 #[test]
 fn sutra_6_4_96() {
     let chad = d("Cada~", Curadi);
@@ -1436,7 +1483,6 @@ fn sutra_6_4_96() {
     assert_has_krdanta(&["sam", "upa"], &chad, Krt::Ga, &["samupacCAda"]);
 }
 
-#[ignore]
 #[test]
 fn sutra_6_4_96_v1() {
     let chad = d("Cada~", Curadi);
@@ -1835,6 +1881,15 @@ fn sutra_6_4_120() {
     // kNiti?
     assert_has_mip(&[], &pac, Lit, &["papaca", "papAca"]);
     assert_has_mip(&[], &d("paWa~", Bhvadi), Lit, &["papaWa", "papAWa"]);
+
+    // Vartika 6.4.120.2 for menaka and aneSam
+    assert_has_krdanta(
+        &[],
+        &d("ma\\na~\\", Divadi),
+        Krt::vun,
+        &["manaka", "menaka"],
+    );
+    assert_has_mip(&[], &d("Ra\\Sa~", Divadi), Lun, &["aneSam", "anaSam"]);
 }
 
 #[test]
@@ -2119,7 +2174,6 @@ fn sutra_6_4_140() {
     assert_has_sup_2p("mAlA", Stri, &["mAlAH"]);
 }
 
-#[ignore]
 #[test]
 fn sutra_6_4_142() {
     assert_has_taddhita("viMSati", T::qvun, &["viMSaka"]);
@@ -2163,6 +2217,14 @@ fn sutra_6_4_144_v1() {
     assert_has_taddhita("SiKaRqin", T::aR, &["SEKaRqa"]);
     assert_has_taddhita("sukarasadman", T::aR, &["sOkarasadma"]);
     assert_has_taddhita("suparvan", T::aR, &["sOparva"]);
+}
+
+#[test]
+fn sutra_6_4_144_v5() {
+    assert_has_taddhita("sAyaMprAtar", T::Wak, &["sAyamprAtika"]);
+    assert_has_taddhita("punaHpunar", T::Wak, &["pOnaHpunika"]);
+    assert_has_taddhita("kutaskutas", T::aR, &["kOtaskuta"]);
+    // TODO: bahis
 }
 
 #[test]
@@ -2245,7 +2307,8 @@ fn sutra_6_4_157() {
     assert_has_taddhita("priya", T::Iyasun, &["preyas"]);
 
     assert_has_taddhita("sTira", T::izWan, &["sTezWa"]);
-    assert_has_taddhita("sTira", T::imanic, &[]);
+    // `sTira` is in varRadfQAdi, so it takes imanic by 5.1.123.
+    assert_has_taddhita("sTira", T::imanic, &["sTeman"]);
     assert_has_taddhita("sTira", T::Iyasun, &["sTeyas"]);
 
     assert_has_taddhita("sPira", T::izWan, &["sPezWa"]);
@@ -2334,6 +2397,23 @@ fn sutra_6_4_164() {
     assert_has_taddhita("sragvin", T::aR, &["srAgviRa"]);
     // aRi?
     assert_has_taddhita("daRqin", T::aY, &["dARqa"]);
+
+    // Without an artha, `in` stays, even if `aR` is added by an apatya rule.
+    for prati in ["meDAvin", "saNkUwin"] {
+        let expected = if prati == "meDAvin" {
+            "mEDAvina"
+        } else {
+            "sANkUwina"
+        };
+        assert_taddhita_uses_rule(prati, None, "6.4.164", expected);
+        assert_taddhita_uses_rule(prati, Some(TasyaVikara), "6.4.164", expected);
+    }
+
+    // anapatye
+    for artha in [TasyaApatyam, Gotra] {
+        assert_taddhita_uses_rule("meDAvin", Some(artha), "6.4.144", "mEDAva");
+        assert_taddhita_uses_rule("saNkUwin", Some(artha), "6.4.144", "sANkUwa");
+    }
 }
 
 #[test]
@@ -2343,6 +2423,18 @@ fn sutra_6_4_165() {
     assert_has_taddhita("keSin", T::aR, &["kESina"]);
     assert_has_taddhita("gaRin", T::aR, &["gARina"]);
     assert_has_taddhita("paRin", T::aR, &["pARina"]);
+
+    // These keep `in` in an apatya sense too.
+    for (prati, expected) in [
+        ("gATin", "gATina"),
+        ("vidaTin", "vEdaTina"),
+        ("keSin", "kESina"),
+        ("gaRin", "gARina"),
+        ("paRin", "pARina"),
+    ] {
+        assert_taddhita_uses_rule(prati, None, "6.4.165", expected);
+        assert_taddhita_uses_rule(prati, Some(TasyaApatyam), "6.4.165", expected);
+    }
 }
 
 #[test]
@@ -2350,6 +2442,9 @@ fn sutra_6_4_166() {
     assert_has_taddhita("SaNKin", T::aR, &["SANKina"]);
     assert_has_taddhita("madrin", T::aR, &["mAdriRa"]);
     assert_has_taddhita("vajrin", T::aR, &["vAjriRa"]);
+
+    // This keeps `in` in an apatya sense too.
+    assert_taddhita_uses_rule("sragvin", Some(TasyaApatyam), "6.4.166", "srAgviRa");
 }
 
 #[test]

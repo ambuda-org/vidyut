@@ -3,7 +3,7 @@ use test_utils::*;
 use vidyut_prakriya::args::Gana::*;
 use vidyut_prakriya::args::Lakara::*;
 use vidyut_prakriya::args::Linga::*;
-use vidyut_prakriya::args::{BaseKrt as Krt, Gana};
+use vidyut_prakriya::args::{BaseKrt as Krt, Dhatu, Gana, SamasaType, Sanadi, Vacana, Vibhakti};
 
 #[test]
 fn sk_324() {
@@ -23,7 +23,13 @@ fn skip_sk_325() {}
 
 #[test]
 fn sk_326() {
-    assert_has_sup_1s("gardaB", Pum, &["gardap"]);
+    // gardaBa + Ric + kvip: 8.2.37 applies to the ekAc part `daB` (garDap).
+    let gardabha = krdanta(
+        &[],
+        &Dhatu::nama(phit("gardaBa"), Some(Sanadi::Ric)),
+        Krt::kvip,
+    );
+    assert_has_sup_1s(&gardabha, Pum, &["garDap"]);
 
     let duh = d("du\\ha~^", Gana::Adadi);
     assert_has_krdanta(&[], &duh, Krt::kta, &["dugDa"]);
@@ -94,7 +100,14 @@ fn sk_334() {
 
 #[test]
 fn sk_336() {
-    let sudiv = bahuvrihi("su", "div");
+    // su (pUjAyAm) is a prAdi
+    let sudiv = samasa(
+        SamasaType::Tatpurusha,
+        vec![
+            pada_avyaya("su"),
+            pada("div", Pum, Vibhakti::Prathama, Vacana::Eka),
+        ],
+    );
     assert_has_sup_1s(&sudiv, Pum, &["sudyOH"]);
     assert_has_sup_1d(&sudiv, Pum, &["sudivO"]);
     assert_has_sup_1p(&sudiv, Pum, &["sudivaH"]);
@@ -104,7 +117,14 @@ fn sk_336() {
 
 #[test]
 fn sk_337() {
-    let sudiv = bahuvrihi("su", "div");
+    // su (pUjAyAm) is a prAdi
+    let sudiv = samasa(
+        SamasaType::Tatpurusha,
+        vec![
+            pada_avyaya("su"),
+            pada("div", Pum, Vibhakti::Prathama, Vacana::Eka),
+        ],
+    );
     assert_has_sup_3d(&sudiv, Pum, &["sudyuByAm"]);
     assert_has_sup_3p(&sudiv, Pum, &["sudyuBiH"]);
 
@@ -128,11 +148,13 @@ fn skip_sk_339() {}
 fn sk_340() {
     assert_has_sup_7p("catur", Pum, &["caturzu"]);
 
-    let priyacatur = bahuvrihi("priya", "catur");
-    assert_has_sup_1s(&priyacatur, Pum, &["priyacatvAH"]);
-    assert_has_sup_ss(&priyacatur, Pum, &["priyacatvaH"]);
-    assert_has_sup_1d(&priyacatur, Pum, &["priyacatvArO"]);
-    assert_has_sup_1p(&priyacatur, Pum, &["priyacatvAraH"]);
+    let priyacatur = bahuvrihi("priya", "catur", false);
+    // The "kap" forms (priyacatuzka..., priyAnaqutka...) are derived by the optional 5.4.154, but
+    // they are not seen in literature.
+    assert_has_sup_1s(&priyacatur, Pum, &["priyacatvAH", "priyacatuzkaH"]);
+    assert_has_sup_ss(&priyacatur, Pum, &["priyacatvaH", "priyacatuzka"]);
+    assert_has_sup_1d(&priyacatur, Pum, &["priyacatvArO", "priyacatuzkO"]);
+    assert_has_sup_1p(&priyacatur, Pum, &["priyacatvAraH", "priyacatuzkAH"]);
 
     // TODO: introduce other catur-forms.
 
@@ -222,7 +244,6 @@ fn sk_355() {
 #[test]
 fn skip_sk_356() {}
 
-#[ignore]
 #[test]
 fn sk_357() {
     let vrtrahan =
@@ -321,8 +342,8 @@ fn sk_377() {
 
 #[test]
 fn sk_378() {
-    let yuj = create_krdanta("yuj", &[], &d("yu\\ji~^r", Rudhadi), Krt::kvin);
-    let suyuj = bahuvrihi("su", yuj);
+    let suyuj = create_upapada_krdanta("suyuj", "su", &[], &d("yu\\ji~^r", Rudhadi), Krt::kvin);
+    // let suyuj = bahuvrihi("su", suyuj, false);
     assert_has_sup_1s(&suyuj, Pum, &["suyuk"]);
     assert_has_sup_1d(&suyuj, Pum, &["suyujO"]);
     assert_has_sup_1p(&suyuj, Pum, &["suyujaH"]);
@@ -530,9 +551,7 @@ fn sk_434() {
     assert_has_sup_1s(&cikirsh, Pum, &["cikIH"]);
     assert_has_sup_1d(&cikirsh, Pum, &["cikIrzO"]);
     assert_has_sup_1p(&cikirsh, Pum, &["cikIrzaH"]);
-
-    // TODO: fix this. Issue is that our samyogAntasya lopa is buggy.
-    // assert_has_sup_7p(&cikirsh, Pum, &["cikIrzu"]);
+    assert_has_sup_7p(&cikirsh, Pum, &["cikIrzu"]);
 
     let taksh = create_krdanta("takz", &[], &d("takzU~", Bhvadi), Krt::kvip);
     assert_has_sup_1s(&taksh, Pum, &["taw"]);
@@ -544,8 +563,7 @@ fn sk_434() {
     assert_has_sup_1d(&goraksh, Pum, &["gorakzO"]);
     assert_has_sup_1p(&goraksh, Pum, &["gorakzaH"]);
 
-    let pis = create_krdanta("pis", &[], &d("pisf~", Bhvadi), Krt::kvip);
-    let supis = bahuvrihi("su", pis);
+    let supis = create_upapada_krdanta("supis", "su", &[], &d("pisf~", Bhvadi), Krt::kvip);
     assert_has_sup_1s(&supis, Pum, &["supIH"]);
     assert_has_sup_1d(&supis, Pum, &["supisO"]);
     assert_has_sup_1p(&supis, Pum, &["supisaH"]);

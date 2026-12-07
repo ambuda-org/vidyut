@@ -1,7 +1,6 @@
 use crate::args::{Artha, Taddhita, TaddhitaArtha};
-use crate::core::Term;
-use crate::core::TermView;
 use crate::core::{Decision, Prakriya, Rule};
+use crate::core::{Tag, Term};
 use crate::it_samjna;
 
 /// Wrapper for `Prakriya` with the following features:
@@ -17,6 +16,11 @@ pub struct TaddhitaPrakriya<'a> {
     pub taddhita: Taddhita,
     /// If set, the meaning that the taddhita must have.
     pub i_prati: usize,
+    /// The base as one term: the last term of the base, with the text of every term of the base.
+    ///
+    /// A pratipadika that is a krdanta, a taddhitanta or a samasa is several terms (`Sak` + `ti`),
+    /// but a rule that names a stem (`Sakti`) is about the stem's whole text.
+    prati_term: Term,
     pub rule_artha: Option<TaddhitaArtha>,
     pub had_match: bool,
     pub has_taddhita: bool,
@@ -26,10 +30,18 @@ impl<'a> TaddhitaPrakriya<'a> {
     /// Creates a new `TaddhitaPrakriya` struct.
     pub fn new(p: &'a mut Prakriya, taddhita: Taddhita) -> Self {
         let i_prati = p.terms().len() - 1;
+        let mut prati_term = p.get(i_prati).expect("present").clone();
+        if i_prati > 0 {
+            prati_term.text = p.terms()[..=i_prati]
+                .iter()
+                .map(|t| t.text.as_str())
+                .collect();
+        }
         TaddhitaPrakriya {
             p,
             taddhita,
             i_prati,
+            prati_term,
             rule_artha: None,
             had_match: false,
             has_taddhita: false,
@@ -37,11 +49,7 @@ impl<'a> TaddhitaPrakriya<'a> {
     }
 
     pub fn prati(&self) -> &Term {
-        self.p.get(self.i_prati).expect("present")
-    }
-
-    pub fn nyap_pratipadika(&self) -> TermView {
-        self.p.nyapu_pratipadika(self.i_prati).expect("present")
+        &self.prati_term
     }
 
     /// Runs the rules in `closure` under the meaning condition defined in `artha`.
@@ -91,6 +99,18 @@ impl<'a> TaddhitaPrakriya<'a> {
         taddhita: Taddhita,
         func: impl Fn(&mut Prakriya),
     ) -> bool {
+        self.try_add_and_then(rule, taddhita, func, |_| {})
+    }
+
+    /// Like `try_add_with`, but also runs `then` if the pratyaya is added. `then` runs after the
+    /// step that adds the pratyaya and before its it-samjna rules, so it can add steps of its own.
+    pub fn try_add_and_then(
+        &mut self,
+        rule: impl Into<Rule>,
+        taddhita: Taddhita,
+        func: impl Fn(&mut Prakriya),
+        then: impl FnOnce(&mut Self),
+    ) -> bool {
         // If the prakriya requests a specific context, run only if that context is available.
         if self.p.artha().is_some() && self.rule_artha.is_none() {
             return false;
@@ -108,13 +128,27 @@ impl<'a> TaddhitaPrakriya<'a> {
 
         self.had_match = true;
         if taddhita == self.taddhita && !self.has_taddhita {
-            self.p.run(rule, |p| {
-                p.push(taddhita.into());
+            // Read this before the rule's own artha is set below.
+            let apatya_requested = matches!(
+                self.p.artha(),
+                Some(Artha::Taddhita(a)) if a.is_type_of(TaddhitaArtha::TasyaApatyam)
+            );
+            let added = self.p.run(rule, |p| {
+                let mut term = Term::from(taddhita);
+                if apatya_requested {
+                    term.add_tag(Tag::FlagApatyaRequested);
+                }
+                p.push(term);
                 func(p);
             });
             if let Some(a) = self.rule_artha {
+                // Only a sutra or a varttika is marked, not another source.
+                if added && matches!(rule, Rule::Ashtadhyayi(_) | Rule::Varttika(_)) {
+                    self.p.mark_taddhita_artha(a);
+                }
                 self.p.set_artha(Artha::Taddhita(a));
             }
+            then(self);
 
             let i_last = self.p.terms().len() - 1;
             it_samjna::run(self.p, i_last).expect("should never fail");
@@ -128,7 +162,13 @@ impl<'a> TaddhitaPrakriya<'a> {
     /// Prepends the given `taddhita` pratyaya.
     ///
     /// This method is used only for bahuc-pratyaya. We keep this method here for readability.
+    ///
+    /// Like `try_add`, it does nothing if the prakriya requests a meaning and the rule is not
+    /// under one.
     pub fn try_prepend(&mut self, rule: impl Into<Rule>, taddhita: Taddhita) -> bool {
+        if self.p.artha().is_some() && self.rule_artha.is_none() {
+            return false;
+        }
         if taddhita == self.taddhita && !self.has_taddhita {
             self.p.run(rule, |p| {
                 p.terms_mut().insert(0, taddhita.into());

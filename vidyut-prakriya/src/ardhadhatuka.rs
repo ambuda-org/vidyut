@@ -146,7 +146,13 @@ fn try_aa_adesha(p: &mut Prakriya) -> Option<()> {
     let dhatu = p.get(i)?;
 
     // Substitution of A for root vowel
-    if dhatu.has_antya(EC) && !n.has_tag(T::Sit) && !dhatu.has_tag(T::Complete) {
+    // 6.1.45 applies to ec-final roots in the upadesha. A nama-dhatu base (e.g. `sTo` from
+    // `sTUla` by 6.4.156) is a pratipadika, not a root, even though it is tagged `Dhatu`.
+    if dhatu.has_antya(EC)
+        && !n.has_tag(T::Sit)
+        && !dhatu.has_tag(T::Complete)
+        && !dhatu.is_pratipadika()
+    {
         if dhatu.has_text("vye") && n.has_lakara(Lit) {
             p.step("6.1.46");
         } else {
@@ -179,6 +185,7 @@ fn try_aa_adesha(p: &mut Prakriya) -> Option<()> {
         && !n.last().is(Unadi::u)
         && !n.last().is(Unadi::Uran)
         && !n.last().is(Unadi::Aran)
+        && !n.last().is(Unadi::vaR)
         && will_cause_guna(&n)
     {
         p.run_at("6.1.50", i, op::antya("A"));
@@ -198,7 +205,7 @@ fn try_aa_adesha(p: &mut Prakriya) -> Option<()> {
     } else if dhatu.has_u("vI\\") && dhatu.has_gana(Gana::Adadi) && nau {
         // Check gana to avoid aj -> vI
         p.optional_run_at("6.1.55", i, op::antya("A"));
-    } else if nau && p.has_tag(PT::FlagHetuBhaya) {
+    } else if nau && dhatu.has_tag(T::ArthaHetubhaya) {
         if dhatu.has_u("YiBI\\") {
             p.optional_run_at("6.1.56", i, op::antya("A"));
         } else if dhatu.has_text("smi") {
@@ -261,7 +268,7 @@ pub fn run_before_vikarana(
         Some(Dhatu::Nama(d)) => d.other_sanadi().iter().any(|s| *s == Sanadi::san),
         None => false,
     };
-    let is_cani = is_lun && p.terms().last().map_or(false, |t| t.is_ni_pratyaya());
+    let is_cani = is_lun && p.terms().last().is_some_and(|t| t.is_ni_pratyaya());
     let is_sani_or_cani = is_sani || is_cani;
 
     // These rules run both if the following prakriya is ArdhadhAtuka and if we must anticipate
@@ -388,6 +395,9 @@ pub fn run_before_vikarana(
             blocked = true;
         } else if n.last().is(K::lyuw) {
             blocked = p.optional_run("2.4.57", |_| {});
+        } else if n.last().is(Unadi::kirac) {
+            // ajira: the form is listed in unadi 1.53, so `vI` does not replace `aj`.
+            blocked = true;
         }
 
         // vArttika: valAdAvArdhadhAtuke veSyate

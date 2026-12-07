@@ -84,24 +84,18 @@ pub fn try_avyaya_rules(p: &mut Prakriya, i: usize) -> Option<()> {
 
     if t.is_nipata() || is_svaradi(t) {
         p.add_tag_at("1.1.37", i, T::Avyaya);
-    } else if t.is_taddhita()
-        // TODO: others. Is there a full list?
-        && t.is_any_taddhita(&[
-            D::tasi,     // tataH
-            D::tral,     // tatra
-            D::dA,       // tadA
-            D::vati,     // tAvat
-            D::tasil,    // aBitaH
-            D::kftvasuc, // saptakftvaH
-            D::suc,      // dviH, triH
-            D::DA,       // ekaDA
-            D::Sas,      // ekaSaH
-        ])
-    {
-        // tataH, yataH; tatra, yatra; ...
+    } else if t.is_taddhita() && matches!(t.morph, Morph::Taddhita(x) if x.is_avyaya()) {
+        // tataH, yataH; tatra, yatra; tadA; vAvat; ekaDA; ekaSaH; SuklI; ...
+        // (TODO: others. Is there a full list? See `Taddhita::is_avyaya`.)
         p.add_tag_at("1.1.38", i, T::Avyaya);
-    } else if t.is_krt() && t.has_antya(M_EC) {
+    } else if t.is_krt()
+        && t.has_antya(M_EC)
+        && p.find_next_where(i, |x| !x.is_empty()).is_none_or(|j| p.has(j, |x| x.is_sup()))
+    {
         // svAduMkAram, ...
+        // The sutra concerns a krdanta that ends in `m` or an ec. A krt that is followed by
+        // another part of the word (such as the samasanta `anic` after `Dar + ma`, where `ma`
+        // has lost its `a` by 6.4.148) does not end the word.
         p.add_tag_at("1.1.39", i, T::Avyaya);
     } else if t.is_krt() && t.is_any_krt(&[K::ktvA, K::tosun, K::kasun]) {
         // kftvA, hftvA; ...
@@ -115,7 +109,14 @@ pub fn try_avyaya_rules(p: &mut Prakriya, i: usize) -> Option<()> {
 
 fn try_run_for_pratipadika(p: &mut Prakriya) {
     for i in 0..p.terms().len() {
-        if p.has(i, |t| t.is_pratipadika()) {
+        // Only the last pratipadika before the sup is the stem. An earlier one is a member of the
+        // stem: the upasarga of a krdanta (`ni` in `nizad`) or its upapada (`agni` in `agnizad`).
+        // Its final `i` or `u` must not make the whole stem nadI (1.4.6) or ghi (1.4.7).
+        let is_last = !p.terms()[i + 1..]
+            .iter()
+            .take_while(|t| !(t.is_sup() && !t.is_lupta()))
+            .any(|t| t.is_pratipadika());
+        if is_last && p.has(i, |t| t.is_pratipadika()) {
             try_run_for_pratipadika_at_index(p, i);
         }
     }
@@ -168,7 +169,18 @@ fn try_run_for_pratipadika_at_index(p: &mut Prakriya, i: usize) -> Option<()> {
         p.optional_run_at(Varttika("1.1.33.1"), i, add_tag(T::Sarvanama));
     } else if prati.is_any_phit(gana::SARVADI) || prati.is_any_phit(USES_DATARA_DATAMA) {
         let mut sarvanama = true;
-        if prati.is_any_phit(PURVA_ADI) && jasi {
+        if p.has_tag(PT::Bahuvrihi) {
+            // priyaviSvAya, ...
+            p.step("1.1.29");
+            sarvanama = false;
+        } else if prati.has_tag(T::FlagTrtiyaSamasaSarvadi) {
+            p.step("1.1.30");
+            sarvanama = false;
+        } else if p.has_tag(PT::Dvandva) || prati.has_tag(T::FlagDvandvaSarvadi) {
+            p.step("1.1.31");
+            p.add_tag_at("1.1.31", i, T::FlagDvandvaSarvadi);
+            sarvanama = false;
+        } else if prati.is_any_phit(PURVA_ADI) && jasi {
             sarvanama = !p.optional_run("1.1.34", |_| {});
         }
         if sarvanama {
@@ -179,8 +191,12 @@ fn try_run_for_pratipadika_at_index(p: &mut Prakriya, i: usize) -> Option<()> {
         let sup = p.get(i_sup)?;
 
         // iyan-uvan are defined in 6.4.77 (Snu-dhAtu-bhruvAm) -- only dhAtu and bhrU apply here.
-        let iyan_uvan_astri =
-            (prati.has_text("BrU") || prati.is_dhatu()) && !prati.has_text("strI");
+        //
+        // A samasa (or an upapada-samasa krdanta) that ends in such a word is not iyan-uvan-sthana
+        // by itself (for example, `punarBU` is nadI by 1.4.3.1, and so `punarBu` in the sambuddhi).
+        let iyan_uvan_astri = (prati.has_text("BrU") || prati.is_dhatu())
+            && !prati.has_text("strI")
+            && !(prati.is_dhatu() && p.terms().iter().any(|t| t.is_samasa()));
         let stri_linga = p.has_tag(PT::Stri);
 
         // default: nadI
@@ -216,7 +232,16 @@ fn try_run_for_pratipadika_at_index(p: &mut Prakriya, i: usize) -> Option<()> {
                 // Base case
                 if p.has_tag(PT::Stri) {
                     // Nitya Strilinga vachinah
-                    p.add_tag_at("1.4.3", i_sup - 1, T::Nadi);
+                    //
+                    // `su + DI` (su + DyE + kvip) takes nadI only optionally, so that it has both
+                    // `suDiyE` and `suDiye`.
+                    let is_su_dhi = p.has(i, |t| t.is_dhatu() && t.has_text("DI"))
+                        && p.has_prev_non_empty(i, |t| t.has_text("su"));
+                    if is_su_dhi {
+                        p.optional_add_tag_at("1.4.3", i_sup - 1, T::Nadi);
+                    } else {
+                        p.add_tag_at("1.4.3", i_sup - 1, T::Nadi);
+                    }
                 } else if p.has_tag(PT::Bahuvrihi) {
                     // Prathamalinga grahanam .. for eg. bahushreyasI
                     p.run_at(Varttika("1.4.3.1"), i_sup - 1, add_tag(T::Nadi));
@@ -258,7 +283,7 @@ pub fn try_run_for_pada_or_bha(p: &mut Prakriya) -> Option<()> {
                 });
             } else {
                 // Trigger 1.4.14 processing by adding Pada tag but display it in prakriya end
-                p.get_mut(i).unwrap().add_tag(T::Pada);
+                p.get_mut(i)?.add_tag(T::Pada);
             }
         } else {
             // For `han`-ending dhatus followed by an empty krt pratyaya (e.g. kvip),
@@ -410,7 +435,21 @@ fn try_run_for_sup(p: &mut Prakriya) -> Option<()> {
     }
 
     let t = p.get(i)?;
-    if [su, O, jas, am, Ow].iter().any(|s| t.is(*s)) && !p.has_tag(PT::Napumsaka) {
+    // The sup of a member of a samasa follows the linga of that member's own pada (a samasa's last
+    // term has the linga that its sutras gave it, as in `navarAtra`). Any other sup follows the
+    // linga of the word.
+    let is_member_sup = p.terms()[i + 1..]
+        .iter()
+        .any(|x| x.is_pratipadika_or_nyapu());
+    let member_napumsaka = if is_member_sup {
+        p.find_prev_where(i, |x| x.is_pratipadika_or_nyapu())
+            .and_then(|j| p.get(j))
+            .and_then(|x| x.pada_is_napumsaka())
+    } else {
+        None
+    };
+    let is_napumsaka = member_napumsaka.unwrap_or_else(|| p.has_tag(PT::Napumsaka));
+    if [su, O, jas, am, Ow].iter().any(|s| t.is(*s)) && !is_napumsaka {
         // For 1.1.42, see the `sup_adesha` module.
         p.add_tag_at("1.1.43", i, T::Sarvanamasthana);
     }

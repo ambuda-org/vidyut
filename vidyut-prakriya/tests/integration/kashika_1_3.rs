@@ -39,7 +39,7 @@ fn sutra_1_3_4() {
 fn sutra_1_3_5() {
     // Yi
     assert_has_krdanta(&[], &d("YimidA~\\", Bhvadi), Krt::kta, &["minna"]);
-    assert_has_krdanta(&[], &d("YiDfzA~", Svadi), Krt::kta, &["Dfzwa"]);
+    assert_has_krdanta(&[], &d("YiDfzA~", Svadi), Krt::kta, &["Dfzwa", "Darzita"]);
     assert_has_krdanta(&[], &d("YikzvidA~", Divadi), Krt::kta, &["kzviRRa"]);
     assert_has_krdanta(&[], &d("YiinDI~\\", Rudhadi), Krt::kta, &["idDa"]);
     // wu
@@ -81,8 +81,22 @@ fn sutra_1_3_7() {
     assert_has_upapada_krdanta("madra", &[], &car, Krt::wa, &["madracara"]);
     // qa
     let jan = d("janI~\\", Divadi);
-    assert_has_upapada_krdanta("upasara", &[], &jan, Krt::qa, &["upasaraja"]);
-    assert_has_upapada_krdanta("mandura", &[], &jan, Krt::qa, &["manduraja"]);
+    assert_has_vibhakti_upapada_krdanta(
+        "upasara",
+        Vibhakti::Saptami,
+        &[],
+        &jan,
+        Krt::qa,
+        &["upasaraja"],
+    );
+    assert_has_vibhakti_upapada_krdanta(
+        "mandura",
+        Vibhakti::Saptami,
+        &[],
+        &jan,
+        Krt::qa,
+        &["manduraja"],
+    );
 
     // Ignore Ca, Ja, Wa, Qa,
     assert_has_taddhita("anna", T::Ra, &["Anna"]);

@@ -1,0 +1,130 @@
+// The rows of a prakriya table in the Advanced tab.
+
+/**
+ * Returns whether the Advanced tab shows `step` even when it changes no term: a sutra in
+ * `alwaysShownSutras`, any step of an `anyatra` rule (a source cited by free text, so its code
+ * cannot be listed), or a step that applied an accepted optional rule (`isChoice`).
+ */
+export function isAlwaysShownStep(step, alwaysShownSutras) {
+  return alwaysShownSutras.has(step.rule.code.trim()) || step.rule.source === "anyatra" || step.isChoice === true;
+}
+
+/**
+ * Returns `classes` with the highlight of a step that added a taddhita by a sutra or varttika that
+ * applies in a particular sense (`taddhitaArtha`). Such a step is never hidden. Other steps keep `classes`.
+ */
+export function withArthaHighlight(step, classes) {
+  if (!step.taddhitaArtha) {
+    return classes;
+  }
+  return [...classes.filter(c => c !== "hidden" && !c.startsWith("bg-")), "bg-amber-100"];
+}
+
+/**
+ * Returns the index of the first step of `history` that has a term with the text `upadesha`, or
+ * `-1` if no step has one.
+ */
+export function firstStepWith(history, upadesha) {
+    return history.findIndex(step => step.result.some(term => term.text === upadesha));
+}
+
+/**
+ * Returns the rows of a table: each step, whether a blank row goes before it, the text of that
+ * row, and the dhatus that are shown before it.
+ *
+ * A blank row separates the fragments of a word that were derived on their own (a krdanta or a
+ * taddhitanta). It goes before the first row shown after the fragment starts or ends, and never at
+ * the top of a table.
+ *
+ * Each dhatu in `dhatus` (objects with an `upadesha` and an `artha`) is shown once, before the
+ * first step that has it. The dhatu is shown even if that step is hidden, and comes after the
+ * blank row, if any.
+ *
+ * `isHidden(step)` says whether a step is hidden. `labelOf(text)` renders the text of a finished
+ * base for the blank row.
+ */
+export function stepRows(history, dhatus, isHidden, labelOf) {
+    const dhatuAt = new Map();
+    for (const d of dhatus || []) {
+        // A dhatu that no step has (this should not happen) is shown before the first step.
+        const i = Math.max(firstStepWith(history, d.upadesha), 0);
+        dhatuAt.set(i, [...(dhatuAt.get(i) || []), d]);
+    }
+
+    let shown = false;
+    let pending = false;
+    let label = '';
+    return history.map((step, i) => {
+        pending = pending || !!step.fragmentStart || !!step.finishedBase;
+        label = step.finishedBase ? 'Base: ' + labelOf(step.finishedBase) : label;
+        const here = dhatuAt.get(i) || [];
+        if (here.length === 0 && isHidden(step)) {
+            return { step, breakBefore: false, breakLabel: '', dhatus: [] };
+        }
+        const breakBefore = shown && pending;
+        const breakLabel = breakBefore ? label : '';
+        shown = true;
+        pending = false;
+        label = '';
+        return { step, breakBefore, breakLabel, dhatus: here };
+    });
+}
+
+/**
+ * Returns the HTML that goes after a term of a step: a small superscript button with the number of
+ * samjnas and it-markers of the term, and the hidden list that the button opens (see
+ * `toggleSamjnas`). A name that the step added is red, like a changed term, and a name that the
+ * step removed is red and struck through. Returns `''` for a term with nothing to list.
+ *
+ * `labelOf` converts an SLP1 name to the script of the page.
+ */
+export function samjnaHtml(term, labelOf) {
+    const current = term.samjnas || [];
+    const added = new Set(term.addedSamjnas || []);
+    const removed = term.removedSamjnas || [];
+    if (current.length === 0 && removed.length === 0) {
+        return '';
+    }
+
+    const span = (className, name) => `<span class="${className}">${labelOf(name)}</span>`;
+    const items = current
+        .map(name => span(added.has(name) ? 'text-red-700' : 'text-gray-500', name))
+        .concat(removed.map(name => span('text-red-700 line-through', name)));
+    return '<button type="button" class="samjna-toggle align-super text-xs text-blue-600 hover:underline px-1"'
+        + ` title="Samjnas" aria-expanded="false">${current.length}</button>`
+        + `<span class="samjna-list text-sm" hidden>[${items.join(' · ')}]</span>`;
+}
+
+/**
+ * Returns the terms of `step` to show, in order. A term with text is shown. An elided term has the
+ * text `''` and is shown only if the step elided it (`elidedText` is the text that it had) or added
+ * a samjna to it. Such a term is either in
+ * `step.result` or, in the Advanced tab, in `step.elided` with its place among the terms of
+ * `step.result`.
+ */
+export function termsToShow(step) {
+    const elided = step.elided || [];
+    const at = i => elided.filter(e => e.position === i).map(e => ({ ...e, text: '', wasChanged: true }));
+    const terms = step.result.flatMap((term, i) => {
+        const shown = term.text !== '' || !!term.elidedText || (term.addedSamjnas || []).length > 0;
+        return [...at(i), ...(shown ? [term] : [])];
+    });
+    return terms.concat(at(step.result.length));
+}
+
+/**
+ * Returns the HTML that stands for the elided `term`: the text that it had, struck through, if this
+ * step elided it, and a mark otherwise. `labelOf` converts SLP1 text to the script of the page.
+ */
+export function elidedHtml(term, labelOf) {
+    return term.elidedText
+        ? `<span class="text-red-700 line-through" title="Elided term">${labelOf(term.elidedText)}</span>`
+        : '<span class="text-gray-400" title="Elided term">∅</span>';
+}
+
+/** Opens or closes the list of samjnas that follows `button`. */
+export function toggleSamjnas(button) {
+    const list = button.nextElementSibling;
+    list.hidden = !list.hidden;
+    button.setAttribute('aria-expanded', String(!list.hidden));
+}

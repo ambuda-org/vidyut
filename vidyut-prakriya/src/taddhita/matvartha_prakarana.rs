@@ -81,10 +81,51 @@ pub fn run(tp: &mut TaddhitaPrakriya) {
     with_context_simple(tp, "5.2.70", &["tantra"], AciraApahrta, kan);
     with_context_simple(tp, "5.2.72", &["SIta", "uzRa"], Karin, kan);
     with_context_simple(tp, "5.2.75", &["pArSva"], Anvicchati, kan);
+    with_context_simple(tp, "5.2.80", &["ut", "ud", "utsU"], Unmanah, kan);
+
+    // sAkzin, ...
+    with_context_simple(tp, "5.2.91", &["sAkzAt"], Drashtari, ini);
 
     tp.with_context(TadAsyaAstiAsmin, |tp| {
+        // tapasvin, sahasrin
+        // (This is before the rules below so that they do not take `ini` first.)
         let prati = tp.prati();
+        if prati.has_text("tapas") {
+            tp.try_add("5.2.102", vini);
+        } else if prati.has_text("sahasra") {
+            tp.try_add("5.2.102", ini);
+        }
 
+        // sEkata, SArkara, sikatila, Sarkarila, and sikatA, SarkarA with lup.
+        if tp.prati().has_text_in(&["sikatA", "SarkarA"]) {
+            let i_prati = tp.i_prati;
+            let added = tp.try_add("5.2.104", aR)
+                || tp.try_add("5.2.105", ilac)
+                || tp.try_add("5.2.94", matup);
+            if added {
+                // 5.2.105: lup of the pratyaya (optional, so it may also stay).
+                // TODO: restrict this to a name of a place (`deSe`).
+                tp.p.optional_run_at("5.2.105", i_prati + 1, op::lup);
+            }
+        }
+
+        // dantura
+        // `unnata` ("projecting") describes the word, not the taddhita artha, so it is not checked.
+        if tp.prati().has_text("danta") {
+            tp.try_add("5.2.106", urac);
+        }
+
+        // tApasa, sAhasra
+        if tp.prati().has_text_in(&["tapas", "sahasra"]) {
+            tp.try_add("5.2.103", aR);
+        }
+
+        // jyOtsna, ...
+        if tp.prati().has_text_in(gana::JYOTSNADI) {
+            tp.try_add(Varttika("5.2.103.1"), aR);
+        }
+
+        let prati = tp.prati();
         if prati.has_text_in(gana::RASADI) {
             tp.try_add("5.2.95", matup);
         } else if prati.has_antya('A') {
@@ -121,6 +162,32 @@ pub fn run(tp: &mut TaddhitaPrakriya) {
             let code = "5.2.115";
             tp.optional_try_add(code, ini);
             tp.optional_try_add(code, Wan);
+        }
+
+        // prAjYa, SrAdDa, Arca
+        if tp.prati().has_text_in(&["prajYA", "SradDA", "arcA"]) {
+            tp.try_add("5.2.101", Ra);
+        }
+
+        // Uzara, suzira, muzkara, maDura
+        if tp.prati().has_text_in(&["Uza", "suzi", "muzka", "maDu"]) {
+            tp.try_add("5.2.107", ra);
+        }
+
+        // dyuma, druma
+        if tp.prati().has_text_in(&["dyu", "dru"]) {
+            tp.try_add("5.2.108", ma);
+        }
+
+        // gARqIva, ajagava
+        // TODO: restrict this to names (`saMjYAyAm`).
+        if tp.prati().has_text_in(&["gARqI", "ajaga"]) {
+            tp.try_add("5.2.110", va);
+        }
+
+        // keSava, ...
+        if tp.prati().has_text("keSa") {
+            tp.optional_try_add("5.2.109", va);
         }
 
         // BrAtfvala, ...

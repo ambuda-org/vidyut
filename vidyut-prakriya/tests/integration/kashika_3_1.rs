@@ -227,7 +227,6 @@ fn sutra_3_1_20() {
     assert_has_ta(&["sam"], &nama("cIvara"), Lat, &["saYcIvarayate"]);
 }
 
-#[ignore]
 #[test]
 fn sutra_3_1_21() {
     let nama = |prati| Dhatu::nama(p(prati), None);
@@ -239,10 +238,10 @@ fn sutra_3_1_21() {
     assert_has_tip(&["sam"], &nama("vastra"), Lat, &["saMvastrayati"]);
     assert_has_tip(&[], &nama("hali"), Lat, &["halayati"]);
     assert_has_tip(&[], &nama("kali"), Lat, &["kalayati"]);
+    assert_has_tip(&[], &nama("kfta"), Lat, &["kftayati"]);
+    assert_has_tip(&["vi"], &nama("tUsta"), Lat, &["vitUstayati"]);
     assert_has_tip(&[], &nama("hali"), Lun, &["ajahalat"]);
     assert_has_tip(&[], &nama("kali"), Lun, &["acakalat"]);
-    assert_has_tip(&[], &nama("kft"), Lat, &["kftayati"]);
-    assert_has_tip(&["vi"], &nama("tUsta"), Lat, &["tUstayati"]);
 }
 
 #[test]
@@ -282,7 +281,6 @@ fn sutra_3_1_24() {
     assert_has_lat(&["ni"], &yan(&d("gF", Tudadi)), &["nijegilyate"]);
 }
 
-#[ignore]
 #[test]
 fn sutra_3_1_25() {
     let nama = |prati| Dhatu::nama(p(prati), None);
@@ -292,15 +290,16 @@ fn sutra_3_1_25() {
     assert_has_tip(&["upa"], &nama("vIRA"), Lat, &["upavIRayati"]);
     assert_has_tip(&["anu"], &nama("tUla"), Lat, &["anutUlayati"]);
     assert_has_tip(&["upa"], &nama("Sloka"), Lat, &["upaSlokayati"]);
-    assert_has_tip(&["aBi"], &nama("senA"), Lat, &["aBizeRayati"]);
-    assert_has_tip(&["anu"], &nama("loman"), Lat, &["anulomayati"]);
+    assert_has_tip(&["anu"], &nama("loma"), Lat, &["anulomayati"]);
     assert_has_tip(&[], &nama("tvaca"), Lat, &["tvacayati"]);
-    assert_has_tip(&["sam"], &nama("varman"), Lat, &["saMvarmayati"]);
+    assert_has_tip(&["sam"], &nama("varma"), Lat, &["saMvarmayati"]);
     assert_has_tip(&[], &nama("varRa"), Lat, &["varRayati"]);
     assert_has_tip(&["ava"], &nama("cUrRa"), Lat, &["avacUrRayati"]);
 
     assert_has_tip(&[], &d("cura~", Curadi), Lat, &["corayati"]);
-    assert_has_tip(&[], &d("citi~", Curadi), Lat, &["cintayati"]);
+    assert_has_tip(&[], &d("citi~", Curadi), Lat, &["cintati", "cintayati"]);
+    // senaya is a nama-dhatu, so 8.3.65 applies to its base.
+    assert_has_tip(&["aBi"], &nama("senA"), Lat, &["aBizeRayati"]);
 }
 
 #[test]
@@ -335,6 +334,21 @@ fn sutra_3_1_28() {
     assert_has_tip(&[], &pan, Lat, &["paRAyati"]);
     assert_has_tip(&[], &d("pana~\\", Bhvadi), Lat, &["panAyati"]);
     assert_has_ta(&[], &pan, Lat, &["paRate"]);
+}
+
+#[test]
+fn sutra_3_1_28_with_sanadi() {
+    let gup = d("gupU~", Bhvadi);
+    // `yaN` applies to the bare ekac dhatu, so `Aya` is skipped.
+    assert_has_ta(&[], &yan(&gup), Lat, &["jogupyate"]);
+    assert_has_tip(&[], &yan_luk(&gup), Lat, &["jogupIti", "jogopti"]);
+    // `san` is ardhadhatuka, so `Aya` is optional (3.1.31).
+    assert_has_tip(
+        &[],
+        &san(&gup),
+        Lat,
+        &["jugupizati", "jugopizati", "jugupsati", "jugopAyizati"],
+    );
 }
 
 #[test]
@@ -715,7 +729,6 @@ fn sutra_3_1_58() {
     );
 }
 
-#[ignore]
 #[test]
 fn sutra_3_1_59() {
     let t = Tester::with_chaandasa();
@@ -908,8 +921,22 @@ fn sutra_3_1_92() {
 
     // example: 3.2.97
     let jan = d("janI~\\", Divadi);
-    assert_has_upapada_krdanta("upasara", &[], &jan, Krt::qa, &["upasaraja"]);
-    assert_has_upapada_krdanta("mandura", &[], &jan, Krt::qa, &["manduraja"]);
+    assert_has_vibhakti_upapada_krdanta(
+        "upasara",
+        Vibhakti::Saptami,
+        &[],
+        &jan,
+        Krt::qa,
+        &["upasaraja"],
+    );
+    assert_has_vibhakti_upapada_krdanta(
+        "mandura",
+        Vibhakti::Saptami,
+        &[],
+        &jan,
+        Krt::qa,
+        &["manduraja"],
+    );
 }
 
 #[test]
@@ -1109,11 +1136,13 @@ fn sutra_3_1_109() {
     assert_has_krdanta(&[], &d("zwu\\Y", Adadi), Krt::kyap, &["stutya"]);
     assert_has_krdanta(&[], &d("SAsu~", Adadi), Krt::kyap, &["Sizya"]);
     assert_has_krdanta(&[], &d("vfY", Svadi), Krt::kyap, &["vftya"]);
-    assert_has_krdanta(&["AN"], &d("df", Svadi), Krt::kyap, &["Adftya"]);
+    let adr = d("df\\N", Tudadi);
+    assert_has_krdanta(&["AN"], &adr, Krt::kyap, &["Adftya"]);
     assert_has_krdanta(&[], &d("juzI~\\", Tudadi), Krt::kyap, &["juzya"]);
 
     // blocks Ryat
     assert_has_krdanta(&[], &d("zwu\\Y", Adadi), Krt::Ryat, &[]);
+    assert_has_krdanta(&["AN"], &adr, Krt::Ryat, &[]);
 
     // vfY, not vfN
     let vrnite = &d("vfN", Kryadi);
@@ -1221,7 +1250,6 @@ fn sutra_3_1_135() {
     assert_has_krdanta(&[], &kzip, Krt::tfc, &["kzeptf"]);
 }
 
-#[ignore]
 #[test]
 fn sutra_3_1_136() {
     assert_has_krdanta(&["pra"], &d("zWA\\", Bhvadi), Krt::ka, &["prasTa"]);

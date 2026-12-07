@@ -1,15 +1,17 @@
 use crate::args::BaseKrt as K;
+use crate::args::Linga;
 use crate::args::Samasa;
 use crate::args::SamasaType;
 use crate::args::Stri;
 use crate::args::Sup;
 use crate::core::operators as op;
 use crate::core::Rule::Varttika;
+use crate::core::{Morph, Term, TermView};
 use crate::core::{Prakriya, Rule};
 use crate::core::{PrakriyaTag as PT, Tag as T};
-use crate::core::{Term, TermView};
 use crate::ganapatha as gana;
 use crate::it_samjna;
+use crate::samjna;
 
 // 2.1.3 samAsaH
 // 2.1.4 saha supA
@@ -26,7 +28,7 @@ impl<'a> SamasaPrakriya<'a> {
     }
 }
 
-impl<'a> SamasaPrakriya<'a> {
+impl SamasaPrakriya<'_> {
     fn mark_as_type(&mut self, rule: Rule, samasa_tag: PT) {
         self.p.run(rule, |p| {
             p.add_tag(samasa_tag);
@@ -42,8 +44,78 @@ impl<'a> SamasaPrakriya<'a> {
         self.mark_as_type(rule.into(), PT::Tatpurusha);
     }
 
+    /// 1.1.30 *tRtIyAsamAse*: a sarvAdi word in a 2.1.31 samasa is not a sarvanAma
+    /// (mAsapUrvAya).
+    fn try_trtiya_samasa_sarvanama(&mut self) {
+        if self.p.terms().iter().any(|t| t.has_tag(T::Sarvanama)) {
+            self.p.run("1.1.30", |p| {
+                for t in p.terms_mut() {
+                    if t.has_tag(T::Sarvanama) {
+                        t.remove_tag(T::Sarvanama);
+                        t.add_tag(T::FlagTrtiyaSamasaSarvadi);
+                    }
+                }
+            });
+        }
+    }
+
+    fn mark_kevala(&mut self, rule: impl Into<Rule>) {
+        self.mark_as_type(rule.into(), PT::Kevala);
+    }
+
     fn mark_bahuvrihi(&mut self, rule: impl Into<Rule>) {
         self.mark_as_type(rule.into(), PT::Bahuvrihi);
+
+        // 1.1.29 *na bahuvrIhO*: a sarvAdi word in a bahuvrIhi is not a sarvanAma.
+        if self.p.terms().iter().any(|t| t.has_tag(T::Sarvanama)) {
+            self.p.step("1.1.29");
+            for t in self.p.terms_mut() {
+                t.remove_tag(T::Sarvanama);
+            }
+        }
+    }
+
+    /// Marks a dvigu (2.1.52), a kind of tatpurusha (2.1.23).
+    ///
+    /// If `is_klibam` is true (a numeral before `rAtra`), the dvigu is always neuter (4.1.21.2).
+    ///
+    /// If `stri` is true, a samahara dvigu is a feminine word that ends in `NIp` by 4.1.21 (see
+    /// `stritva`). Otherwise, it is neuter (2.4.17).
+    fn mark_dvigu(&mut self, samahara: bool, stri: bool, nitya_stri: bool, is_klibam: bool) {
+        if samahara {
+            self.p.step("2.1.51");
+        }
+        self.p.run("2.1.52", |p| {
+            p.add_tag(PT::Tatpurusha);
+            p.add_tag(PT::Dvigu);
+            p.terms_mut().last_mut().expect("ok").add_tag(T::Samasa);
+        });
+        if samahara {
+            // 2.4.1 dvigurekavacanam (checked when the sup is added)
+            self.p.run("2.4.1", |p| p.add_tag(PT::Samahara));
+            if is_klibam {
+                // handled below
+            } else if nitya_stri {
+                self.p.run(Varttika("4.1.21.1"), |p| {
+                    p.add_tag(PT::Stri);
+                    set_last_pada_linga(p, Linga::Stri);
+                });
+            } else if !stri {
+                self.p.run("2.4.17", |p| {
+                    p.add_tag(PT::Napumsaka);
+                    set_last_pada_linga(p, Linga::Napumsaka);
+                });
+            }
+        }
+        if is_klibam {
+            // navarAtram, paYcarAtram, ... Always neuter, even if a strI-pratyaya is asked for.
+            self.p.run(Varttika("4.1.21.2"), |p| {
+                p.remove_tag(PT::Stri);
+                p.add_tag(PT::Napumsaka);
+                set_last_pada_linga(p, Linga::Napumsaka);
+            });
+        }
+        self.done = true;
     }
 
     fn mark_dvandva(&mut self, rule: impl Into<Rule>, args: &Samasa) {
@@ -55,6 +127,17 @@ impl<'a> SamasaPrakriya<'a> {
             }
             p.terms_mut().last_mut().expect("ok").add_tag(T::Samasa);
         });
+        // 1.1.31 *dvandve ca*: a sarvAdi word in a dvandva is not a sarvanAma.
+        if self.p.terms().iter().any(|t| t.has_tag(T::Sarvanama)) {
+            self.p.run("1.1.31", |p| {
+                for t in p.terms_mut() {
+                    if t.has_tag(T::Sarvanama) {
+                        t.remove_tag(T::Sarvanama);
+                        t.add_tag(T::FlagDvandvaSarvadi);
+                    }
+                }
+            });
+        }
         self.done = true;
     }
 }
@@ -75,6 +158,21 @@ impl Samasa {
         matches!(self.samasa_type(), SamasaType::Karmadharaya)
     }
 
+    fn is_dvigu(&self) -> bool {
+        matches!(
+            self.samasa_type(),
+            SamasaType::Dvigu | SamasaType::SamaharaDvigu
+        )
+    }
+
+    fn is_samahara_dvigu(&self) -> bool {
+        matches!(self.samasa_type(), SamasaType::SamaharaDvigu)
+    }
+
+    fn is_kevala(&self) -> bool {
+        self.samasa_type() == SamasaType::Kevala
+    }
+
     fn is_bahuvrihi(&self) -> bool {
         self.samasa_type() == SamasaType::Bahuvrihi
     }
@@ -93,7 +191,7 @@ impl Samasa {
 
 impl<'a> TermView<'a> {
     /// Creates a view over a subanta starting at `i_start`.
-    fn pratipadika_view(p: &'a Prakriya, i_start: usize) -> Option<Self> {
+    pub(crate) fn pratipadika_view(p: &'a Prakriya, i_start: usize) -> Option<Self> {
         let maybe_i_end = p.find_next_where(i_start, |t| t.is_sup() && !t.has_tag(T::Luk));
 
         match maybe_i_end {
@@ -165,8 +263,20 @@ impl Prakriya {
         self.has_tag(PT::Tatpurusha) && self.find_first_with_tag(T::V5).is_some()
     }
 
+    pub(crate) fn is_sasthi_tatpurusha(&self) -> bool {
+        self.has_tag(PT::Tatpurusha) && self.find_first_with_tag(T::V6).is_some()
+    }
+
     pub(crate) fn is_saptami_tatpurusha(&self) -> bool {
         self.has_tag(PT::Tatpurusha) && self.find_first_with_tag(T::V7).is_some()
+    }
+}
+
+/// Records the linga of the samasa on its last term. A sutra decided it, so it replaces the linga
+/// that the last member had.
+fn set_last_pada_linga(p: &mut Prakriya, linga: Linga) {
+    if let Some(i) = p.find_last_where(|t| t.is_samasa()) {
+        p.set(i, |t| t.set_pada_linga(linga));
     }
 }
 
@@ -177,10 +287,35 @@ fn make_su_pratyaya() -> Term {
     su
 }
 
+/// Words of the pAtrAdi gana (partial), which keep a samahara dvigu neuter (paYcapAtram).
+///
+/// TODO: the rest of the gana.
+pub(crate) const PATRADI: &[&str] = &["pAtra", "yuga", "Buvana"];
+
+/// The avyayas that the Kashika gives as the upapada of a krdanta in 7.1.37 (pArSvataHkftya,
+/// nAnAkftya, dviDAkftya).
+const AVYAYA_UPAPADAS: &[&str] = &["pArSvataH", "nAnA", "dviDA"];
+
+/// Words with the sense of "exists" (*astyartha*) that can follow `naY` in a bahuvrihi (2.2.24.2).
+// TODO: add the other astyartha words.
+const ASTYARTHA: &[&str] = &["vidyamAna"];
+
 /// Decides on the samasa type that best applies to `p`.
 ///
 /// Returns: whether or not `p` contains a samasa.
 fn decide_samasa_type(p: &mut Prakriya, args: &Samasa) -> Option<bool> {
+    if args.is_tatpurusha() {
+        // The purva-pada may be a gati by 1.4.61 - 1.4.79 (SuklIkftya, UrIkftya, ...). Those rules
+        // are otherwise run only for a dhatu's own prefixes, so run them here. Upasargas already
+        // have their samjna (1.4.58 - 1.4.60) from the dhatu.
+        if let Some(v) = TermView::pratipadika_view(p, 0) {
+            let i = v.end();
+            if p.has(i, |t| !matches!(t.morph, Morph::Upasarga(_))) {
+                samjna::try_nipata_rules(p, i);
+            }
+        }
+    }
+
     let mut sp = SamasaPrakriya::new(p);
 
     let purva = TermView::pratipadika_view(sp.p, 0)?;
@@ -234,6 +369,7 @@ fn decide_samasa_type(p: &mut Prakriya, args: &Samasa) -> Option<bool> {
             ]) {
                 // TODO: artha
                 sp.mark_tatpurusha("2.1.31");
+                sp.try_trtiya_samasa_sarvanama();
             } else if (purva.has_text("ahi") && uttara.has_text("hata"))
                 || (purva.has_text("naKa") && uttara.has_text("nirBinna"))
                 || (purva.has_text("paraSu") && uttara.has_text("Cinna"))
@@ -365,9 +501,104 @@ fn decide_samasa_type(p: &mut Prakriya, args: &Samasa) -> Option<bool> {
             }
         } else if purva.has_text("ku") || purva.last().is_gati() || purva.has_text_in(gana::PRADI) {
             sp.mark_tatpurusha("2.2.18");
+        } else if purva.has_text_in(AVYAYA_UPAPADAS) && uttara.is_krt() {
+            // An upapada that is not a tiNanta compounds with the krdanta that it qualifies:
+            // nAnAkftya, pArSvataHkftya, dviDAkftya (the Kashika's examples on 7.1.37), nAnABUya.
+            //
+            // TODO: this should follow the 3.4 sutras that let an avyaya be the upapada of a ktvA
+            // word, not a list. Any other avyaya (`Sukla`) still derives no samasa.
+            sp.mark_tatpurusha("2.2.19");
         }
+    } else if args.is_dvigu() {
+        // trilokI, paYcapAtram, ...
+        if purva.first().is_sankhya() {
+            // 4.1.21.2 saMKyApUrvaM rAtraM is_klibamm
+            let is_klibam = uttara.has_text("rAtra");
+            // 4.1.21.1 akArAntottarapado dviguH striyAM BAzyate
+            let nitya_stri = args.is_samahara_dvigu()
+                && !is_klibam
+                && uttara.last().has_antya('a')
+                && !uttara.has_text_in(PATRADI);
+            sp.mark_dvigu(args.is_samahara_dvigu(), args.stri(), nitya_stri, is_klibam);
+        }
+    } else if args.is_kevala() {
+        // nEka, ...
+        sp.mark_kevala("2.1.4");
     } else if args.is_bahuvrihi() {
-        sp.mark_bahuvrihi("2.2.24");
+        // Read the members first: the rules below change the terms.
+        let is_multiple = args.padas().len() >= 3;
+        let is_nan_astyartha =
+            is_multiple && purva.has_u("naY") && uttara.has_text_in(ASTYARTHA);
+        let is_upamana = is_multiple && uttara.has_text("iva");
+        // A saptami first member and a krdanta second member (kaRWe sTitaH kAlaH yasya saH).
+        let is_saptami_krt = is_multiple
+            && purva.sup().is_some_and(|t| t.has_tag(T::V7))
+            && uttara.is_krt();
+        // The second member and its sup.
+        let start = uttara.start();
+        let mut end = uttara.end() + 1;
+        while sp.p.has(end, |t| t.is_sup()) {
+            end += 1;
+        }
+
+        // 2.2.24.1 prAdiByo DAtujasya vAcyo vA cottarapadalopaH: a dhatuja (krdanta) member after a
+        // prAdi may be deleted. Either a krdanta member follows a prAdi member (`pra patita
+        // parRa`), or the first member is a krdanta whose dhatu has a prAdi upasarga
+        // (`prapatita parRa`); then only the dhatu and the krt are deleted, which leaves the prAdi.
+        let is_other_varttika = is_nan_astyartha || is_upamana || is_saptami_krt;
+        let pradi_then_krdanta =
+            is_multiple && purva.has_text_in(gana::PRADI) && uttara.is_krt();
+        let i_purva_dhatu = purva
+            .terms()
+            .iter()
+            .position(|t| t.is_dhatu())
+            .filter(|&i| i > 0)
+            .map(|i| purva.start() + i);
+        let upasarga_then_krdanta = i_purva_dhatu.is_some()
+            && purva.first().is_upasarga()
+            && purva.first().has_text_in(gana::PRADI)
+            && purva.last().is_krt();
+        if !is_other_varttika && pradi_then_krdanta {
+            sp.p.optionally(Varttika("2.2.24.1"), |rule, p| {
+                p.run(rule, |p| {
+                    p.terms_mut().drain(start..end);
+                });
+            });
+        } else if !is_other_varttika && upasarga_then_krdanta {
+            let i_dhatu = i_purva_dhatu.expect("checked above");
+            let i_krt = purva.end();
+            sp.p.optionally(Varttika("2.2.24.1"), |rule, p| {
+                p.run(rule, |p| {
+                    p.terms_mut().drain(i_dhatu..=i_krt);
+                });
+            });
+        }
+
+        // 2.2.24.2 naYo'styarTAnAM vAcyo vA cottarapadalopaH: in `naY vidyamAna putra`, the
+        // astyartha member may be deleted, leaving `naY putra` (aputra).
+        if is_nan_astyartha {
+            sp.p.optionally(Varttika("2.2.24.2"), |rule, p| {
+                p.run(rule, |p| {
+                    p.terms_mut().drain(start..end);
+                });
+            });
+        }
+
+        // 2.2.24.3 saptamyupamAnapUrvapadasyottarapadalopaSca: in `puzkara iva akzan`, the
+        // upamana marker `iva` is deleted (puzkarAkza). After a saptami first member, the
+        // krdanta second member is deleted (kaRWe sTitaH kAlaH yasya saH gives kaRWekAla).
+        // This is not optional.
+        if is_upamana || is_saptami_krt {
+            sp.p.run(Varttika("2.2.24.3"), |p| {
+                p.terms_mut().drain(start..end);
+            });
+        }
+        // 2.2.28 tena saheti tulyayoge: saha putreRa (saputra, sahaputra).
+        sp.mark_bahuvrihi(if args.is_saha_bahuvrihi() {
+            "2.2.28"
+        } else {
+            "2.2.24"
+        });
     } else if args.is_dvandva() {
         // "samAhAra" is not provided explictly, so reuse the same rule.
         sp.mark_dvandva("2.2.29", args);
@@ -392,14 +623,24 @@ pub fn try_sup_luk(p: &mut Prakriya) -> Option<()> {
     Some(())
 }
 
+/// Replaces the sup at `i` with `am`, so that later rules (such as 7.1.20) no longer see the
+/// original sup.
+fn adesha_am(rule: impl Into<crate::core::Rule>, p: &mut Prakriya, i: usize) {
+    op::adesha(rule, p, i, "am");
+    p.set(i, |t| t.morph = Morph::Sup(Sup::am));
+}
+
 pub fn run_avyaya_sup_lopa(p: &mut Prakriya) -> Option<()> {
     p.debug("run_avyaya_sup_lopa");
 
-    let i_avyaya = p.find_last_where(|t| t.is_avyaya())?;
+    let i_avyaya = p.find_last_where(|t| t.is_avyaya() && !t.is_sup())?;
     let i_n = i_avyaya + 1;
 
     if p.is_avyayibhava() {
-        p.run("2.4.17", |p| p.add_tag(PT::Napumsaka));
+        p.run("2.4.17", |p| {
+            p.add_tag(PT::Napumsaka);
+            set_last_pada_linga(p, Linga::Napumsaka);
+        });
 
         if !p.has(i_n, |t| t.is_sup()) {
             p.run("4.1.2", |p| p.push(make_su_pratyaya()));
@@ -410,7 +651,17 @@ pub fn run_avyaya_sup_lopa(p: &mut Prakriya) -> Option<()> {
         t.is(Stri::cAp) || t.is(Stri::qAp) || t.is(Stri::wAp) || t.is_sup()
     }) {
         if p.is_avyayibhava() && p.has(i_avyaya, |t| t.has_antya('a')) {
-            p.run_at("2.4.83", i_n, |t| t.set_text("am"));
+            // 2.4.83 nAvyayIBAvAdato 'm tv apaYcamyAH
+            if p.has(i_n, |t| t.has_tag(T::V5)) {
+                // The pancami keeps its usual ending: upakfzRAt.
+            } else if p.has(i_n, |t| t.has_tag(T::V3) || t.has_tag(T::V7)) {
+                // 2.4.84 tftIyAsaptamyor bahulam
+                p.optionally("2.4.84", |rule, p| {
+                    adesha_am(rule, p, i_n);
+                });
+            } else {
+                adesha_am("2.4.83", p, i_n);
+            }
         } else {
             // kftvA, hftvA
             p.run_at("2.4.82", i_avyaya + 1, op::luk);

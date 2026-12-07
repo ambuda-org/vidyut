@@ -85,6 +85,13 @@ pub struct Term {
     gana: Option<Gana>,
     /// If this term is a dhatu, the dhatu's antargana.
     antargana: Option<Antargana>,
+    /// A hash of `text` from the moment this term became part of a finished base (see `seal`), or
+    /// `0` if the term does not belong to one.
+    sealed_hash: u64,
+    /// If this term is a dhatu that has taken a `Ric` pratyaya, the dhatu's text just before the
+    /// `Ric` was added. Used by sutras that delete the `Ric` through *luk* (e.g. uṇādi 1.98
+    /// *tAqerRiluk ca*), which must also undo the changes that the `Ric` caused.
+    pre_ni_text: Option<TermString>,
 }
 
 /// Models the svaras on a particular `Term`.
@@ -122,6 +129,35 @@ impl Term {
     // Constructors
     // ------------
 
+    /// Marks this term as part of a finished base, such as a kṛdanta or taddhitānta that was
+    /// derived on its own. We record the term's current text so that `is_settled` can tell
+    /// whether a later rule changes it.
+    pub(crate) fn seal(&mut self) {
+        self.add_tag(Tag::Siddha);
+        self.sealed_hash = Self::hash_text(&self.text);
+    }
+
+    /// Returns whether this term is part of a finished base and still has the text it had when
+    /// the base was finished.
+    pub(crate) fn is_settled(&self) -> bool {
+        (self.has_tag(Tag::Siddha) || self.has_tag(Tag::SanadiSettled))
+            && self.sealed_hash == Self::hash_text(&self.text)
+    }
+
+    /// Like `seal`, but marks only a pair inside a dhatu's stem, not a finished base.
+    pub(crate) fn seal_stem(&mut self) {
+        self.add_tag(Tag::SanadiSettled);
+        self.sealed_hash = Self::hash_text(&self.text);
+    }
+
+    fn hash_text(text: &str) -> u64 {
+        use std::collections::hash_map::DefaultHasher;
+        use std::hash::{Hash, Hasher};
+        let mut h = DefaultHasher::new();
+        text.hash(&mut h);
+        h.finish()
+    }
+
     /// Creates a new upadesha.
     pub fn make_upadesha(s: &str) -> Self {
         Term {
@@ -134,6 +170,8 @@ impl Term {
             svara: None,
             morph: Morph::None,
             lakara: None,
+            sealed_hash: 0,
+            pre_ni_text: None,
         }
     }
 
@@ -149,6 +187,8 @@ impl Term {
             svara: None,
             morph: Morph::None,
             lakara: None,
+            sealed_hash: 0,
+            pre_ni_text: None,
         }
     }
 
@@ -198,6 +238,21 @@ impl Term {
             }
         }
         ret
+    }
+
+    /// Saves the current text as the text from before a `Ric` pratyaya was added. Does nothing if
+    /// a value is already saved.
+    pub fn save_pre_ni_text(&mut self) {
+        if self.pre_ni_text.is_none() {
+            self.pre_ni_text = Some(self.text.clone());
+        }
+    }
+
+    /// Restores the text that this dhatu had before a `Ric` pratyaya was added, if known.
+    pub fn restore_pre_ni_text(&mut self) {
+        if let Some(text) = &self.pre_ni_text {
+            self.text.replace_range(.., text);
+        }
     }
 
     pub fn sthanivat(&self) -> &TermString {
@@ -258,7 +313,7 @@ impl Term {
 
     /// Returns the sound at index `i` if it exists.
     pub fn get(&self, i: usize) -> Option<char> {
-        self.text.bytes().nth(i).map(|x| x as char)
+        self.text.as_bytes().get(i).copied().map(|x| x as char)
     }
 
     pub fn get_rev(&self, i: usize) -> Option<char> {
@@ -317,10 +372,8 @@ impl Term {
 
     /// Returns whether the term begins with a conjunct consonant.
     pub fn is_samyogadi(&self) -> bool {
-        if self.get(0).map_or(false, sounds::is_hal) {
-            if self.get(1).map_or(false, sounds::is_hal) {
-                return true;
-            }
+        if self.get(0).is_some_and(sounds::is_hal) && self.get(1).is_some_and(sounds::is_hal) {
+            return true;
         }
         false
     }
@@ -333,7 +386,7 @@ impl Term {
             if x == 'C' {
                 return true;
             }
-            sounds::is_hal(x) && self.get_rev(1).map_or(false, sounds::is_hal)
+            sounds::is_hal(x) && self.get_rev(1).is_some_and(sounds::is_hal)
         } else {
             false
         }
@@ -447,8 +500,7 @@ impl Term {
     pub(crate) fn is_any_phit(&self, items: impl Strings) -> bool {
         if matches!(self.morph, Morph::BasicPratipadika) {
             self.u
-                .as_ref()
-                .map_or(false, |u| items.as_strings().contains(&u.as_str()))
+                .as_ref().is_some_and(|u| items.as_strings().contains(&u.as_str()))
         } else {
             false
         }
@@ -532,6 +584,48 @@ impl Term {
         self.text.ends_with(suffix)
     }
 
+    /// Returns the linga of the pada that ends at this term, if one was recorded.
+    pub(crate) fn pada_linga(&self) -> Option<crate::args::Linga> {
+        use crate::args::Linga;
+        if self.has_tag(Tag::PadaNapumsaka) {
+            Some(Linga::Napumsaka)
+        } else if self.has_tag(Tag::PadaStri) {
+            Some(Linga::Stri)
+        } else if self.has_tag(Tag::PadaPum) {
+            Some(Linga::Pum)
+        } else {
+            None
+        }
+    }
+
+    /// Returns whether the pada that ends at this term is neuter, if its linga was recorded.
+    pub(crate) fn pada_is_napumsaka(&self) -> Option<bool> {
+        self.pada_linga()
+            .map(|linga| linga == crate::args::Linga::Napumsaka)
+    }
+
+    /// Records the linga of the pada that ends at this term, replacing any earlier one.
+    pub(crate) fn set_pada_linga(&mut self, linga: crate::args::Linga) {
+        use crate::args::Linga;
+        for tag in [Tag::PadaPum, Tag::PadaStri, Tag::PadaNapumsaka] {
+            self.remove_tag(tag);
+        }
+        self.add_tag(match linga {
+            Linga::Pum => Tag::PadaPum,
+            Linga::Stri => Tag::PadaStri,
+            Linga::Napumsaka => Tag::PadaNapumsaka,
+        });
+    }
+
+    /// Returns the aupadeshika form and gana of this term if it is a dhatu that has both.
+    pub(crate) fn dhatu_upadesha_and_gana(&self) -> Option<(String, Gana)> {
+        if !self.is_dhatu() {
+            return None;
+        }
+        let u = self.u.as_ref()?;
+        Some((u.to_string(), self.gana?))
+    }
+
     /// Returns whether the term has the given dhatu gana.
     pub fn has_gana(&self, gana: Gana) -> bool {
         self.gana == Some(gana)
@@ -558,6 +652,20 @@ impl Term {
     /// Returns whether the term has any of the tags in `tags`.
     pub fn has_tag_in(&self, tags: &[Tag]) -> bool {
         tags.iter().any(|t| self.tags.contains(*t))
+    }
+
+    /// Returns whether a rule that is conditioned on the sense `artha` can apply to this dhatu.
+    ///
+    /// `artha` should be one of the `Artha*` tags. A rule can apply if the dhatu has that sense,
+    /// or if the dhatu was given no sense at all. A dhatu with some other sense blocks it.
+    pub fn allows_dhatu_artha(&self, artha: Tag) -> bool {
+        const ALL: &[Tag] = &[
+            Tag::ArthaVidhunana,
+            Tag::ArthaSnehavipatana,
+            Tag::ArthaHetubhaya,
+            Tag::ArthaGati,
+        ];
+        self.has_tag(artha) || !self.has_tag_in(ALL)
     }
 
     /// Returns whether the term's text is empty.
@@ -1160,5 +1268,20 @@ mod tests {
         assert!(Term::make_text("vind").is_samyoganta());
         assert!(!Term::make_text("kf").is_samyoganta());
         assert!(!Term::make_text("BU").is_samyoganta());
+    }
+
+    #[test]
+    fn test_pada_linga_is_replaced_by_the_next_one() {
+        use crate::args::Linga;
+        let mut t = Term::make_text("loka");
+        assert_eq!(t.pada_is_napumsaka(), None);
+        t.set_pada_linga(Linga::Pum);
+        assert_eq!(t.pada_is_napumsaka(), Some(false));
+        // A samasa's sutras replace the linga of its last member.
+        t.set_pada_linga(Linga::Stri);
+        assert_eq!(t.pada_is_napumsaka(), Some(false));
+        t.set_pada_linga(Linga::Napumsaka);
+        assert_eq!(t.pada_is_napumsaka(), Some(true));
+        assert!(!t.has_tag(Tag::PadaPum) && !t.has_tag(Tag::PadaStri));
     }
 }

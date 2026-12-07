@@ -117,9 +117,7 @@ fn sk_442() {
     assert_has_sup_3d("tviz", Stri, &["tviqByAm"]);
     assert_has_sup_7p("tviz", Stri, &["tviwtsu", "tviwsu"]);
 
-    let jush = create_krdanta("juz", &[], &d("juzI~\\", Tudadi), Krt::kvip);
-    // HACK: technically "saha", but use "sa" for convenience.
-    let sajush = bahuvrihi("sa", jush);
+    let sajush = create_upapada_krdanta("sajuz", "sa", &[], &d("juzI~\\", Tudadi), Krt::kvip);
     assert_has_sup_1s(&sajush, Stri, &["sajUH"]);
     assert_has_sup_1d(&sajush, Stri, &["sajuzO"]);
     assert_has_sup_1p(&sajush, Stri, &["sajuzaH"]);

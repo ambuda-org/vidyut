@@ -854,7 +854,10 @@ fn sk_2573() {
 
     let pati = Dhatu::nama(phit("pawu"), Some(Sanadi::Ric));
     assert_has_tip(&[], &pati, Lat, &["pawayati"]);
-    // TODO: apIpawat, apapawat, ...
+    // Balamanorama on 3.1.21: either vrddhi or ti-lopa may come first. If ti-lopa comes first, the
+    // anga is aglopin and there is no sanvat (apapawat). If vrddhi comes first, there is sanvat
+    // (apIpawat).
+    assert_has_tip(&[], &pati, Lun, &["apapawat", "apIpawat"]);
 }
 
 #[test]

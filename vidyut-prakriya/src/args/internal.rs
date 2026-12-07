@@ -280,7 +280,15 @@ pub enum Agama {
     /// TODO
     juw,
     /// TODO
+    kuk,
+    /// TODO
+    wuk,
+    /// TODO
     Ruk,
+    /// TODO
+    Nuw,
+    /// TODO
+    Ruw,
     /// TODO
     tuk,
     /// TODO
@@ -291,6 +299,10 @@ pub enum Agama {
     Tuw,
     /// TODO
     duk,
+    /// TODO
+    Duk,
+    /// TODO
+    guk,
     /// TODO
     duw,
     /// TODO
@@ -360,12 +372,18 @@ public_morph!(Agama, {
     Muk => "Mu~k",
     juk => "ju~k",
     juw => "ju~w",
+    kuk => "ku~k",
+    wuk => "wu~k",
     Ruk => "Ru~k",
+    Nuw => "Nu~w",
+    Ruw => "Ru~w",
     tuk => "tu~k",
     tuw => "tu~w",
     Tuk => "Tu~k",
     Tuw => "Tu~w",
     duk => "du~k",
+    Duk => "Du~k",
+    guk => "gu~k",
     duw => "du~w",
     Duw => "Du~w",
     nIk => "nIk",
@@ -374,7 +392,7 @@ public_morph!(Agama, {
     num => "nu~m",
     puk => "pu~k",
     buk => "bu~k",
-    maw => "maw",
+    maw => "ma~w",
     muk => "mu~k",
     muw => "mu~w",
     yAsuw => "yAsu~w",
