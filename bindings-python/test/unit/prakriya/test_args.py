@@ -1,3 +1,6 @@
+import re
+from pathlib import Path
+
 import pytest
 
 from vidyut.prakriya import (
@@ -18,6 +21,7 @@ from vidyut.prakriya import (
     Source,
     Stri,
     Taddhita,
+    Unadi,
     Vacana,
     Vibhakti,
     Vikarana,
@@ -311,3 +315,49 @@ def test_aupadeshika_enum__drshya(enum):
     for val in enum.choices():
         ret = val.drshya
         assert isinstance(ret, str)
+
+
+# Sync with vidyut-prakriya
+# -------------------------
+# These tests read the Rust source of `vidyut-prakriya` so that a pratyaya or agama that is added
+# there cannot be forgotten here. They are skipped if the sources are not next to the bindings.
+
+_RUST_ARGS = Path(__file__).resolve().parents[4] / "vidyut-prakriya" / "src" / "args"
+
+
+def _rust_variants(filename, enum_name):
+    path = _RUST_ARGS / filename
+    if not path.exists():
+        pytest.skip(f"{path} not found")
+    match = re.search(r"pub enum " + enum_name + r"\s*\{(.*?)\n\}", path.read_text(), re.S)
+    body = re.sub(r"//.*", "", match.group(1))
+    body = re.sub(r"#\[.*?\]", "", body, flags=re.S)
+    return {v.strip() for v in body.split(",") if v.strip()}
+
+
+@pytest.mark.parametrize(
+    "py_enum,filename,rust_name",
+    [
+        (Krt, "krt.rs", "BaseKrt"),
+        (Unadi, "unadi.rs", "Unadi"),
+        (Taddhita, "taddhita.rs", "Taddhita"),
+        (Agama, "internal.rs", "Agama"),
+    ],
+)
+def test_enum_has_every_rust_variant(py_enum, filename, rust_name):
+    rust = _rust_variants(filename, rust_name)
+    python = {x.name for x in py_enum.choices()}
+    assert rust - python == set(), "missing from Python"
+    assert python - rust == set(), "not in Rust"
+
+
+def test_krt__rac():
+    assert Krt.Rac.name == "Rac"
+    assert Krt.from_string("Rac") == Krt.Rac
+
+
+def test_krt__kvip_is_labelled_kvp_by_the_engine():
+    # The name is `kvip`, but `str` and `from_string` use the engine's label.
+    assert Krt.kvip.name == "kvip"
+    assert str(Krt.kvip) == "kvp"
+    assert Krt.from_string("kvp") == Krt.kvip

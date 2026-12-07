@@ -436,6 +436,8 @@ pub enum PyKrt {
     se,
     /// -se
     sen,
+    /// -a (3.3.43). Listed last so that no other variant is renumbered.
+    Rac,
 }
 
 py_aupadeshika!(
@@ -450,7 +452,7 @@ py_aupadeshika!(
         qu, Ra, Ramul, Rini, Ryat, Ryuw, Rvi, Rvuc, Rvul, taveN, taven, tavE, tavya, tavyat, tumun,
         tfc, tfn, tosun, Takan, naN, najiN, nan, ni, manin, ya, yat, yuc, ra, ru, lyu, lyuw, vanip,
         varac, vic, viw, vuY, vun, zAkan, zwran, zvun, Sa, Satf, SaDyE, SaDyEn, SAnac, SAnan, se,
-        sen
+        sen, Rac
     ]
 );
 
