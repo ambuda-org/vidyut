@@ -251,6 +251,40 @@ describe("render", () => {
     expect(container.querySelector("tr.vw-final").textContent).toBe("rAme");
   });
 
+  it("shows the samjnas of each term behind a button, as the Advanced tab does", async () => {
+    const { container } = await rendered({ lisp: RAMA, view: "derivation", script: "slp1" });
+    const row = [...container.querySelectorAll("tr.vw-step")].find((tr) => tr.querySelector("td.vw-number").textContent === "1.4.13");
+    const buttons = [...row.querySelectorAll("button.vw-samjna-toggle")];
+    expect(buttons.length).toBeGreaterThan(0);
+    const button = buttons[0];
+    const list = button.nextElementSibling;
+    expect(list.hidden).toBe(true);
+    expect(button.textContent).toBe(String(list.querySelectorAll("span").length));
+    // The step added aNga, so it is red.
+    expect(list.querySelector(".vw-samjna-new").textContent).toBe("aNga");
+    button.click();
+    expect(list.hidden).toBe(false);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    button.click();
+    expect(list.hidden).toBe(true);
+  });
+
+  it("shows an elided term that a step elides", async () => {
+    const SAMASA = "(sup (:samAsa tatpuruza (:sup (:prAtipadika rAjan) puM zazWI eka) (:sup (:prAtipadika puruza) puM praTamA eka)) puM)";
+    const { container } = await rendered({ lisp: SAMASA, view: "derivation", script: "slp1" });
+    const elided = container.querySelector(".vw-elided.vw-changed");
+    expect(elided).not.toBeNull();
+    expect(elided.title).toBe("Elided term");
+  });
+
+  it("leaves out the samjnas and elided terms with samjnas=false", async () => {
+    const { container } = await rendered({ lisp: RAMA, view: "derivation", script: "slp1", samjnas: false });
+    expect(container.querySelector("button.vw-samjna-toggle")).toBeNull();
+    expect(container.querySelector(".vw-elided")).toBeNull();
+    expect(parseOptions({ lisp: RAMA }).samjnas).toBe(true);
+    expect(parseOptions(new URLSearchParams("lisp=x&samjnas=0")).samjnas).toBe(false);
+  });
+
   it("shows the rule text and its number by default", async () => {
     const { container } = await rendered({ lisp: RAMA, view: "derivation", script: "slp1" });
     const row = [...container.querySelectorAll("tr.vw-step")].find((tr) => tr.textContent.includes("4.1.2"));

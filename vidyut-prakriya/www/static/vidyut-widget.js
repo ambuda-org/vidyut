@@ -33,10 +33,14 @@
 //   a button that goes back to the table. On by default.
 // - `mainRules`: whether to leave out the minor rules (those that only prepare or tidy a term, such
 //   as 1.3.9), as the "Main Sutras" box of the demo does. On by default.
+// - `samjnas`: whether a term of a step has a small button with the number of its samjnas and
+//   it-markers, which opens their list, as in the Advanced tab. A name that the step added is red,
+//   and one that it removed is red and struck through. An elided term is shown where the step
+//   elided it or gave it a samjna. On by default.
 // - `onSelect`: a function that is called with `{ word, row, col }` (the row and column are
 //   1-based) when a form is chosen with the mouse. It only tells; the widget still opens the form.
 
-import { stepRows } from "./lisp-steps.js";
+import { stepRows, termsToShow } from "./lisp-steps.js";
 
 const VIEWS = ["table", "row", "cell", "derivation"];
 const RULES = ["number", "text", "both"];
@@ -90,6 +94,7 @@ export function parseOptions(raw) {
         dhatu: flag("dhatu", true),
         interactive: flag("interactive", true),
         mainRules: flag("mainRules", true),
+        samjnas: flag("samjnas", true),
         // Set by the widget when a form was chosen in a table: where it is, and whether to offer
         // a way back.
         pos: raw instanceof URLSearchParams ? null : (raw?._pos ?? null),
@@ -487,6 +492,14 @@ const STYLE = `
 .vw .vw-error { border: 1px solid #fca5a5; background: #fef2f2; color: #991b1b; padding: .5em .7em; }
 .vw .vw-loading { color: #64748b; }
 .vw a { color: #2563eb; }
+.vw .vw-elided { color: #9ca3af; }
+.vw .vw-elided.vw-changed { color: #b91c1c; text-decoration: line-through; }
+.vw .vw-samjna-toggle { vertical-align: super; font-size: .75rem; color: #2563eb; background: none; border: 0; padding: 0 .25rem; cursor: pointer; }
+.vw .vw-samjna-toggle:hover { text-decoration: underline; }
+.vw .vw-samjna-list { font-size: .875rem; }
+.vw .vw-samjna-list .vw-samjna-old { color: #6b7280; }
+.vw .vw-samjna-list .vw-samjna-new { color: #b91c1c; }
+.vw .vw-samjna-list .vw-samjna-gone { color: #b91c1c; text-decoration: line-through; }
 .vw-cell { display: inline; }
 @media (prefers-color-scheme: dark) {
   .vw th { background: #1e293b; } .vw .vw-rowlabel { background: #0f172a; color: #cbd5e1; }
@@ -494,6 +507,7 @@ const STYLE = `
   .vw table.vw-prakriya thead th { background: #1e293b; } .vw table.vw-prakriya, .vw table.vw-prakriya thead, .vw table.vw-prakriya td.vw-result, .vw table.vw-prakriya tr.vw-final td { border-color: #475569; }
   .vw table.vw-prakriya tr.vw-step:hover { background: #1e293b; } .vw table.vw-prakriya tr.vw-samjna, .vw table.vw-prakriya tr.vw-reversible { color: #0f172a; }
   .vw table.vw-paradigm, .vw table.vw-paradigm th, .vw table.vw-paradigm thead tr, .vw table.vw-paradigm td.vw-rowlabel { background: #1e293b; border-color: #475569; }
+  .vw .vw-samjna-toggle { color: #93c5fd; } .vw .vw-samjna-list .vw-samjna-old { color: #9ca3af; }
   .vw a { color: #93c5fd; } .vw .vw-error { background: #450a0a; color: #fecaca; border-color: #7f1d1d; }
 }
 `;
@@ -566,15 +580,55 @@ function renderTable(doc, table, rowIdxs, show, onPick) {
     return el(doc, "table", { className: "vw-paradigm" }, thead, el(doc, "tbody", {}, ...rows));
 }
 
-function renderStepResult(doc, step, show) {
+// The samjnas of a term: a button with their number, and the hidden list that it opens. Null for a
+// term with none.
+function renderSamjnas(doc, term, show) {
+    const current = term.samjnas || [];
+    const added = new Set(term.addedSamjnas || []);
+    const removed = term.removedSamjnas || [];
+    if (current.length === 0 && removed.length === 0) return null;
+
+    const items = current
+        .map((name) => [name, added.has(name) ? "vw-samjna-new" : "vw-samjna-old"])
+        .concat(removed.map((name) => [name, "vw-samjna-gone"]));
+    const list = el(doc, "span", { className: "vw-samjna-list", hidden: "" });
+    list.appendChild(doc.createTextNode("["));
+    items.forEach(([name, className], k) => {
+        if (k > 0) list.appendChild(doc.createTextNode(" \u00b7 "));
+        list.appendChild(el(doc, "span", { className, text: show(name) }));
+    });
+    list.appendChild(doc.createTextNode("]"));
+
+    const button = el(doc, "button", { type: "button", className: "vw-samjna-toggle", title: "Samjnas", "aria-expanded": "false", text: String(current.length) });
+    button.addEventListener("click", () => {
+        list.hidden = !list.hidden;
+        button.setAttribute("aria-expanded", String(!list.hidden));
+    });
+    const wrap = el(doc, "span", { className: "vw-samjnas" }, button, list);
+    return wrap;
+}
+
+function renderStepResult(doc, step, show, samjnas) {
     const td = el(doc, "td", { className: "vw-result" });
-    let first = true;
-    for (const term of step.result) {
-        if (term.text.length === 0) continue;
-        if (!first) td.appendChild(el(doc, "span", { className: "vw-plus", text: " + " }));
-        first = false;
-        td.appendChild(el(doc, "span", { className: term.wasChanged ? "vw-changed" : "", text: show(term.text) }));
-    }
+    // Without the samjnas, only the terms with text are shown. With them, an elided term is also
+    // shown where the step elided it or gave it a samjna, as in the Advanced tab.
+    const terms = samjnas ? termsToShow(step) : step.result.filter((term) => term.text.length > 0);
+    terms.forEach((term, k) => {
+        if (k > 0) td.appendChild(el(doc, "span", { className: "vw-plus", text: " + " }));
+        if (term.text.length === 0) {
+            td.appendChild(
+                term.elidedText
+                    ? el(doc, "span", { className: "vw-elided vw-changed", title: "Elided term", text: show(term.elidedText) })
+                    : el(doc, "span", { className: "vw-elided", title: "Elided term", text: "\u2205" }),
+            );
+        } else {
+            td.appendChild(el(doc, "span", { className: term.wasChanged ? "vw-changed" : "", text: show(term.text) }));
+        }
+        if (samjnas) {
+            const s = renderSamjnas(doc, term, show);
+            if (s) td.appendChild(s);
+        }
+    });
     return td;
 }
 
@@ -633,7 +687,7 @@ function renderDerivation(doc, derivation, opts, engine, show) {
             const hidden = isDeveloperStep(row.step) || (opts.mainRules && isMinorRule(row.step.rule));
             if (!hidden) {
                 const [textTd, numberTd] = renderRuleCells(doc, row.step.rule, opts, engine, show);
-                tbody.appendChild(el(doc, "tr", { className: `vw-step ${stepClass(row.step.rule)}` }, renderStepResult(doc, row.step, show), textTd, numberTd));
+                tbody.appendChild(el(doc, "tr", { className: `vw-step ${stepClass(row.step.rule)}` }, renderStepResult(doc, row.step, show, opts.samjnas), textTd, numberTd));
             }
             table.appendChild(tbody);
         }
