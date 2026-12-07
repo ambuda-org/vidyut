@@ -1,7 +1,7 @@
 use crate::args::BaseKrt;
-use crate::core::PrakriyaTag as PT;
 use crate::args::Taddhita::*;
 use crate::args::TaddhitaArtha::*;
+use crate::core::PrakriyaTag as PT;
 use crate::core::Rule;
 use crate::core::Rule::{Ashtadhyayi, Varttika};
 use crate::core::Tag as T;

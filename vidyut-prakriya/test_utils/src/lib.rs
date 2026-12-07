@@ -525,12 +525,24 @@ pub fn avyaya_tatpurusha(x: impl Into<SafePratipadika>, y: impl Into<SafePratipa
         .unwrap()
 }
 
-pub fn bahuvrihi(x: impl Into<SafePratipadika>, y: impl Into<SafePratipadika>, eka: bool) -> Samasa {
+pub fn bahuvrihi(
+    x: impl Into<SafePratipadika>,
+    y: impl Into<SafePratipadika>,
+    eka: bool,
+) -> Samasa {
     use Vibhakti::*;
     Samasa::builder()
         .padas(vec![
-            if eka  { pum_s(x.into().0, Prathama)} else { pum_b(x.into().0, Prathama)},
-            if eka  { pum_s(y.into().0, Prathama)} else { pum_b(y.into().0, Prathama)}
+            if eka {
+                pum_s(x.into().0, Prathama)
+            } else {
+                pum_b(x.into().0, Prathama)
+            },
+            if eka {
+                pum_s(y.into().0, Prathama)
+            } else {
+                pum_b(y.into().0, Prathama)
+            },
         ])
         .samasa_type(SamasaType::Bahuvrihi)
         .build()
@@ -801,8 +813,8 @@ pub fn assert_has_bhashita_pumska_subantas(
 ) {
     let pratipadika = Pratipadika::basic(pratipadika_text.try_into().expect("ok"));
     let v = Vyakarana::new();
-    let args = Subanta::new(pratipadika, linga, vibhakti, vacana)
-        .with_bhashita_pumska(bhashita_pumska);
+    let args =
+        Subanta::new(pratipadika, linga, vibhakti, vacana).with_bhashita_pumska(bhashita_pumska);
 
     let mut results = v.derive_subantas(&args);
     results.sort_by_key(|p| p.text());

@@ -26,7 +26,11 @@ fn try_bhumi_rule(tp: &mut TaddhitaPrakriya, code: &'static str) {
     use Taddhita as P;
     let prati = tp.prati();
     if prati.has_text_in(&BHUMI_STEMS) {
-        let sub = if prati.has_text("sarvaBUmi") { P::aR } else { P::aY };
+        let sub = if prati.has_text("sarvaBUmi") {
+            P::aR
+        } else {
+            P::aY
+        };
         tp.try_add(code, sub);
     }
 }

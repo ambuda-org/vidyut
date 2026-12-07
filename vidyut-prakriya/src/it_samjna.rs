@@ -335,8 +335,7 @@ pub(crate) fn drshya_for_term(term: &Term) -> (usize, usize) {
         } else if CU_TU.contains(adi) && !is_exempt_from_cutu(term) {
             // 1.3.7
             start += 1;
-        } else if !term.is_taddhita() && LA_SHA_KU.contains(adi) && !is_exempt_from_lakshaku(term)
-        {
+        } else if !term.is_taddhita() && LA_SHA_KU.contains(adi) && !is_exempt_from_lakshaku(term) {
             // 1.3.8
             start += 1;
         }

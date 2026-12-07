@@ -322,7 +322,9 @@ fn run_at_index(p: &mut Prakriya, i: usize) -> Option<()> {
         "jakza~", "jAgf", "daridrA", "cakAsf~", "SAsu~", "dIDIN", "vevIN",
     ];
     // Skip if already tagged: dvitva is tried more than once, and the step would repeat.
-    if p.has(i, |t| t.has_dhatu_u_in(jaksh_adi) && !t.has_tag(T::Abhyasta)) {
+    if p.has(i, |t| {
+        t.has_dhatu_u_in(jaksh_adi) && !t.has_tag(T::Abhyasta)
+    }) {
         // These are termed abhyasta, but they can still undergo dvitva because
         // the rules below are conditioned specifically on "anabhyAsasya" ("not having an abhyasa")
         // from 6.1.8.

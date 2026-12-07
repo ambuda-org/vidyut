@@ -9,9 +9,10 @@ Operations here include:
 - applying gana sutras
 */
 use crate::args::dhatu::Muladhatu;
-use crate::args::{GatiKind, Sup, Taddhita};
 use crate::args::Upasarga as U;
 use crate::args::{Antargana, DhatuArtha, Gana, Upasarga};
+use crate::args::{GatiKind, Sup, Taddhita};
+use crate::ashtadhyayi;
 use crate::core::errors::*;
 use crate::core::operators as op;
 use crate::core::Rule::Kaumudi;
@@ -19,7 +20,6 @@ use crate::core::Rule::Varttika;
 use crate::core::Term;
 use crate::core::{Prakriya, Rule};
 use crate::core::{PrakriyaTag as PT, Tag as T};
-use crate::ashtadhyayi;
 use crate::dhatu_gana as gana;
 use crate::ganapatha::URYADI;
 use crate::it_samjna;

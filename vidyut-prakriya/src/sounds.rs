@@ -262,7 +262,6 @@ pub fn to_vrddhi(s: Sound) -> Option<&'static str> {
     Some(res)
 }
 
-
 /// Converts the sound to its ku version (1.1.50)
 // Gftaspfk, ...
 //
@@ -306,7 +305,7 @@ pub const fn to_dirgha(s: Sound) -> Option<Sound> {
         'i' | 'I' => 'I',
         'u' | 'U' => 'U',
         'f' | 'F' => 'F',
-        'x'  => 'F',       // x has no dIrgha only pluta
+        'x' => 'F', // x has no dIrgha only pluta
         'e' => 'e',
         'E' => 'E',
         'o' => 'o',

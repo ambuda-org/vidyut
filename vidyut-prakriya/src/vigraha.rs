@@ -10,11 +10,11 @@
 //! in `AVYAYIBHAVA_VIGRAHAS` has the wording of its sense. Any other avyaya follows the noun, which
 //! keeps its own vibhakti (`dehAt UrDva`). Every other type has no vigraha yet.
 
+use crate::args::{BaseKrt, Krt};
 use crate::args::{
     Krdanta, Lakara, Linga, Pratipadika, Prayoga, Purusha, Samasa, SamasaType, Slp1String, Subanta,
     Tinanta, Vacana, Vibhakti, VigrahaStep,
 };
-use crate::args::{BaseKrt, Krt};
 use crate::core::{Prakriya, Rule};
 use crate::sounds::AC;
 use crate::Vyakarana;
@@ -115,9 +115,9 @@ fn expand_short_form(padas: &[Subanta], i: usize, full: Full) -> Option<Vec<Suba
             let next = padas[i + 1..].iter().find(|p| !p.is_avyaya())?;
             pronoun_like(text, next)
         }
-        Full::Avyaya(text) => Subanta::avyaya(Pratipadika::avyaya(
-            Slp1String::from(text).expect("ok"),
-        )),
+        Full::Avyaya(text) => {
+            Subanta::avyaya(Pratipadika::avyaya(Slp1String::from(text).expect("ok")))
+        }
     };
     Some(ret)
 }
@@ -554,7 +554,11 @@ pub(crate) fn derive_krdanta_vigraha_step(v: &Vyakarana, krdanta: &Krdanta) -> O
     vigrahas.sort();
     vigrahas.dedup();
 
-    let mut texts: Vec<String> = v.derive_krdantas(krdanta).iter().map(|p| p.text()).collect();
+    let mut texts: Vec<String> = v
+        .derive_krdantas(krdanta)
+        .iter()
+        .map(|p| p.text())
+        .collect();
     texts.sort();
     texts.dedup();
     if vigrahas.is_empty() || texts.is_empty() {

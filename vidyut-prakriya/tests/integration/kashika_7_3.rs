@@ -356,7 +356,7 @@ fn sutra_7_3_38() {
     assert_has_tip(&[], &nic_d("vA\\", Adadi), Lat, &["vAjayati", "vApayati"]);
 
     // In the sense of vidhUnana, juk is obligatory. In any other sense it is blocked.
-#[allow(non_snake_case)]
+    #[allow(non_snake_case)]
     let vA = nic_d("vA\\", Adadi);
     let fan = vA.clone().with_artha(DhatuArtha::Vidhunana);
     assert_has_tip(&[], &fan, Lat, &["vAjayati"]);
@@ -380,10 +380,15 @@ fn sutra_7_3_39() {
     );
 
     // In the sense of snehavipAtana, the agama is still optional. In another sense it is blocked.
-#[allow(non_snake_case)]
+    #[allow(non_snake_case)]
     let lI = nic_d("lI\\N", Divadi);
     let sneha = lI.clone().with_artha(DhatuArtha::Snehavipatana);
-    assert_has_tip(&["vi"], &sneha, Lat, &["vilInayati", "vilAyayati", "vilAlayati", "vilApayati"]);
+    assert_has_tip(
+        &["vi"],
+        &sneha,
+        Lat,
+        &["vilInayati", "vilAyayati", "vilAlayati", "vilApayati"],
+    );
     let other = lI.with_artha(DhatuArtha::Gati);
     assert_has_tip(&["vi"], &other, Lat, &["vilAyayati", "vilApayati"]);
 

@@ -152,7 +152,12 @@ fn try_dirgha_adesha_before_num_agama(p: &mut Prakriya) -> Option<()> {
     let sau = sup.is(Sup::su);
     let is_atu = anga.has_tag(T::udit) && anga.ends_with("at");
 
-    if sup.is_sarvanamasthana() && !sup.is_sambuddhi() && (is_atu || anga.ends_with("as")) && sau && !anga.is_dhatu() {
+    if sup.is_sarvanamasthana()
+        && !sup.is_sambuddhi()
+        && (is_atu || anga.ends_with("as"))
+        && sau
+        && !anga.is_dhatu()
+    {
         let sub = al::to_dirgha(anga.upadha()?)?;
         p.run_at("6.4.14", i_anga, |t| t.set_upadha_char(sub));
     }
@@ -261,9 +266,7 @@ fn try_sup_adesha(p: &mut Prakriya, i_anga: usize, i_sup: usize) -> Option<()> {
         } else if is_sarvanama && sup.is(Sup::jas) {
             // te, sarve
             op::adesha("7.1.17", p, i_sup, "SI");
-        } else if sup.is(Sup::jas)
-            && p.has(i_anga, |t| t.has_tag(T::FlagDvandvaSarvadi))
-        {
+        } else if sup.is(Sup::jas) && p.has(i_anga, |t| t.has_tag(T::FlagDvandvaSarvadi)) {
             // 1.1.32 viBAzA jasi: katarakatame, katarakatamAH
             if p.optional_run("1.1.32", |_| {}) {
                 op::adesha("7.1.17", p, i_sup, "SI");
@@ -465,7 +468,9 @@ fn try_sarvanamasthane_asambuddhau(p: &mut Prakriya, i_anga: usize, i: usize) ->
     let anga = p.get(i_anga)?;
     if sarve_asam
         && sau
-        && (anga.has_antya('f') || anga.has_antya('x') || anga.has_text_in(&["uSanas", "purudaMsas", "anehas"]))
+        && (anga.has_antya('f')
+            || anga.has_antya('x')
+            || anga.has_text_in(&["uSanas", "purudaMsas", "anehas"]))
     {
         p.run_at("7.1.94", i_anga, op::antya("an"));
     } else if sarve && (anga.has_text("catur") || anga.has_u("anaquh")) {
@@ -672,7 +677,9 @@ fn try_pratipadika_guna(p: &mut Prakriya, i_anga: usize, i: usize) -> Option<()>
     let anga = p.get(i_anga)?;
     let next = p.get(i_anga + 1)?;
 
-    if (anga.has_antya('f') || anga.has_antya('x') ) && (next.is(Sup::Ni) || next.is_sarvanamasthana()) {
+    if (anga.has_antya('f') || anga.has_antya('x'))
+        && (next.is(Sup::Ni) || next.is_sarvanamasthana())
+    {
         // kartari
         let sub = al::to_guna(anga.antya()?)?;
         p.run_at("7.3.110", i_anga, op::antya(sub));

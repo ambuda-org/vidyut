@@ -527,13 +527,11 @@ fn decide_samasa_type(p: &mut Prakriya, args: &Samasa) -> Option<bool> {
     } else if args.is_bahuvrihi() {
         // Read the members first: the rules below change the terms.
         let is_multiple = args.padas().len() >= 3;
-        let is_nan_astyartha =
-            is_multiple && purva.has_u("naY") && uttara.has_text_in(ASTYARTHA);
+        let is_nan_astyartha = is_multiple && purva.has_u("naY") && uttara.has_text_in(ASTYARTHA);
         let is_upamana = is_multiple && uttara.has_text("iva");
         // A saptami first member and a krdanta second member (kaRWe sTitaH kAlaH yasya saH).
-        let is_saptami_krt = is_multiple
-            && purva.sup().is_some_and(|t| t.has_tag(T::V7))
-            && uttara.is_krt();
+        let is_saptami_krt =
+            is_multiple && purva.sup().is_some_and(|t| t.has_tag(T::V7)) && uttara.is_krt();
         // The second member and its sup.
         let start = uttara.start();
         let mut end = uttara.end() + 1;
@@ -546,8 +544,7 @@ fn decide_samasa_type(p: &mut Prakriya, args: &Samasa) -> Option<bool> {
         // parRa`), or the first member is a krdanta whose dhatu has a prAdi upasarga
         // (`prapatita parRa`); then only the dhatu and the krt are deleted, which leaves the prAdi.
         let is_other_varttika = is_nan_astyartha || is_upamana || is_saptami_krt;
-        let pradi_then_krdanta =
-            is_multiple && purva.has_text_in(gana::PRADI) && uttara.is_krt();
+        let pradi_then_krdanta = is_multiple && purva.has_text_in(gana::PRADI) && uttara.is_krt();
         let i_purva_dhatu = purva
             .terms()
             .iter()

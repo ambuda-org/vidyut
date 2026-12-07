@@ -931,7 +931,8 @@ impl Vidyut {
     #[allow(non_snake_case)]
     pub fn deriveTaddhitantas(&self, val: JsValue) -> JsValue {
         let v = Vyakarana::new();
-        let js_args: TaddhitantaArgs = serde_wasm_bindgen::from_value(val).expect("invalid arguments");
+        let js_args: TaddhitantaArgs =
+            serde_wasm_bindgen::from_value(val).expect("invalid arguments");
 
         match js_args.into_rust() {
             Ok(args) => {

@@ -90,7 +90,8 @@ pub fn try_avyaya_rules(p: &mut Prakriya, i: usize) -> Option<()> {
         p.add_tag_at("1.1.38", i, T::Avyaya);
     } else if t.is_krt()
         && t.has_antya(M_EC)
-        && p.find_next_where(i, |x| !x.is_empty()).is_none_or(|j| p.has(j, |x| x.is_sup()))
+        && p.find_next_where(i, |x| !x.is_empty())
+            .is_none_or(|j| p.has(j, |x| x.is_sup()))
     {
         // svAduMkAram, ...
         // The sutra concerns a krdanta that ends in `m` or an ec. A krt that is followed by

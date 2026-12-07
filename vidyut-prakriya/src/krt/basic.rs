@@ -588,9 +588,7 @@ fn try_add_upapada_krt(kp: &mut KrtPrakriya) -> Option<bool> {
 
     // The upapada is the last member if it is a samasa, and an upasarga may come between it and
     // the dhatu, so use the last pratipadika before the dhatu rather than the first term.
-    let i_upapada = kp
-        .p
-        .find_prev_where(i_dhatu, |t| t.has_tag(T::Pratipadika));
+    let i_upapada = kp.p.find_prev_where(i_dhatu, |t| t.has_tag(T::Pratipadika));
     let upapada = match i_upapada.and_then(|i| kp.p.get(i)) {
         Some(t) => t,
         None => EMPTY_TERM.get_or_init(|| Term::make_text("")),

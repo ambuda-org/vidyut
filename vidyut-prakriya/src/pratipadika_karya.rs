@@ -76,7 +76,8 @@ pub fn run_gostriyor_upasarjanasya(p: &mut Prakriya) -> Option<()> {
     let i_last = p.find_last_where(|t| !t.is_empty() && !t.is_sup())?;
     let t = p.get(i_last)?;
     let is_go = t.has_text("go");
-    let is_stri = t.has_tag(T::StriNyap) && (t.has_antya('A') || t.has_antya('I') || t.has_antya('U'));
+    let is_stri =
+        t.has_tag(T::StriNyap) && (t.has_antya('A') || t.has_antya('I') || t.has_antya('U'));
     if is_go || is_stri {
         let sub = al::to_hrasva(t.antya()?)?;
         p.run_at("1.2.48", i_last, op::antya_char(&sub));

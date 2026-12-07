@@ -37,7 +37,9 @@ impl Krt {
 /// An upapada ends with its sup, and it can itself contain a dhatu (as in a krdanta or an unadi
 /// word such as `jagat`), so the dhatu is the first one after the last sup.
 pub(crate) fn first_dhatu(p: &Prakriya) -> Option<usize> {
-    let start = p.find_last_where(|t| t.has_tag(T::Sup)).map_or(0, |i| i + 1);
+    let start = p
+        .find_last_where(|t| t.has_tag(T::Sup))
+        .map_or(0, |i| i + 1);
     (start..p.terms().len()).find(|&i| p.has(i, |t| t.is_dhatu()))
 }
 

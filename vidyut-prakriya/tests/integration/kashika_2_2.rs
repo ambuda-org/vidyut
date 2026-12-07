@@ -31,7 +31,10 @@ fn krdanta_members_do_not_share_their_artha() {
 
     // Krts that have no artha rule are not affected.
     let bhuta = krdanta(&[], &d("BU", Bhvadi), Krt::kta);
-    assert_has_samasas(&tatpurusha(&bhuta, &isvara, Vibhakti::Sasthi), &["BUteSvara"]);
+    assert_has_samasas(
+        &tatpurusha(&bhuta, &isvara, Vibhakti::Sasthi),
+        &["BUteSvara"],
+    );
 }
 
 #[test]
@@ -39,8 +42,14 @@ fn sasthi_tatpurusha_with_a_tfc_first_member() {
     // The sup of the first member is elided, so there is no sup left for 6.1.111 to act on.
     let karty = krdanta(&[], &d("qukfY", Tanadi), Krt::tfc);
     let isvara = krdanta(&[], &d("ISa~\\", Adadi), Krt::varac);
-    assert_has_samasas(&tatpurusha(&karty, "ISvara", Vibhakti::Sasthi), &["karitrISvara"]);
-    assert_has_samasas(&tatpurusha(&karty, &isvara, Vibhakti::Sasthi), &["karitrISvara"]);
+    assert_has_samasas(
+        &tatpurusha(&karty, "ISvara", Vibhakti::Sasthi),
+        &["karitrISvara"],
+    );
+    assert_has_samasas(
+        &tatpurusha(&karty, &isvara, Vibhakti::Sasthi),
+        &["karitrISvara"],
+    );
 }
 
 #[test]
@@ -49,12 +58,27 @@ fn bahuvrihi_keeps_the_s_of_sis_before_a_vowel_initial_member() {
     // `z` (Sizwezwa), and must not be deleted by 8.2.29 as if `t` were pada-final.
     let shista = krdanta(&[], &d("SAsu~", Adadi), Krt::kta);
     let ishta = krdanta(&[], &d("izu~", Tudadi), Krt::kta);
-    assert_has_samasas(&bahuvrihi(&shista, &ishta, false), &["Sizwezwa", "Sizwezwaka"]);
-    assert_has_samasas(&bahuvrihi(&shista, "indra", false), &["Sizwendra", "Sizwendraka"]);
-    assert_has_samasas(&bahuvrihi(&shista, "uzRa", false), &["SizwozRa", "SizwozRaka"]);
+    assert_has_samasas(
+        &bahuvrihi(&shista, &ishta, false),
+        &["Sizwezwa", "Sizwezwaka"],
+    );
+    assert_has_samasas(
+        &bahuvrihi(&shista, "indra", false),
+        &["Sizwendra", "Sizwendraka"],
+    );
+    assert_has_samasas(
+        &bahuvrihi(&shista, "uzRa", false),
+        &["SizwozRa", "SizwozRaka"],
+    );
     // Unchanged cases.
-    assert_has_samasas(&bahuvrihi(&shista, "rAma", false), &["SizwarAma", "SizwarAmaka"]);
-    assert_has_samasas(&bahuvrihi(&shista, "agni", false), &["SizwAgni", "SizwAgnika"]);
+    assert_has_samasas(
+        &bahuvrihi(&shista, "rAma", false),
+        &["SizwarAma", "SizwarAmaka"],
+    );
+    assert_has_samasas(
+        &bahuvrihi(&shista, "agni", false),
+        &["SizwAgni", "SizwAgnika"],
+    );
 }
 
 #[test]
@@ -92,10 +116,7 @@ fn sutra_2_2_24_v2() {
         &["anudara", "avidyamAnodara"],
     );
 
-    assert_has_bahuvrihi_of_no_kap(
-        &["puzkara", "iva", "akzan"],
-        &["puzkarAkza"],
-    );
+    assert_has_bahuvrihi_of_no_kap(&["puzkara", "iva", "akzan"], &["puzkarAkza"]);
 }
 
 /// Returns a bahuvrihi with no *kap* whose members are in the prathama bahuvacana.

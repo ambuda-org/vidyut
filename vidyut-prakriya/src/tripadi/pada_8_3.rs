@@ -44,7 +44,9 @@ fn is_inku_for_shatva(t: &Term) -> bool {
 /// Returns whether a pada boundary of a vakya lies between the term at `i_nimitta` and the later
 /// term at `i_term`. The `iR`/`ku` nimitta of the shatva rules must be in the same pada as the `s`.
 fn crosses_pada(p: &Prakriya, i_nimitta: usize, i_term: usize) -> bool {
-    p.pada_ends().iter().any(|&i_end| i_end >= i_nimitta && i_end < i_term)
+    p.pada_ends()
+        .iter()
+        .any(|&i_end| i_end >= i_nimitta && i_end < i_term)
 }
 
 fn try_na_adesha(p: &mut Prakriya) -> Option<()> {
@@ -80,7 +82,8 @@ fn try_na_adesha(p: &mut Prakriya) -> Option<()> {
 
 /// Returns whether the term before `i` (skipping empty terms) ends in an `a`-varna.
 fn i_prev_has_a(p: &Prakriya, i: usize) -> bool {
-    p.find_prev_where(i, |t| !t.is_empty()).is_some_and(|k| p.has(k, |t| t.has_antya(AA)))
+    p.find_prev_where(i, |t| !t.is_empty())
+        .is_some_and(|k| p.has(k, |t| t.has_antya(AA)))
 }
 
 fn try_ra_lopa(p: &mut Prakriya) -> Option<()> {
@@ -661,7 +664,8 @@ fn run_shatva_rules_at_char_index(sp: &mut ShaPrakriya) -> Option<()> {
                 && term.has_text("sen")
                 && sp
                     .p
-                    .next_not_empty(i_term).is_some_and(|j| sp.p.has(j, |t| t.is_nic()));
+                    .next_not_empty(i_term)
+                    .is_some_and(|j| sp.p.has(j, |t| t.is_nic()));
             if inku && (has_dhatu_in(term, SU_ADI) || is_senaya) {
                 let is_stha_adi = !has_dhatu_in(term, SU_TO_STUBH);
                 if no_vyavaya || at_vyavaya || (abhyasa_vyavaya && is_stha_adi) {

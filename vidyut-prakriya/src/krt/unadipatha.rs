@@ -34,9 +34,9 @@ use crate::args::Aupadeshika as Au;
 use crate::args::Gana::*;
 use crate::args::Sanadi as S;
 use crate::args::Unadi;
-use crate::args::{Artha, KrtArtha};
 use crate::args::Upasarga as Up;
 use crate::args::{Agama, Upasarga};
+use crate::args::{Artha, KrtArtha};
 use crate::core::Term;
 use crate::core::{operators as op, Morph};
 use crate::core::{Decision, Prakriya, Rule};
@@ -648,8 +648,22 @@ pub fn add_unadi(p: &mut Prakriya, krt: Unadi) -> Option<bool> {
         }
         U::kirac => {
             if dhatu.has_u_in(&[
-                "iza~", "madI~", "muda~\\", "Ki\\da~", "Ci\\di~^r", "Bi\\di~^r", "madi~\\", "cadi~",
-                "tima~", "mi\\ha~", "mu\\ha~", "mu\\cx~^", "ruca~\\", "ru\\Di~^r", "ba\\nDa~", "Su\\za~",
+                "iza~",
+                "madI~",
+                "muda~\\",
+                "Ki\\da~",
+                "Ci\\di~^r",
+                "Bi\\di~^r",
+                "madi~\\",
+                "cadi~",
+                "tima~",
+                "mi\\ha~",
+                "mu\\ha~",
+                "mu\\cx~^",
+                "ruca~\\",
+                "ru\\Di~^r",
+                "ba\\nDa~",
+                "Su\\za~",
             ]) {
                 // izira, madira, mudira, Kidira, cCidira, Bidira, mandira, candira, timira, mihira,
                 // muhira, mucira, rucira, ruDira, baDira (6.4.24), Suzira
@@ -1083,7 +1097,7 @@ pub fn add_unadi(p: &mut Prakriya, krt: Unadi) -> Option<bool> {
         }
         U::qa => {
             let is_kvadi = dhatu.has_adi(s(&["ku~"]));
-            if dhatu.has_antya(NAM) && !is_kvadi{
+            if dhatu.has_antya(NAM) && !is_kvadi {
                 // daRqa, ...
                 up.add(UP("1.111"));
             } else if is_kvadi {

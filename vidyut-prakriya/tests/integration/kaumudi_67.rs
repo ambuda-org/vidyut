@@ -287,8 +287,6 @@ fn unadi_1_40() {
     assert_has_krdanta(&[], &d("dF", Bhvadi), urac, &[]);
 }
 
-
-
 #[test]
 fn unadi_1_41() {
     assert_has_krdanta(&[], &d("madI~", Divadi), urac, &["madgura"]);
@@ -333,7 +331,6 @@ fn unadi_1_46() {
 fn unadi_1_47() {
     assert_has_krdanta(&[], &d("ru\\ha~", Bhvadi), wizac, &["rOhiza"]);
 }
-
 
 #[test]
 fn unadi_1_48() {
@@ -773,7 +770,6 @@ fn unadi_1_112() {
     assert_has_krdanta(&[], &d("Kanu~^", Bhvadi), qa, &["KaRqa"]);
     // Not nasal-final.
     assert_has_krdanta(&[], &d("gu\\N", Bhvadi), qa, &["guqa"]);
-
 }
 
 #[test]

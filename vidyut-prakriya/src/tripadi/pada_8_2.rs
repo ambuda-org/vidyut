@@ -341,7 +341,11 @@ fn try_lopa_of_samyoganta_and_s(p: &mut Prakriya) {
                 let has_yan_or_yan_luk = p.terms()[..=i]
                     .iter()
                     .any(|t| t.is(S::yaN) || t.is_yan_luk());
-                if p.has_tag(PT::Sambodhana) && p.has_tag(PT::Ekavacana) && !has_yan_or_yan_luk && (ends_with_mat || ends_with_hat) {
+                if p.has_tag(PT::Sambodhana)
+                    && p.has_tag(PT::Ekavacana)
+                    && !has_yan_or_yan_luk
+                    && (ends_with_mat || ends_with_hat)
+                {
                     // mAmat -> mAman, mAmahat -> mAmahan (vocative singular)
                     p.run_at("8.2.23", i, |t| {
                         if t.has_text("at") {
@@ -586,9 +590,8 @@ fn per_term_1b(p: &mut Prakriya) -> Option<()> {
             .iter()
             .take_while(|t| t.is_empty())
             .any(|t| t.has_tag(T::FlagAntyaAcSandhi));
-        let has_exception = t.has_antya(JHAL_TO_JASH_EXCEPTIONS)
-            || is_sa_sajush(p, i)
-            || is_before_merged_vowel;
+        let has_exception =
+            t.has_antya(JHAL_TO_JASH_EXCEPTIONS) || is_sa_sajush(p, i) || is_before_merged_vowel;
 
         if t.has_antya(JHAL) && !has_exception && is_pada && !t.has_tag(T::FlagAntyaAcSandhi) {
             let key = t.antya()?;

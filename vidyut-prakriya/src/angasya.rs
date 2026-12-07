@@ -902,7 +902,10 @@ fn try_ric_agama(p: &mut Prakriya) {
         } else if dhatu.has_text("sPAy") {
             // sPAvayati
             p.run_at("7.3.41", i, op::antya("v"));
-        } else if dhatu.has_text("Sad") && dhatu.allows_dhatu_artha(T::ArthaGati) && !dhatu.has_tag(T::ArthaGati) {
+        } else if dhatu.has_text("Sad")
+            && dhatu.allows_dhatu_artha(T::ArthaGati)
+            && !dhatu.has_tag(T::ArthaGati)
+        {
             p.optional_run_at("7.3.42", i, op::antya("t"));
         } else if dhatu.has_text("ruh") {
             // ropayati
@@ -1394,7 +1397,8 @@ fn try_na_lopa_before_kya(p: &mut Prakriya) {
             t.is_pratipadika() && t.has_antya('n') && !t.has_tag(T::idit)
         });
         let kya_follows = p
-            .next_not_empty(i).is_some_and(|j| p.has(j, |t| t.is_kya()));
+            .next_not_empty(i)
+            .is_some_and(|j| p.has(j, |t| t.is_kya()));
         if is_n_stem && kya_follows {
             p.run_at("8.2.7", i, op::antya(""));
         }

@@ -542,7 +542,8 @@ mod tests {
         ] {
             assert_eq!(encode_expression(input).unwrap(), canonical, "{input}");
         }
-        let canonical = encode_expression("(tadDita (:tadDita (:prAtipadika upagu) aR) tva)").unwrap();
+        let canonical =
+            encode_expression("(tadDita (:tadDita (:prAtipadika upagu) aR) tva)").unwrap();
         for input in [
             "(tadDita (:taddhita (:prAtipadika upagu) aR) tva)",
             "(tadDita (:tadDitAnta (:prAtipadika upagu) aR) tva)",

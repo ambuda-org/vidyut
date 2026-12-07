@@ -334,7 +334,8 @@ fn is_ekac_uttarapada(p: &Prakriya, i_x: usize, i_y: usize) -> bool {
         }
         if i > i_y && (t.is_pratyaya() || t.has_tag_in(&[T::Sup, T::Tin])) {
             // A krt of the same krdanta, after the `n` of its upasarga, is part of the uttarapada.
-            let krt_after_upasarga = n_in_upasarga && t.is_krt() && !t.has_tag_in(&[T::Sup, T::Tin]);
+            let krt_after_upasarga =
+                n_in_upasarga && t.is_krt() && !t.has_tag_in(&[T::Sup, T::Tin]);
             if !krt_after_upasarga {
                 break;
             }
@@ -639,7 +640,10 @@ fn try_to_savarna(ip: &mut IndexPrakriya) {
         let i_y = ip.next(i_x)?;
         let y = ip.char_at(&i_y);
 
-        if x == 'M' && YAY.contains(y) && !ip.p.is_inside_derived_pada(i_x.i_term, ip.is_term_end(i_x)) {
+        if x == 'M'
+            && YAY.contains(y)
+            && !ip.p.is_inside_derived_pada(i_x.i_term, ip.is_term_end(i_x))
+        {
             let sub = match y {
                 'k' | 'K' | 'g' | 'G' | 'N' => "N",
                 'c' | 'C' | 'j' | 'J' | 'Y' => "Y",

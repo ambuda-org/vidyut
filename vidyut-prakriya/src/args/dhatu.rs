@@ -208,7 +208,7 @@ impl Sanadi {
             self.into()
         };
         let (start, end) = it_samjna::drshya_for_term(&term);
-        
+
         (&self.as_str()[start..end]) as _
     }
 }

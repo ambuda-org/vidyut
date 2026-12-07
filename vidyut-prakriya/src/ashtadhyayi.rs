@@ -30,7 +30,6 @@ use crate::args::{
     Samasa, Sanadi, Subanta, Sup, Taddhitanta, Tinanta, Upasarga,
 };
 use crate::args::{BaseKrt, Linga, Stryanta, Vacana, Vibhakti};
-use crate::sounds::IK;
 use crate::atidesha;
 use crate::atmanepada;
 use crate::caching::{calculate_hash, Cache};
@@ -49,6 +48,7 @@ use crate::samasa;
 use crate::samjna;
 use crate::samprasarana;
 use crate::sanadi;
+use crate::sounds::IK;
 use crate::stritva;
 use crate::sup_karya;
 use crate::svara;
@@ -229,7 +229,8 @@ fn prepare_dhatu_inner(p: &mut Prakriya, dhatu: &Dhatu, args: MainArgs) -> Resul
     }
 
     if p.terms()
-        .last().is_some_and(|t| t.has_all_tags(&[Tag::Dhatu, Tag::Pratyaya]))
+        .last()
+        .is_some_and(|t| t.has_all_tags(&[Tag::Dhatu, Tag::Pratyaya]))
     {
         // This is an indicator of a 3.1.32 dhatu samjna
         p.step("3.1.32");

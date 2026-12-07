@@ -266,13 +266,16 @@ pub fn apply_general_ac_sandhi(p: &mut Prakriya, i_start: usize, i_end: usize) {
         // Remember whether a rule changed the sounds on both sides of a boundary between terms.
         // (If it did and the terms are two padas of a vakya, the padas are written without a
         // separator.)
-        let boundary = ip.next(i_x).filter(|i_y| i_y.i_term != i_x.i_term).map(|i_y| {
-            let before = (
-                ip.p.terms()[i_x.i_term].text.to_string(),
-                ip.p.terms()[i_y.i_term].text.to_string(),
-            );
-            (i_y.i_term, before)
-        });
+        let boundary = ip
+            .next(i_x)
+            .filter(|i_y| i_y.i_term != i_x.i_term)
+            .map(|i_y| {
+                let before = (
+                    ip.p.terms()[i_x.i_term].text.to_string(),
+                    ip.p.terms()[i_y.i_term].text.to_string(),
+                );
+                (i_y.i_term, before)
+            });
         let next = apply(ip, i_x);
         if let Some((i_y, before)) = boundary {
             let after = (
@@ -342,11 +345,11 @@ fn try_sup_sandhi_after_angasya_for_term(p: &mut Prakriya, i_sup: usize) -> Opti
                 p.set(i_sup, op::adi(""));
             });
         } else if anga.has_antya('x') {
-                // pituH
-                p.run("6.1.111", |p| {
-                    p.set(i_anga, op::antya("ul"));
-                    p.set(i_sup, op::adi(""));
-                });
+            // pituH
+            p.run("6.1.111", |p| {
+                p.set(i_anga, op::antya("ul"));
+                p.set(i_sup, op::adi(""));
+            });
         } else if anga.has_text_in(&["saKi", "pati"]) {
             // saKyuH, patyuH
             p.run_at("6.1.112", i_sup, op::text("us"));

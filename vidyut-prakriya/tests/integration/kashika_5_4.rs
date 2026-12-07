@@ -569,4 +569,3 @@ fn sutra_5_4_155() {
     // Other samasanta pratyayas are not affected.
     assert_has_artha_bahuvrihi("sa", "rajas", Samjnayam, &["sarajasa"]);
 }
-

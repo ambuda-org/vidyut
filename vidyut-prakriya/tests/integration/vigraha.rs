@@ -615,7 +615,11 @@ fn bahuvrihi_vigraha_keeps_a_member_that_2_2_24_2_deletes() {
     use Vibhakti::*;
     // `naY vidyamAna putra` can derive `aputra`, but the vigraha has every member.
     let s = samasa(
-        vec![avyaya("naY"), pum("vidyamAna", Prathama), pum("putra", Prathama)],
+        vec![
+            avyaya("naY"),
+            pum("vidyamAna", Prathama),
+            pum("putra", Prathama),
+        ],
         SamasaType::Bahuvrihi,
     );
     assert_vigraha(&s, &["na vidyamAnaH putraH yasya saH"]);
@@ -649,7 +653,11 @@ fn bahuvrihi_vigraha_keeps_the_iva_that_2_2_24_3_deletes() {
 fn bahuvrihi_vigraha_has_every_one_of_three_members() {
     use Vibhakti::*;
     let s = samasa(
-        vec![pum("dIrGa", Prathama), pum("bAhu", Prathama), pum("kuRqala", Prathama)],
+        vec![
+            pum("dIrGa", Prathama),
+            pum("bAhu", Prathama),
+            pum("kuRqala", Prathama),
+        ],
         SamasaType::Bahuvrihi,
     );
     assert_vigraha(&s, &["dIrGaH bAhuH kuRqalaH yasya saH"]);
@@ -659,7 +667,11 @@ fn bahuvrihi_vigraha_has_every_one_of_three_members() {
 fn feminine_bahuvrihi_vigraha_has_every_one_of_three_members() {
     use Vibhakti::*;
     let s = samasa(
-        vec![pum("dIrGa", Prathama), pum("bAhu", Prathama), pum("kuRqala", Prathama)],
+        vec![
+            pum("dIrGa", Prathama),
+            pum("bAhu", Prathama),
+            pum("kuRqala", Prathama),
+        ],
         SamasaType::Bahuvrihi,
     )
     .with_stri(true);
@@ -671,7 +683,11 @@ fn the_vigraha_does_not_depend_on_what_the_derivation_deletes() {
     use Vibhakti::*;
     let v = Vyakarana::new();
     let s = samasa(
-        vec![avyaya("naY"), pum("vidyamAna", Prathama), pum("putra", Prathama)],
+        vec![
+            avyaya("naY"),
+            pum("vidyamAna", Prathama),
+            pum("putra", Prathama),
+        ],
         SamasaType::Bahuvrihi,
     );
     // The derivation has a form without `vidyamAna` and a form with it.

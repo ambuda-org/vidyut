@@ -500,7 +500,8 @@ impl Term {
     pub(crate) fn is_any_phit(&self, items: impl Strings) -> bool {
         if matches!(self.morph, Morph::BasicPratipadika) {
             self.u
-                .as_ref().is_some_and(|u| items.as_strings().contains(&u.as_str()))
+                .as_ref()
+                .is_some_and(|u| items.as_strings().contains(&u.as_str()))
         } else {
             false
         }
