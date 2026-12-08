@@ -6925,6 +6925,28 @@ mod tests {
     }
 
     #[test]
+    fn an_upapada_krdanta_with_su_has_the_avyaya_suzthu_in_its_vigraha() {
+        let vigrahas = |input: &str| {
+            let steps = lisp()
+                .derive_vigraha_steps(&parse(input).expect("ok"))
+                .expect("ok");
+            assert_eq!(steps.len(), 1, "{}", input);
+            (steps[0].samasa.clone(), steps[0].vigrahas.clone())
+        };
+        // As an avyaya and as plain text.
+        for upapada in ["(:avyaya su)", "su"] {
+            let (samasa, vigraha) = vigrahas(&format!(
+                r"(kft (:DAtu (qukf\Y tanAdi)) kvip (upapada {upapada}))"
+            ));
+            assert_eq!(samasa, vec!["sukft"]);
+            assert_eq!(vigraha, vec!["suzWu karoti", "suzWu kurute"]);
+        }
+        // Kal keeps its own vigraha (3.3.126).
+        let (_, vigraha) = vigrahas(r"(kft (:DAtu (qukf\Y tanAdi)) Kal (upapada (:avyaya su)))");
+        assert_eq!(vigraha, vec!["akfcCraM kartum"]);
+    }
+
+    #[test]
     fn a_rini_krdanta_of_another_rule_keeps_the_vigraha_of_the_tinanta() {
         // kumAraGAtin comes from 3.2.51, which is not about habit.
         let steps = lisp()

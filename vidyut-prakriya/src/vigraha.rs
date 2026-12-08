@@ -481,9 +481,17 @@ fn with_final_m(adverb: &str, next: &str) -> String {
 fn upapada_vigrahas(v: &Vyakarana, krdanta: &Krdanta) -> Option<Vec<String>> {
     let upapada = krdanta.upapada()?;
     let kartari = matches!(krdanta.prayoga(), None | Some(Prayoga::Kartari));
-    if !kartari || upapada.is_avyaya() {
+    // `su` is not a word by itself, so the vigraha has the avyaya `suzWu` in its place (`sukft:
+    // suzWu karoti`), whether or not the upapada is marked as an avyaya.
+    let is_su = matches!(upapada.pratipadika(), Pratipadika::Basic(b) if b.text() == "su");
+    if !kartari || (upapada.is_avyaya() && !is_su) {
         return None;
     }
+    let upapadas = if is_su {
+        vec!["suzWu".to_string()]
+    } else {
+        pada_forms(v, upapada)
+    };
 
     let prakriyas = v.derive_krdantas(krdanta);
     // A krdanta in 3.2.78 (uzRaBojin) has the sense of habit: `uzRam Boktum SIlam asya`. Any
@@ -516,7 +524,7 @@ fn upapada_vigrahas(v: &Vyakarana, krdanta: &Krdanta) -> Option<Vec<String>> {
     };
 
     let mut vigrahas = Vec::new();
-    for upapada in pada_forms(v, upapada) {
+    for upapada in upapadas {
         for predicate in &predicates {
             vigrahas.push(format!("{} {}", upapada, predicate));
         }
@@ -537,7 +545,8 @@ fn upapada_vigrahas(v: &Vyakarana, krdanta: &Krdanta) -> Option<Vec<String>> {
 /// as an avyaya.
 ///
 /// Any other krdanta has a vigraha only if it is in kartari prayoga and neither it nor its upapada
-/// is an avyaya.
+/// is an avyaya. The upapada `su` is the exception: its vigraha has the avyaya `suzWu`
+/// (`sukft: suzWu karoti`).
 pub(crate) fn derive_krdanta_vigraha_step(v: &Vyakarana, krdanta: &Krdanta) -> Option<VigrahaStep> {
     krdanta.upapada()?;
     if krdanta.krt().is_avyaya() {
