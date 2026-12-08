@@ -3059,22 +3059,21 @@ mod tests {
         // reduces the abhyasa to `BU`.
         let d = first_derivation("(tiN (:DAtu (BU BvAdi)) (li~w kartari praTama eka))");
         let step = |code: &str| d.steps.iter().find(|s| s.code == code).expect("step");
-        assert_eq!(step("6.1.8").terms, ["BUv", "BU", "v", "a"]);
-        assert_eq!(step("7.4.60").terms, ["BU", "BU", "v", "a"]);
+        assert_eq!(step("6.1.8").terms, ["BUv", "BUv", "a"]);
+        assert_eq!(step("7.4.60").terms, ["BU", "BUv", "a"]);
     }
 
     #[test]
-    fn the_yuk_of_pa_is_doubled_and_reduced_before_7_4_4() {
-        // yuk is the last part of `pA`, so 6.1.11 doubles `pAy`. 7.4.60 reduces the abhyasa to
-        // `pA`, and then 7.4.4 makes it `pI` (apIpyat).
+    fn the_yuk_of_pa_is_merged_into_the_dhatu_before_doubling() {
+        // 7.3.37 adds yuk to `pA` as part of the dhatu (`pAy`). 6.1.11 gives the abhyasa `pA`,
+        // so 7.4.60 has nothing to do, and 7.4.4 makes the abhyasa `pI` (apIpyat).
         let d =
             first_derivation("(tiN (:DAtu (pA\\ BvAdi) (sanAdi Ric)) (lu~N kartari praTama eka))");
         let step = |code: &str| d.steps.iter().find(|s| s.code == code).expect("step");
-        assert_eq!(step("6.1.11").terms[..2], ["pAy", "pA"]);
-        let at = |code: &str| d.steps.iter().position(|s| s.code == code).expect("step");
-        assert!(at("7.4.60") < at("7.4.4"));
-        assert_eq!(step("7.4.60").terms[..2], ["pA", "pA"]);
-        assert_eq!(step("7.4.4").terms[..2], ["pI", "p"]);
+        assert_eq!(step("6.1.11").terms[..2], ["pA", "pAy"]);
+        assert!(d.steps.iter().all(|s| s.code != "7.4.60"));
+        assert_eq!(step("7.4.4").terms[..2], ["pI", "py"]);
+        assert_eq!(d.text, "apIpyat");
     }
 
     #[test]

@@ -9,8 +9,6 @@
 //! *asiddhavat* rules are within the scope of the *aNgasya* adhikAra. For details,
 //! see the `angasya` module.
 
-use crate::ac_sandhi;
-use crate::args::Aupadeshika as Au;
 use crate::args::BaseKrt as K;
 use crate::args::Lakara::*;
 use crate::args::Sanadi as S;
@@ -18,6 +16,7 @@ use crate::args::Sup;
 use crate::args::Taddhita as D;
 use crate::args::Unadi as U;
 use crate::args::Vikarana as V;
+use crate::args::{Aadesha, Aupadeshika as Au};
 use crate::args::{Agama as A, Upasarga};
 use crate::args::{Artha, Gana, TaddhitaArtha};
 use crate::core::operators as op;
@@ -27,6 +26,7 @@ use crate::dhatu_gana as gana;
 use crate::it_samjna;
 use crate::sounds as al;
 use crate::sounds::{s, Set, AK};
+use crate::{ac_sandhi, Rule};
 
 const LAGHU: Set = Set::from("aiufx");
 const AA: Set = s(&["a"]);
@@ -692,7 +692,7 @@ pub fn run_before_guna(p: &mut Prakriya, i: usize) -> Option<()> {
 
     if anga.has_text("BU") && n.has_adi(AC) && last.has_lakara_in(&[Lun, Lit]) {
         // aBUvan and ABUvam but not aBUt
-        op::insert_after("6.4.88", p, i, A::vuk);
+        op::add_agama("6.4.88", p, i, A::vuk);
     } else if anga.is_u(Au::guhU) && n.has_adi(AC) && !n.is_knit() {
         // gUhati, agUhat -- but juguhatuH due to Nit on the pratyaya.
         p.run_at("6.4.89", i, |t| {
@@ -733,6 +733,15 @@ pub fn run_before_guna(p: &mut Prakriya, i: usize) -> Option<()> {
     Some(())
 }
 
+// Helper function to perform iyaN-uvaN-Adeza.
+fn to_iy_uv(rule: impl Into<Rule>, p: &mut Prakriya, i: usize) {
+    if p.has(i, |t| t.has_antya(II)) {
+        op::aadesha(rule, p, i, Aadesha::iyaN);
+    } else {
+        op::aadesha(rule, p, i, Aadesha::uvaN);
+    }
+}
+
 // Runs rules that are conditioned on an anga ending in an "i" or "v" sound.
 //
 // (6.4.77 - 6.4.100)
@@ -744,15 +753,6 @@ fn run_for_final_i_or_u(p: &mut Prakriya, i_anga: usize) -> Option<()> {
     if !anga.has_antya(I_U) || !n.has_adi(AC) || anga.is_upasarga() {
         return None;
     }
-
-    // Helper function to perform iyaN-uvaN-Adeza.
-    let to_iy_uv = |p: &mut Prakriya, i| {
-        if p.has(i, |t| t.has_antya(II)) {
-            p.set(i, op::antya("iy"));
-        } else {
-            p.set(i, op::antya("uv"));
-        }
-    };
 
     let is_asamyogapurva = !is_samyogapurva(p, i_anga);
     let anga = p.get(i_anga)?;
@@ -776,7 +776,7 @@ fn run_for_final_i_or_u(p: &mut Prakriya, i_anga: usize) -> Option<()> {
             let used = p.optional_run_at("6.4.81", i_anga, op::antya("y"));
             if !used {
                 // Copied from below for better control flow.
-                p.run("6.4.77", |p| to_iy_uv(p, i_anga));
+                to_iy_uv("6.4.77", p, i_anga);
             }
         } else {
             p.run_at("6.4.81", i_anga, op::antya("y"));
@@ -830,14 +830,14 @@ fn run_for_final_i_or_u(p: &mut Prakriya, i_anga: usize) -> Option<()> {
             p.run_at("6.4.87", i_anga, op::antya("v"));
         } else if anga.is_dhatu() || anga.is(V::Snu) || anga.has_text("BrU") {
             // Apnuvanti, ...
-            p.run("6.4.77", |p| to_iy_uv(p, i_anga));
+            to_iy_uv("6.4.77", p, i_anga);
         } else {
             let abhyasa = p.get_if(i_anga, |t| t.is_abhyasa())?;
             let next = p.get(i_n)?;
             let x = abhyasa.antya()?;
             let y = next.adi()?;
             if !al::is_savarna(x, y) {
-                p.run("6.4.78", |p| to_iy_uv(p, i_anga));
+                to_iy_uv("6.4.78", p, i_anga);
             }
         }
     }

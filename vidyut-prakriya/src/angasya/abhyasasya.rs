@@ -377,8 +377,7 @@ fn try_rules_for_lit(p: &mut Prakriya, i: usize) -> Option<()> {
             // For aSnoti only, not aSnAti
             add_nut_agama("7.4.72", p, i_dhatu);
         }
-    } else if dhatu.has_text("BU") && (dhatu.has_gana(Gana::Bhvadi) || dhatu.has_gana(Gana::Adadi))
-    {
+    } else if dhatu.has_u("BU") && (dhatu.has_gana(Gana::Bhvadi) || dhatu.has_gana(Gana::Adadi)) {
         // baBUva
         //
         // We check gana 1 for `BU` and gana 2 for `as` replaced by `BU`. This check excludes BU

@@ -1,13 +1,13 @@
 //! Adhyaya 6.3 of the Ashtadhyayi concerns itself with changes caused by a following word
 //! (*uttarpada*). For now, we keep those rule here.
 
-use crate::args::Artha;
 use crate::args::BaseKrt as K;
 use crate::args::SamasaArtha;
 use crate::args::Sup;
 use crate::args::Taddhita as D;
 use crate::args::TaddhitaArtha;
 use crate::args::Upasarga as U;
+use crate::args::{Aadesha, Artha};
 use crate::core::operators as op;
 use crate::core::Prakriya;
 use crate::core::Rule;
@@ -188,7 +188,7 @@ fn try_anan_in_dvandva(p: &mut Prakriya) -> Option<()> {
                 t.has_text_in(DVANDVA_RKARANTA) || t.has_text("putra")
             });
         if is_match {
-            p.run_at("6.3.25", i_purva, |t| t.set_antya("An"));
+            op::aadesha("6.3.25", p, i_purva, Aadesha::AnaN);
         }
     }
     Some(())

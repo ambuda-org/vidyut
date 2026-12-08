@@ -1,6 +1,6 @@
 use crate::args::{
-    Agama, Antargana, Aupadeshika, BaseKrt as Krt, Gana, Lakara, Sanadi, Sanadi as S, Stri, Sup,
-    Taddhita, Tin, Unadi, Upasarga, Vikarana,
+    Aadesha, Agama, Antargana, Aupadeshika, BaseKrt as Krt, Gana, Lakara, Sanadi, Sanadi as S,
+    Stri, Sup, Taddhita, Tin, Unadi, Upasarga, Vikarana,
 };
 use crate::core::Tag;
 use crate::ganapatha::GanapathaEntry;
@@ -110,6 +110,7 @@ pub(crate) enum Svara {
 #[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub(crate) enum Morph {
     None,
+    Aadesha(Aadesha),
     Abhyasa,
     Agama(Agama),
     BasicPratipadika,
@@ -693,6 +694,11 @@ impl Term {
         matches!(self.morph, Morph::Agama(_))
     }
 
+    /// Returns whether the term is an Adesha made from `Aadesha`.
+    pub fn is_aadesha(&self) -> bool {
+        matches!(self.morph, Morph::Aadesha(_))
+    }
+
     /// Returns whether the term has the `Ardhadhatuka` samjna.
     pub fn is_ardhadhatuka(&self) -> bool {
         self.has_tag(Tag::Ardhadhatuka)
@@ -1085,6 +1091,14 @@ impl Term {
     }
 }
 
+impl From<Aadesha> for Term {
+    fn from(val: Aadesha) -> Self {
+        let mut t = Term::make_text(val.aupadeshika());
+        t.morph = Morph::Aadesha(val);
+        t
+    }
+}
+
 impl From<Agama> for Term {
     fn from(val: Agama) -> Self {
         let mut t = Term::make_text(val.aupadeshika());
@@ -1167,6 +1181,12 @@ impl From<Vikarana> for Term {
         t.morph = Morph::Vikarana(val);
         t.add_tag(Tag::Pratyaya);
         t
+    }
+}
+
+impl From<Aadesha> for Morph {
+    fn from(val: Aadesha) -> Morph {
+        Morph::Aadesha(val)
     }
 }
 

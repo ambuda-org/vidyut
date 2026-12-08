@@ -255,6 +255,23 @@ public_morph!(Vikarana, {
     sip => "si~p",
 });
 
+#[allow(non_camel_case_types)]
+#[derive(Copy, Clone, Debug, Hash, Eq, Ord, PartialEq, PartialOrd)]
+pub enum Aadesha {
+    /// anaN adesha
+    anaN,
+    AnaN,
+    iyaN,
+    uvaN,
+}
+
+public_morph!(Aadesha, {
+    anaN => "ana~N",
+    AnaN => "Ana~N",
+    iyaN => "iya~N",
+    uvaN => "uva~N",
+});
+
 /// An augment that adds sounds to an existing term.
 #[allow(non_camel_case_types)]
 #[derive(Copy, Clone, Debug, Hash, Eq, Ord, PartialEq, PartialOrd)]

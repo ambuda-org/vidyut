@@ -200,14 +200,16 @@ fn try_dvitva(rule: Rule, p: &mut Prakriya, i_dhatu: usize) -> Option<()> {
         // Case 2: halAdi dhatu
         let mut abhyasa = Term::make_abhyasa("");
         let mut abhyasa_text = dhatu.sthanivat().to_string();
-        // A kit-Agama that was added to the dhatu (vuk of `BU`, yuk of `pA`, puk of `dA`) is the last
-        // part of the dhatu (1.1.46), so the part that is doubled includes it. For example, `BUv`
-        // is doubled to `BUv` + `BUv`, and 7.4.60 later reduces the abhyasa to `BU`.
+        // A kit-Agama that was added to the dhatu ( yuk of `pA`, puk of `dA`) is the last
+        // part of the dhatu (1.1.46), so the part that is doubled includes it.
         if let Some(agama) = p
             .get(i_dhatu + 1)
             .filter(|t| t.is(A::vuk) || t.is(A::yuk) || t.is(A::puk))
         {
             abhyasa_text.push_str(&agama.text);
+        } else if dhatu.has_u("BU") {
+            // This is already BUv. so just double the text
+            abhyasa_text = dhatu.text.to_string();
         }
         abhyasa.set_text(&abhyasa_text);
 

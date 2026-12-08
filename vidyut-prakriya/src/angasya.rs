@@ -888,17 +888,20 @@ fn try_ric_agama(p: &mut Prakriya) {
             // Process agama.
             it_samjna::run(p, i + 1).expect("ok");
         } else if dhatu.has_text_in(&["SA", "CA", "sA", "hvA", "vyA", "pA", "pE"]) {
-            op::insert_after("7.3.37", p, i, A::yuk);
+            op::add_agama("7.3.37", p, i, A::yuk);
         } else if dhatu.has_text_in(&["f", "hrI", "vlI", "rI", "knUy", "kzmAy"])
             || dhatu.has_antya('A')
         {
+            // This agama and the dhatu combinations are non-trivial as they
+            // depend on more sutra rules to do more to combine.
+            // So use insert-after for now
             op::insert_after("7.3.36", p, i, A::puk);
         } else if dhatu.has_text("pA") && dhatu.has_gana(Adadi) {
             // pAlayati
-            op::insert_after("7.3.36", p, i, A::luk);
+            op::add_agama("7.3.36", p, i, A::luk);
         } else if dhatu.has_u("YiBI\\") && dhatu.has_tag(T::ArthaHetubhaya) {
             // BIzayate
-            op::insert_after("7.3.40", p, i, A::zuk);
+            op::add_agama("7.3.40", p, i, A::zuk);
         } else if dhatu.has_text("sPAy") {
             // sPAvayati
             p.run_at("7.3.41", i, op::antya("v"));
@@ -1624,7 +1627,7 @@ pub fn try_cani_rules(p: &mut Prakriya) {
                     t.set_antya("I");
                     t.add_tag(T::FlagNoHrasva);
                 });
-                p.set(i, |t| t.set_antya(""));
+                p.set(i, |t| t.upadha_lopa());
             });
             return None;
         } else if i > 0 && dhatu.has_u("zWA\\") {

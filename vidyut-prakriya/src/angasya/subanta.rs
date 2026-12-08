@@ -8,13 +8,13 @@ If a subanta rule is deeply intertwined with other kinds of rules, we keep it ou
 favor of more generic modules like `angasya.rs`.
 */
 use crate::angasya::{asiddhavat, try_change_cu_to_ku};
-use crate::args::Agama as A;
 use crate::args::BaseKrt as K;
 use crate::args::BaseKrt::kvip;
 use crate::args::Stri as S;
 use crate::args::Sup;
 use crate::args::Taddhita as D;
 use crate::args::Vikarana as V;
+use crate::args::{Aadesha, Agama as A};
 use crate::core::Rule::Varttika;
 use crate::core::{operators as op, Tag};
 use crate::core::{Morph, Prakriya, PrakriyaTag as PT, Rule, Tag as T, Term, TermView};
@@ -440,7 +440,7 @@ fn try_sarvanamasthane_asambuddhau(p: &mut Prakriya, i_anga: usize, i: usize) ->
         if sarve_asam && anga.has_text("saKi") {
             if sau {
                 // saKA
-                p.run_at("7.1.93", i_anga, op::antya("an"));
+                op::aadesha("7.1.93", p, i_anga, Aadesha::anaN);
             } else {
                 // saKAyO, ...
                 p.add_tag_at("7.1.92", i_anga, T::Rit);

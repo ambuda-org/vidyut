@@ -21,7 +21,7 @@ closures. This approach gives us a terse and simple scheme for describing variou
 Rust's zero-cost abstractions ensure that there is no runtime penalty for juggling so many
 closures.
 */
-use crate::args::{Agama, Aupadeshika};
+use crate::args::{Aadesha, Agama, Aupadeshika};
 use crate::core::Tag as T;
 use crate::core::{Morph, Term};
 use crate::core::{Prakriya, Rule};
@@ -119,6 +119,48 @@ pub fn insert_before(rule: impl Into<Rule>, p: &mut Prakriya, index: usize, agam
     it_samjna::run(p, index).expect("ok");
 }
 
+pub fn aadesha(rule: impl Into<Rule>, p: &mut Prakriya, i: usize, aadesha: Aadesha) {
+    let mut tmp_p: Prakriya = Prakriya::new();
+    tmp_p.insert(0, aadesha);
+    it_samjna::run(&mut tmp_p, 0).expect("should always succeed");
+    let next = tmp_p.terms()[0].text.to_string();
+    p.insert_after(i, aadesha);
+    p.step(rule);
+    p.set(i + 1, |t| t.set_text(&*next));
+    match tmp_p.get(0) {
+        Some(t) if t.has_tag(T::Nit) => {
+            p.run_at("1.1.53", i, antya_lopa);
+        }
+        _ => {
+            p.run_at("1.1.52", i, antya_lopa);
+        }
+    }
+    p.terms_mut().remove(i + 1);
+    p.set(i, |t| t.set_text(&format!("{}{}", t.text, next)));
+}
+pub fn add_agama(rule: impl Into<Rule>, p: &mut Prakriya, i: usize, agama: Agama) {
+    let mut tmp_p: Prakriya = Prakriya::new();
+    let rule: Rule = rule.into();
+    tmp_p.insert(0, agama);
+    it_samjna::run(&mut tmp_p, 0).expect("should always succeed");
+    let next = tmp_p.terms()[0].text.to_string();
+    match tmp_p.get(0) {
+        Some(t) if t.has_tag(T::wit) => {
+            p.insert(i, agama);
+            p.step(rule);
+            p.terms_mut().remove(i);
+        }
+        Some(t) if t.has_tag_in(&[T::kit, T::mit]) => {
+            p.insert_after(i, agama);
+            p.step(rule);
+            p.set(i + 1, |t| t.set_text(&*next));
+            p.terms_mut().remove(i + 1);
+        }
+        _ => {}
+    }
+    p.set(i, |t| t.set_text(&format!("{}{}", t.text, next)));
+    p.step(rule);
+}
 pub fn insert_after(rule: impl Into<Rule>, p: &mut Prakriya, i: usize, agama: Agama) {
     p.insert_after(i, agama);
     p.step(rule);

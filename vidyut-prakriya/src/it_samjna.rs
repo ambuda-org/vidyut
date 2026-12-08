@@ -96,6 +96,7 @@ fn get_aupadeshika(t: &Term) -> Result<&str> {
                 Ok(la.aupadeshika())
             } else {
                 match t.morph {
+                    Morph::Aadesha(val) => Ok(val.aupadeshika()),
                     Morph::Agama(val) => Ok(val.aupadeshika()),
                     Morph::Krt(val) => Ok(val.aupadeshika()),
                     Morph::Sanadi(val) => Ok(val.aupadeshika()),
