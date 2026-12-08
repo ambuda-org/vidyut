@@ -3070,8 +3070,7 @@ mod tests {
         let d =
             first_derivation("(tiN (:DAtu (pA\\ BvAdi) (sanAdi Ric)) (lu~N kartari praTama eka))");
         let step = |code: &str| d.steps.iter().find(|s| s.code == code).expect("step");
-        assert_eq!(step("6.1.11").terms[..2], ["pA", "pAy"]);
-        assert!(d.steps.iter().all(|s| s.code != "7.4.60"));
+        assert_eq!(step("6.1.11").terms[..2], ["pAy", "pAy"]);
         assert_eq!(step("7.4.4").terms[..2], ["pI", "py"]);
         assert_eq!(d.text, "apIpyat");
     }

@@ -199,7 +199,12 @@ fn try_dvitva(rule: Rule, p: &mut Prakriya, i_dhatu: usize) -> Option<()> {
     } else if dhatu.is_ekac() || HAL.contains(dhatu.adi()?) {
         // Case 2: halAdi dhatu
         let mut abhyasa = Term::make_abhyasa("");
-        let mut abhyasa_text = dhatu.sthanivat().to_string();
+        let mut abhyasa_text = if dhatu.has_tag(T::FlagAgamaMerged) {
+            // Use the text if it has already been merged
+            dhatu.text.to_string()
+        } else {
+            dhatu.sthanivat().to_string()
+        };
         // A kit-Agama that was added to the dhatu ( yuk of `pA`, puk of `dA`) is the last
         // part of the dhatu (1.1.46), so the part that is doubled includes it.
         if let Some(agama) = p
@@ -207,9 +212,6 @@ fn try_dvitva(rule: Rule, p: &mut Prakriya, i_dhatu: usize) -> Option<()> {
             .filter(|t| t.is(A::vuk) || t.is(A::yuk) || t.is(A::puk))
         {
             abhyasa_text.push_str(&agama.text);
-        } else if dhatu.has_u("BU") {
-            // This is already BUv. so just double the text
-            abhyasa_text = dhatu.text.to_string();
         }
         abhyasa.set_text(&abhyasa_text);
 

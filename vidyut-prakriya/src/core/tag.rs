@@ -247,6 +247,7 @@ pub enum Tag {
     FlagVrddhi,
 
     FlagTrjvat,
+    FlagAgamaMerged, // Agama term has been merged
 
     FlagPratipadikaTiLopa,
     FlagPratipadikaDeferredTiLopa,
@@ -487,6 +488,7 @@ impl Tag {
             | FlagGuna
             | FlagVrddhi
             | FlagTrjvat
+            | FlagAgamaMerged
             | FlagPratipadikaTiLopa
             | FlagPratipadikaDeferredTiLopa
             | FlagSamjnaPurvaka

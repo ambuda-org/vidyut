@@ -158,8 +158,10 @@ pub fn add_agama(rule: impl Into<Rule>, p: &mut Prakriya, i: usize, agama: Agama
         }
         _ => {}
     }
-    p.set(i, |t| t.set_text(&format!("{}{}", t.text, next)));
-    p.step(rule);
+    p.run_at(rule, i, |t |{
+        t.set_text(&format!("{}{}", t.text, next));
+        t.add_tag(T::FlagAgamaMerged);
+    });
 }
 pub fn insert_after(rule: impl Into<Rule>, p: &mut Prakriya, i: usize, agama: Agama) {
     p.insert_after(i, agama);
