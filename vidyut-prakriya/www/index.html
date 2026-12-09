@@ -6,7 +6,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" href="data:,"><!-- Avoid favicon requests: https://stackoverflow.com/a/38917888 -->
   <title>Vidyullekha</title>
+  <!-- The colors (vidyut-theme.css). `data-vidyut-theme` tells the widget that the page has it. -->
+  <link rel="stylesheet" href="static/vidyut-theme.css" data-vidyut-theme>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Names the colors of vidyut-theme.css to Tailwind: `--vt-head-bg` is the class `bg-vt-head-bg`
+    // (and `text-vt-head-bg`, `border-vt-head-bg`, ...). Edit the file, not these.
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: Object.fromEntries([
+            'page-bg', 'surface', 'header-bg', 'line', 'muted',
+            'head-bg', 'head-fg', 'zebra', 'zebra-plain',
+            'form-link', 'form-link-hover',
+            'pill-bg', 'pill-hover', 'pill-line', 'pill-fg', 'pill-fg-open', 'pill-marker',
+            'para-bg', 'para-line', 'atma-bg', 'atma-line',
+            'amber-bg', 'amber-line', 'amber-line-strong', 'amber-hover',
+            'samjna-row', 'reversible-row',
+          ].map(name => ['vt-' + name, `var(--vt-${name})`])),
+        },
+      },
+    };
+  </script>
   <script defer src="https://cdn.jsdelivr.net/npm/@indic-transliteration/sanscript@1.2.7/sanscript.min.js"></script>
   <script type="module" src="static/vidyut-prakriya-app.js"></script>
   <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
@@ -19,12 +40,12 @@
   </style>
 </head>
 
-<body class="bg-slate-50">
+<body class="bg-vt-page-bg">
 <article x-data="app" x-cloak class="">
 
 <!-- Header -->
-<header class="py-2 bg-slate-100 text-center text-sm text-slate-700">
-  <h1 class="inline text-xl font-bold text-slate-900 align-middle" x-text="deva('vidyulleKA')"></h1>
+<header class="py-2 bg-vt-header-bg text-center text-sm text-vt-head-fg">
+  <h1 class="inline text-xl font-bold text-vt-form-link align-middle" x-text="deva('vidyulleKA')"></h1>
   <span class="ml-2">&middot; a demo of <a class="underline" href="https://github.com/ambuda-org/vidyut/tree/main/vidyut-prakriya"
     target="_blank">vidyut-prakriya</a> &middot;
     <a class="underline" href="https://github.com/ambuda-org/vidyut/issues" target="_blank">report a bug</a></span>
@@ -42,7 +63,7 @@
      :class="['dhatu', 'namadhatu', 'advanced'].includes(activeTab) ? 'max-w-6xl' : 'max-w-4xl'">
   <!-- Tabs on the left and options on the right, in one row that stays at the top of the window
        while the page scrolls. On a narrow screen the options wrap below the tabs. -->
-  <div class="sticky top-0 z-10 bg-slate-50 flex flex-wrap items-center justify-between gap-2 py-2 mb-4 border-b">
+  <div class="sticky top-0 z-10 bg-vt-page-bg flex flex-wrap items-center justify-between gap-2 py-2 mb-4 border-b border-vt-line">
   <ul class="flex flex-wrap">
     <li><a class="py-2 mr-4" href="#" :class="tab('subanta')"
         @click.prevent="setTab('subanta')" x-text="deva('subantAni')"></a></li>
@@ -264,7 +285,7 @@
           <details class="my-4" :open="tinantasOpen" @toggle="tinantasOpen = $event.target.open">
             <summary class="cursor-pointer py-2">
               <h1 class="inline text-2xl font-bold" x-text="deva('tiNanta')"></h1>
-              <span class="ml-2 text-sm text-slate-500">(Click on a <i>pada</i> to see its <i>prakriyā</i>.)</span>
+              <span class="ml-2 text-sm text-vt-muted">(Click on a <i>pada</i> to see its <i>prakriyā</i>.)</span>
             </summary>
             <!-- One section per lakara. Only an open lakara is derived; laT is open by default. A
                  closed lakara is a small chip, and the chips share a line; an open lakara takes a
@@ -275,25 +296,25 @@
                   <details :class="lakaraClass(la)"
                            :open="isLakaraOpen(la.key)" @toggle="setLakaraOpen(la.key, $event.target.open)">
                     <!-- No marker: a closed lakara is a pill, which already looks clickable. -->
-                    <summary class="cursor-pointer list-none [&::-webkit-details-marker]:hidden py-1 text-sm text-sky-800 group-open:py-2 group-open:text-base group-open:font-medium group-open:text-sky-900">
-                      <span class="hidden group-open:inline text-sky-400" aria-hidden="true">&#9662;</span>
+                    <summary class="cursor-pointer list-none [&::-webkit-details-marker]:hidden py-1 text-sm text-vt-pill-fg group-open:py-2 group-open:text-base group-open:font-medium group-open:text-vt-pill-fg-open">
+                      <span class="hidden group-open:inline text-vt-pill-marker" aria-hidden="true">&#9662;</span>
                       <h1 class="inline font-normal group-open:font-medium" x-text="la.title"></h1>
                     </summary>
                     <template x-if="isLakaraOpen(la.key)">
                       <div>
                         <template x-for="table in tinantaTables(la.value)">
                           <div class="my-3">
-                            <div class="mb-1 text-sm text-slate-500" x-text="deva(table.label)"></div>
+                            <div class="mb-1 text-sm text-vt-muted" x-text="deva(table.label)"></div>
                             <table :class="tinantaTableClass(table, la)">
                               <template x-for="row in table.rows">
-                                <tr class="even:bg-white/60">
+                                <tr class="even:bg-vt-zebra">
                                   <template x-for="cell in row">
                                     <td class="px-2 py-1">
                                       <template x-for="(pada, i) in cell">
                                         <span>
                                           <span x-show="i !== 0">, </span><a
                                               href="#"
-                                              class="text-slate-800 hover:text-sky-700 hover:underline"
+                                              class="text-vt-form-link hover:text-vt-form-link-hover hover:underline"
                                               @click.prevent="setActivePada(pada)"
                                               x-text="deva(pada.text)"
                                               >
@@ -338,21 +359,21 @@
                 <p>Note: the krt-pratyaya forms below overgenerate and might use
                 pratyayas that are not explicitly allowed for this dhatu.</p>
                 <!-- Krdanta table (for selected dhatu) -->
-                <table class="w-full my-4 text-left table-fixed text-xl bg-white border border-slate-200 rounded-lg shadow-sm border-separate border-spacing-0">
+                <table class="w-full my-4 text-left table-fixed text-xl bg-vt-surface border border-vt-line rounded-lg shadow-[var(--vt-shadow)] border-separate border-spacing-0">
                   <thead>
-                    <tr class="bg-slate-100 text-base font-medium text-slate-700">
+                    <tr class="bg-vt-head-bg text-base font-medium text-vt-head-fg">
                         <th class="p-2" x-text="deva('kft-pratyaya')"></th>
                         <th class="p-2" x-text="deva('kfdanta')"></th>
                     </tr>
                   </thead>
                   <tbody>
                     <template x-for="krt in createKrdantas()">
-                      <tr class="even:bg-slate-50">
-                        <th class="p-2 font-normal text-slate-600" x-text="deva(krt.title)"></th>
+                      <tr class="even:bg-vt-zebra-plain">
+                        <th class="p-2 font-normal text-vt-muted" x-text="deva(krt.title)"></th>
                         <td class="p-2">
                           <template x-for="pada in krt.padas">
                             <a href="#"
-                               class="block text-slate-800 hover:text-sky-700 hover:underline"
+                               class="block text-vt-form-link hover:text-vt-form-link-hover hover:underline"
                                x-text="deva(pada.text || '-')"
                                @click.prevent="setActivePada(pada)"></a>
                           </template>
@@ -387,21 +408,21 @@
               <div>
                 <p>Note: asun, manin, in and ṣṭran apply to every dhatu here, so these forms
                 overgenerate, and some are not attested.</p>
-                <table class="w-full my-4 text-left table-fixed text-xl bg-white border border-slate-200 rounded-lg shadow-sm border-separate border-spacing-0">
+                <table class="w-full my-4 text-left table-fixed text-xl bg-vt-surface border border-vt-line rounded-lg shadow-[var(--vt-shadow)] border-separate border-spacing-0">
                   <thead>
-                    <tr class="bg-slate-100 text-base font-medium text-slate-700">
+                    <tr class="bg-vt-head-bg text-base font-medium text-vt-head-fg">
                         <th class="p-2" x-text="deva('uRAdi-pratyaya')"></th>
                         <th class="p-2" x-text="deva('uRAdyanta')"></th>
                     </tr>
                   </thead>
                   <tbody>
                     <template x-for="row in createUnadis()">
-                      <tr class="even:bg-slate-50">
-                        <th class="p-2 font-normal text-slate-600" x-text="deva(row.title)"></th>
+                      <tr class="even:bg-vt-zebra-plain">
+                        <th class="p-2 font-normal text-vt-muted" x-text="deva(row.title)"></th>
                         <td class="p-2">
                           <template x-for="pada in row.padas">
                             <a href="#"
-                               class="block text-slate-800 hover:text-sky-700 hover:underline"
+                               class="block text-vt-form-link hover:text-vt-form-link-hover hover:underline"
                                x-text="deva(pada.text)"
                                @click.prevent="setActivePada(pada)"></a>
                           </template>

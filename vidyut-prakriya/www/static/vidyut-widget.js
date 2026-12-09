@@ -37,10 +37,23 @@
 //   it-markers, which opens their list, as in the Advanced tab. A name that the step added is red,
 //   and one that it removed is red and struck through. An elided term is shown where the step
 //   elided it or gave it a samjna. On by default.
+// - `theme`: the stylesheet of the colors (vidyut-theme.css). On by default, which adds a `<link>` to
+//   the file beside this one, unless the page already links a stylesheet with a `data-vidyut-theme`
+//   attribute. A URL uses that file instead. `false` adds none, for a page that sets the colors
+//   itself or is happy with the light defaults. See "Theming" below.
 // - `onSelect`: a function that is called with `{ word, row, col }` (the row and column are
 //   1-based) when a form is chosen with the mouse. It only tells; the widget still opens the form.
 
 import { stepRows, termsToShow } from "./lisp-steps.js";
+
+// Theming
+// -------
+//
+// Every color is a custom property `--vt-*`, read as `var(--vt-x, fallback)`. The file
+// vidyut-theme.css defines them (and the dark values), so edit that file to re-theme the widget and
+// the demo page together, or override one value in the page that embeds the widget:
+//
+//     .vw { --vt-head-bg: #fef3c7; --vt-form-link-hover: #b45309; }
 
 const VIEWS = ["table", "row", "cell", "derivation"];
 const RULES = ["number", "text", "both"];
@@ -49,6 +62,20 @@ const SCRIPTS = { deva: "devanagari", slp1: "slp1", iast: "iast", itrans: "itran
 // ===================================================
 // Options
 // ===================================================
+
+/**
+ * Returns what the `theme` option means: `false` for no stylesheet, a URL (a string) for that
+ * stylesheet, and `true` for the default one.
+ */
+export function parseTheme(value) {
+    if (value === undefined || value === null || value === "" || value === true || value === "true") {
+        return true;
+    }
+    if (value === false || value === "false" || value === "0") {
+        return false;
+    }
+    return String(value);
+}
 
 /**
  * Returns the options with defaults filled in, or `{ error }` that says what is wrong.
@@ -95,6 +122,7 @@ export function parseOptions(raw) {
         interactive: flag("interactive", true),
         mainRules: flag("mainRules", true),
         samjnas: flag("samjnas", true),
+        theme: parseTheme(get("theme")),
         // Set by the widget when a form was chosen in a table: where it is, and whether to offer
         // a way back.
         pos: raw instanceof URLSearchParams ? null : (raw?._pos ?? null),
@@ -443,74 +471,83 @@ export function evaluate(engine, opts) {
 // ===================================================
 
 const STYLE_ID = "vidyut-widget-style";
+// The colors are `var(--vt-*)` with the light value as the fallback, so the widget works without
+// vidyut-theme.css. That file holds the same values (a test keeps them equal), and the dark ones.
 const STYLE = `
 .vw { font-family: inherit; color: inherit; }
 .vw table { border-collapse: collapse; width: 100%; margin: .5em 0; }
-.vw th, .vw td { border: 1px solid #cbd5e1; padding: .35em .7em; text-align: left; vertical-align: top; }
-.vw th { background: #f1f5f9; }
-.vw .vw-rowlabel { background: #f8fafc; color: #334155; }
-.vw .vw-changed { color: #b91c1c; }
-.vw .vw-plus { color: #9ca3af; font-size: .875rem; }
-.vw .vw-artha { color: #f97316; }
-/* The 8 by 3 table of forms, in the look of the Subantani tab. */
-.vw table.vw-paradigm { width: 100%; table-layout: fixed; margin: 1rem 0; border: 1px solid #e5e7eb; text-align: left; font-size: 1.25rem; line-height: 1.75rem; }
+.vw th, .vw td { border: 1px solid var(--vt-border, #cbd5e1); padding: .35em .7em; text-align: left; vertical-align: top; }
+.vw th { background: var(--vt-head-bg, #f1f5f9); }
+.vw .vw-rowlabel { background: var(--vt-rowlabel-bg, #f8fafc); color: var(--vt-rowlabel-fg, #334155); }
+.vw .vw-changed { color: var(--vt-changed, #b91c1c); }
+.vw .vw-plus { color: var(--vt-faint, #9ca3af); font-size: .875rem; }
+.vw .vw-artha { color: var(--vt-artha, #f97316); }
+/* The 8 by 3 table of forms: a soft card, as on the Dhatu tab of the demo. */
+.vw table.vw-paradigm { width: 100%; table-layout: fixed; margin: 1rem 0; border: 1px solid var(--vt-line, #e2e8f0); border-collapse: separate; border-spacing: 0; border-radius: var(--vt-radius, .5rem); overflow: hidden; box-shadow: var(--vt-shadow, 0 1px 2px rgba(15, 23, 42, .06)); background: var(--vt-paradigm-bg, #ffffff); text-align: left; font-size: 1.25rem; line-height: 1.75rem; }
 .vw table.vw-paradigm th, .vw table.vw-paradigm td { border: 0; padding: .5rem; }
-.vw table.vw-paradigm thead tr { background: #f1f5f9; }
-.vw table.vw-paradigm th { background: #f1f5f9; }
-.vw table.vw-paradigm td.vw-rowlabel { background: #f1f5f9; font-weight: 700; color: inherit; }
-.vw table.vw-paradigm a.vw-form { color: inherit; text-decoration: none; }
-.vw table.vw-paradigm a.vw-form:hover { text-decoration: underline; }
-/* The prakriya, in the look of the Subantani tab. */
-.vw table.vw-prakriya { border: 1px solid #e5e7eb; margin: .5rem 0 1.5rem; }
+.vw table.vw-paradigm thead tr, .vw table.vw-paradigm th { background: var(--vt-head-bg, #f1f5f9); color: var(--vt-head-fg, #334155); }
+.vw table.vw-paradigm td.vw-rowlabel { background: var(--vt-head-bg, #f1f5f9); font-weight: 600; color: inherit; }
+.vw table.vw-paradigm tbody tr:nth-child(even) td:not(.vw-rowlabel) { background: var(--vt-zebra-plain, #f8fafc); }
+.vw table.vw-paradigm a.vw-form { color: var(--vt-form-link, #1e293b); text-decoration: none; }
+.vw table.vw-paradigm a.vw-form:hover { color: var(--vt-form-link-hover, #0369a1); text-decoration: underline; }
+/* The prakriya, as a card too. */
+.vw table.vw-prakriya { border: 1px solid var(--vt-line, #e2e8f0); border-collapse: separate; border-spacing: 0; border-radius: var(--vt-radius, .5rem); overflow: hidden; box-shadow: var(--vt-shadow, 0 1px 2px rgba(15, 23, 42, .06)); margin: .5rem 0 1.5rem; }
 .vw table.vw-prakriya th, .vw table.vw-prakriya td { border: 0; }
 .vw table.vw-prakriya caption { font-weight: 700; font-size: 1.5rem; line-height: 2rem; text-align: left; margin-bottom: .5rem; }
-.vw table.vw-prakriya thead { font-weight: 700; border-bottom: 1px solid #e5e7eb; }
-.vw table.vw-prakriya thead th { background: #f1f5f9; padding: .5rem 1rem; }
-.vw table.vw-prakriya tr.vw-step:hover { background: #f0f9ff; }
-.vw table.vw-prakriya td.vw-result { padding: .5rem 1rem; font-size: 1.25rem; line-height: 1.75rem; border-right: 1px solid #e5e7eb; }
+.vw table.vw-prakriya thead { font-weight: 600; border-bottom: 1px solid var(--vt-line, #e2e8f0); }
+.vw table.vw-prakriya thead th { background: var(--vt-head-bg, #f1f5f9); color: var(--vt-head-fg, #334155); padding: .5rem 1rem; }
+.vw table.vw-prakriya tr.vw-step:hover { background: var(--vt-step-hover, #f0f9ff); }
+.vw table.vw-prakriya td.vw-result { padding: .5rem 1rem; font-size: 1.25rem; line-height: 1.75rem; border-right: 1px solid var(--vt-line, #e2e8f0); }
 .vw table.vw-prakriya td.vw-rule { padding: .5rem 1rem; font-size: 1.125rem; line-height: 1.75rem; }
 .vw table.vw-prakriya td.vw-rule a { color: inherit; text-decoration: none; }
 .vw table.vw-prakriya td.vw-number { font-size: .875rem; text-align: right; padding: 0; }
-.vw table.vw-prakriya a.vw-number-link { color: #3b82f6; text-decoration: underline; display: block; padding: .5rem 1rem .5rem 0; }
-.vw table.vw-prakriya a.vw-number-link:hover { color: #1e3a8a; }
-.vw table.vw-prakriya .vw-src-green { color: #22c55e; }
-.vw table.vw-prakriya .vw-src-orange { color: #f97316; }
+.vw table.vw-prakriya a.vw-number-link { color: var(--vt-number-link, #3b82f6); text-decoration: underline; display: block; padding: .5rem 1rem .5rem 0; }
+.vw table.vw-prakriya a.vw-number-link:hover { color: var(--vt-number-link-hover, #1e3a8a); }
+.vw table.vw-prakriya .vw-src-green { color: var(--vt-src-green, #22c55e); }
+.vw table.vw-prakriya .vw-src-orange { color: var(--vt-src-orange, #f97316); }
 .vw table.vw-prakriya tr.vw-minor { opacity: .4; }
-.vw table.vw-prakriya tr.vw-samjna { background: #d9f99d; }
-.vw table.vw-prakriya tr.vw-reversible { background: #ffedd5; }
-.vw table.vw-prakriya tr.vw-dhatu td { background: #f8fafc; padding: .5rem 1rem; font-size: 1.125rem; line-height: 1.75rem; font-weight: 600; }
-.vw table.vw-prakriya tr.vw-break td { background: #e2e8f0; height: 1.5rem; padding: 0 1rem; font-size: .875rem; font-weight: 600; color: #334155; }
-.vw table.vw-prakriya tr.vw-final td { border-top: 1px solid #e5e7eb; padding: .5rem 1rem; font-size: 1.25rem; line-height: 1.75rem; font-weight: 700; }
+.vw table.vw-prakriya tr.vw-samjna { background: var(--vt-samjna-row, #d9f99d); color: var(--vt-on-highlight, inherit); }
+.vw table.vw-prakriya tr.vw-reversible { background: var(--vt-reversible-row, #ffedd5); color: var(--vt-on-highlight, inherit); }
+.vw table.vw-prakriya tr.vw-dhatu td { background: var(--vt-dhatu-row, #f8fafc); padding: .5rem 1rem; font-size: 1.125rem; line-height: 1.75rem; font-weight: 600; }
+.vw table.vw-prakriya tr.vw-break td { background: var(--vt-break-row, #e2e8f0); height: 1.5rem; padding: 0 1rem; font-size: .875rem; font-weight: 600; color: var(--vt-break-fg, #334155); }
+.vw table.vw-prakriya tr.vw-final td { border-top: 1px solid var(--vt-line, #e2e8f0); padding: .5rem 1rem; font-size: 1.25rem; line-height: 1.75rem; font-weight: 700; }
 .vw .vw-vigraha { margin: .5rem 0 1rem; }
 .vw .vw-vigraha-title { font-weight: 700; font-size: 1.5rem; line-height: 2rem; }
 .vw .vw-vigraha table { font-size: 1.25rem; line-height: 1.75rem; }
 .vw .vw-vigraha table { table-layout: fixed; width: 100%; }
 .vw .vw-vigraha td { overflow-wrap: anywhere; }
 .vw .vw-vigraha td.vw-rowlabel { width: 33%; }
-.vw .vw-back { background: #475569; color: #fff; border: 0; border-radius: .25rem; padding: .5rem; cursor: pointer; margin: .5rem 0; }
-.vw .vw-back:hover { background: #1e293b; }
-.vw .vw-error { border: 1px solid #fca5a5; background: #fef2f2; color: #991b1b; padding: .5em .7em; }
-.vw .vw-loading { color: #64748b; }
-.vw a { color: #2563eb; }
-.vw .vw-elided { color: #9ca3af; }
-.vw .vw-elided.vw-changed { color: #b91c1c; text-decoration: line-through; }
-.vw .vw-samjna-toggle { vertical-align: super; font-size: .75rem; color: #2563eb; background: none; border: 0; padding: 0 .25rem; cursor: pointer; }
+.vw .vw-back { background: var(--vt-back-bg, #475569); color: var(--vt-back-fg, #ffffff); border: 0; border-radius: .25rem; padding: .5rem; cursor: pointer; margin: .5rem 0; }
+.vw .vw-back:hover { background: var(--vt-back-hover, #1e293b); }
+.vw .vw-error { border: 1px solid var(--vt-error-line, #fca5a5); background: var(--vt-error-bg, #fef2f2); color: var(--vt-error-fg, #991b1b); padding: .5em .7em; }
+.vw .vw-loading { color: var(--vt-loading, #64748b); }
+.vw a { color: var(--vt-link, #2563eb); }
+.vw .vw-elided { color: var(--vt-faint, #9ca3af); }
+.vw .vw-elided.vw-changed { color: var(--vt-changed, #b91c1c); text-decoration: line-through; }
+.vw .vw-samjna-toggle { vertical-align: super; font-size: .75rem; color: var(--vt-samjna-toggle, #2563eb); background: none; border: 0; padding: 0 .25rem; cursor: pointer; }
 .vw .vw-samjna-toggle:hover { text-decoration: underline; }
 .vw .vw-samjna-list { font-size: .875rem; }
-.vw .vw-samjna-list .vw-samjna-old { color: #6b7280; }
-.vw .vw-samjna-list .vw-samjna-new { color: #b91c1c; }
-.vw .vw-samjna-list .vw-samjna-gone { color: #b91c1c; text-decoration: line-through; }
+.vw .vw-samjna-list .vw-samjna-old { color: var(--vt-samjna-old, #6b7280); }
+.vw .vw-samjna-list .vw-samjna-new { color: var(--vt-changed, #b91c1c); }
+.vw .vw-samjna-list .vw-samjna-gone { color: var(--vt-changed, #b91c1c); text-decoration: line-through; }
 .vw-cell { display: inline; }
-@media (prefers-color-scheme: dark) {
-  .vw th { background: #1e293b; } .vw .vw-rowlabel { background: #0f172a; color: #cbd5e1; }
-  .vw th, .vw td { border-color: #475569; } .vw table.vw-prakriya tr.vw-dhatu td { background: #0f172a; } .vw table.vw-prakriya tr.vw-break td { background: #334155; color: #e2e8f0; }
-  .vw table.vw-prakriya thead th { background: #1e293b; } .vw table.vw-prakriya, .vw table.vw-prakriya thead, .vw table.vw-prakriya td.vw-result, .vw table.vw-prakriya tr.vw-final td { border-color: #475569; }
-  .vw table.vw-prakriya tr.vw-step:hover { background: #1e293b; } .vw table.vw-prakriya tr.vw-samjna, .vw table.vw-prakriya tr.vw-reversible { color: #0f172a; }
-  .vw table.vw-paradigm, .vw table.vw-paradigm th, .vw table.vw-paradigm thead tr, .vw table.vw-paradigm td.vw-rowlabel { background: #1e293b; border-color: #475569; }
-  .vw .vw-samjna-toggle { color: #93c5fd; } .vw .vw-samjna-list .vw-samjna-old { color: #9ca3af; }
-  .vw a { color: #93c5fd; } .vw .vw-error { background: #450a0a; color: #fecaca; border-color: #7f1d1d; }
-}
 `;
+
+// The stylesheet of the colors, beside this file.
+const THEME_URL = new URL("vidyut-theme.css", import.meta.url).href;
+
+/**
+ * Adds the stylesheet of the colors to `doc`, once. `theme` is as `parseTheme` returns it. A page
+ * that links its own copy marks the `<link>` with `data-vidyut-theme`, and then none is added.
+ */
+export function ensureTheme(doc, theme = true) {
+    if (theme === false || doc.querySelector("link[data-vidyut-theme]")) return;
+    const link = doc.createElement("link");
+    link.rel = "stylesheet";
+    link.href = theme === true ? THEME_URL : theme;
+    link.setAttribute("data-vidyut-theme", "");
+    doc.head.appendChild(link);
+}
 
 function ensureStyle(doc) {
     if (doc.getElementById(STYLE_ID)) return;
@@ -724,6 +761,7 @@ export function renderVigraha(doc, steps, show) {
 export function renderView(container, result, opts, engine, hooks = {}) {
     const doc = container.ownerDocument;
     ensureStyle(doc);
+    ensureTheme(doc, opts.theme);
     const show = (s) => transliterate(s, opts.script, engine.sanscript);
     const fail = (message) => {
         container.replaceChildren(el(doc, "div", { className: "vw vw-error", role: "alert", text: message }));
@@ -777,6 +815,7 @@ export const VidyutWidget = {
     render(container, options, env = {}) {
         const doc = container.ownerDocument;
         ensureStyle(doc);
+        ensureTheme(doc, parseTheme(options?.theme));
         let current = options;
         const handle = { result: null };
 

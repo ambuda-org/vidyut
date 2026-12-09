@@ -1,0 +1,112 @@
+/*
+ * The colors of the demo page and of the embeddable widget (vidyut-widget.js), in one place.
+ *
+ * Every color is a custom property named `--vt-*`. The widget reads them as `var(--vt-x, fallback)`,
+ * where the fallback is the light value below, so it also works without this file. The demo page
+ * names them to Tailwind (see the `tailwind.config` script of index.html), so a class such as
+ * `bg-vt-para-bg` follows this file.
+ *
+ * To re-theme, change a value here, or override it on a page that embeds the widget:
+ *
+ *     .vw { --vt-head-bg: #fef3c7; }
+ *
+ * The light values are the defaults of the page. The dark values apply only inside the widget
+ * (`.vw`) and follow the browser's setting; the demo page itself has no dark mode.
+ */
+
+:root {
+  /* Page */
+  --vt-page-bg: #f8fafc;
+  --vt-surface: #ffffff;
+  --vt-header-bg: #f1f5f9;
+  --vt-line: #e2e8f0;
+  --vt-border: #cbd5e1;
+  --vt-muted: #64748b;
+  --vt-radius: .5rem;
+  --vt-shadow: 0 1px 2px rgba(15, 23, 42, .06);
+
+  /* Tables */
+  --vt-head-bg: #f1f5f9;
+  --vt-head-fg: #334155;
+  --vt-rowlabel-bg: #f8fafc;
+  --vt-rowlabel-fg: #334155;
+  --vt-zebra: rgba(255, 255, 255, .6);
+  --vt-zebra-plain: #f8fafc;
+  --vt-paradigm-bg: #ffffff;
+
+  /* Links */
+  --vt-link: #2563eb;
+  --vt-form-link: #1e293b;
+  --vt-form-link-hover: #0369a1;
+  --vt-number-link: #3b82f6;
+  --vt-number-link-hover: #1e3a8a;
+
+  /* Pills (closed lakaras) */
+  --vt-pill-bg: #f0f9ff;
+  --vt-pill-hover: #e0f2fe;
+  --vt-pill-line: #bae6fd;
+  --vt-pill-fg: #075985;
+  --vt-pill-fg-open: #0c4a6e;
+  --vt-pill-marker: #38bdf8;
+
+  /* Tables of parasmaipada, Atmanepada and mA-yoga */
+  --vt-para-bg: #f0f9ff;
+  --vt-para-line: #bae6fd;
+  --vt-atma-bg: #ecfdf5;
+  --vt-atma-line: #a7f3d0;
+  --vt-amber-bg: #fff7ed;
+  --vt-amber-line: #fed7aa;
+  --vt-amber-line-strong: #fdba74;
+  --vt-amber-hover: #ffedd5;
+
+  /* Prakriya */
+  --vt-changed: #b91c1c;
+  --vt-faint: #9ca3af;
+  --vt-artha: #f97316;
+  --vt-step-hover: #f0f9ff;
+  --vt-samjna-row: #d9f99d;
+  --vt-reversible-row: #ffedd5;
+  --vt-on-highlight: inherit;
+  --vt-dhatu-row: #f8fafc;
+  --vt-break-row: #e2e8f0;
+  --vt-break-fg: #334155;
+  --vt-src-green: #22c55e;
+  --vt-src-orange: #f97316;
+  --vt-samjna-toggle: #2563eb;
+  --vt-samjna-old: #6b7280;
+
+  /* Controls and messages */
+  --vt-back-bg: #475569;
+  --vt-back-hover: #1e293b;
+  --vt-back-fg: #ffffff;
+  --vt-error-bg: #fef2f2;
+  --vt-error-fg: #991b1b;
+  --vt-error-line: #fca5a5;
+  --vt-loading: #64748b;
+}
+
+@media (prefers-color-scheme: dark) {
+  .vw {
+    --vt-border: #475569;
+    --vt-line: #475569;
+    --vt-head-bg: #1e293b;
+    --vt-head-fg: #e2e8f0;
+    --vt-rowlabel-bg: #0f172a;
+    --vt-rowlabel-fg: #cbd5e1;
+    --vt-zebra-plain: #172033;
+    --vt-paradigm-bg: #1e293b;
+    --vt-link: #93c5fd;
+    --vt-form-link: #e2e8f0;
+    --vt-form-link-hover: #93c5fd;
+    --vt-step-hover: #1e293b;
+    --vt-on-highlight: #0f172a;
+    --vt-dhatu-row: #0f172a;
+    --vt-break-row: #334155;
+    --vt-break-fg: #e2e8f0;
+    --vt-samjna-toggle: #93c5fd;
+    --vt-samjna-old: #9ca3af;
+    --vt-error-bg: #450a0a;
+    --vt-error-fg: #fecaca;
+    --vt-error-line: #7f1d1d;
+  }
+}

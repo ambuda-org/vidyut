@@ -85,14 +85,14 @@ describe("styles", () => {
   });
 
   it("tints the two tables of a lakara differently", () => {
-    expect(tinantaTableClass("Parasmaipada", false)).toContain("bg-sky-50");
-    expect(tinantaTableClass("Atmanepada", false)).toContain("bg-emerald-50");
+    expect(tinantaTableClass("Parasmaipada", false)).toContain("bg-vt-para-bg");
+    expect(tinantaTableClass("Atmanepada", false)).toContain("bg-vt-atma-bg");
   });
 
   it("tints a lakara of mA-yoga amber", () => {
-    expect(tinantaTableClass("Parasmaipada", true)).toContain("bg-orange-50");
-    expect(lakaraClass(true)).toContain("bg-orange-50");
-    expect(lakaraClass(false)).toContain("bg-sky-50");
+    expect(tinantaTableClass("Parasmaipada", true)).toContain("bg-vt-amber-bg");
+    expect(lakaraClass(true)).toContain("bg-vt-amber-bg");
+    expect(lakaraClass(false)).toContain("bg-vt-pill-bg");
   });
 
   it("makes an open lakara a full row", () => {

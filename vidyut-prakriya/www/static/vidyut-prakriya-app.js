@@ -1032,7 +1032,7 @@ const App = () => ({
 
     tab(s) {
         if (s === this.activeTab) {
-            return "font-bold p-2 bg-sky-100 rounded text-sky-800";
+            return "font-bold p-2 bg-vt-pill-hover rounded text-vt-pill-fg";
         } else {
             return "";
         }
@@ -1275,9 +1275,9 @@ const App = () => ({
                 return ["opacity-40"];
             }
         } else if (samjna.has(code)) {
-            return ["bg-lime-200"];
+            return ["bg-vt-samjna-row"];
         } else if (reversible.has(code)) {
-            return ["bg-orange-100"];
+            return ["bg-vt-reversible-row"];
         } else {
             return [];
         }

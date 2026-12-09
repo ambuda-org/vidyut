@@ -62,10 +62,10 @@ export const PADA_LABELS = { Parasmaipada: "parasmEpadam", Atmanepada: "Atmanepa
 // The tint of the table of each `DhatuPada`, so that the two tables of a lakara are easy to tell
 // apart. A lakara whose forms take mA-yoga is amber instead.
 const PADA_TINTS = {
-  Parasmaipada: "bg-sky-50 border-sky-200",
-  Atmanepada: "bg-emerald-50 border-emerald-200",
+  Parasmaipada: "bg-vt-para-bg border-vt-para-line",
+  Atmanepada: "bg-vt-atma-bg border-vt-atma-line",
 };
-const AT_AGAMA_TINT = "bg-orange-50 border-orange-300";
+const AT_AGAMA_TINT = "bg-vt-amber-bg border-vt-amber-line-strong";
 
 /**
  * The classes of a lakara's `<details>`: a soft pill while it is closed, and a full row with no
@@ -73,13 +73,13 @@ const AT_AGAMA_TINT = "bg-orange-50 border-orange-300";
  */
 export function lakaraClass(atAgama) {
   const tint = atAgama
-    ? "border-orange-200 bg-orange-50 hover:bg-orange-100"
-    : "border-sky-200 bg-sky-50 hover:bg-sky-100";
+    ? "border-vt-amber-line bg-vt-amber-bg hover:bg-vt-amber-hover"
+    : "border-vt-pill-line bg-vt-pill-bg hover:bg-vt-pill-hover";
   return `group rounded-full border px-3 ${tint} open:basis-full open:rounded-none open:border-0 open:bg-transparent open:px-0`;
 }
 
 /** The classes of the table of the forms of `pada` (a `DhatuPada` name) of a lakara. */
 export function tinantaTableClass(pada, atAgama) {
-  const tint = atAgama ? AT_AGAMA_TINT : PADA_TINTS[pada] || "bg-white border-slate-200";
-  return `w-full text-left table-fixed text-xl border rounded-lg shadow-sm border-separate border-spacing-0 ${tint}`;
+  const tint = atAgama ? AT_AGAMA_TINT : PADA_TINTS[pada] || "bg-vt-surface border-vt-line";
+  return `w-full text-left table-fixed text-xl border rounded-lg shadow-[var(--vt-shadow)] border-separate border-spacing-0 ${tint}`;
 }
