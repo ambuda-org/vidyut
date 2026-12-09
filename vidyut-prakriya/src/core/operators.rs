@@ -47,6 +47,12 @@ pub fn antya_char(sub: &char) -> impl Fn(&mut Term) + '_ {
     |t| t.set_antya_char(*sub)
 }
 
+/// Replaces the first sound with nothing.
+#[allow(dead_code)]
+pub fn adi_lopa(t: &mut Term) {
+    t.adi_lopa()
+}
+
 /// Replaces the last sound with nothing.
 pub fn antya_lopa(t: &mut Term) {
     t.antya_lopa()
@@ -113,6 +119,8 @@ pub fn text(sub: &'static str) -> impl Fn(&mut Term) {
 // ======================
 
 /// Inserts `agama` at index `i` of the prakriya then runs the it-samjna-prakarana.
+/// This is only used for ("iw", "aw","Aw") as they cannot simply be "augmented"
+/// due to subsequent rules that might negate the augment or change the augmentee
 pub fn insert_before(rule: impl Into<Rule>, p: &mut Prakriya, index: usize, agama: Agama) {
     p.insert(index, agama);
     p.step(rule.into());
@@ -138,19 +146,25 @@ pub fn aadesha(rule: impl Into<Rule>, p: &mut Prakriya, i: usize, aadesha: Aades
     p.terms_mut().remove(i + 1);
     p.set(i, |t| t.set_text(&format!("{}{}", t.text, next)));
 }
+
+/// Inserts after or before based on sutra 1.1.46
+///  wit (टित्) before   (note: this does not do "iw","aw","Aw" for which insert_before exists)
+///  kit (कित्) after   (note: this does not do puk yet)
 pub fn add_agama(rule: impl Into<Rule>, p: &mut Prakriya, i: usize, agama: Agama) {
     let mut tmp_p: Prakriya = Prakriya::new();
     let rule: Rule = rule.into();
     tmp_p.insert(0, agama);
     it_samjna::run(&mut tmp_p, 0).expect("should always succeed");
     let next = tmp_p.terms()[0].text.to_string();
+    let mut add_after = true;
     match tmp_p.get(0) {
         Some(t) if t.has_tag(T::wit) => {
             p.insert(i, agama);
             p.step(rule);
             p.terms_mut().remove(i);
+            add_after = false;
         }
-        Some(t) if t.has_tag_in(&[T::kit, T::mit]) => {
+        Some(t) if t.has_tag(T::kit) => {
             p.insert_after(i, agama);
             p.step(rule);
             p.set(i + 1, |t| t.set_text(&*next));
@@ -159,10 +173,17 @@ pub fn add_agama(rule: impl Into<Rule>, p: &mut Prakriya, i: usize, agama: Agama
         _ => {}
     }
     p.run_at(rule, i, |t| {
-        t.set_text(&format!("{}{}", t.text, next));
+        if add_after {
+            t.set_text(&format!("{}{}", t.text, next));
+        } else {
+            t.set_text(&format!("{}{}", next, t.text));
+        }
         t.add_tag(T::FlagAgamaMerged);
     });
 }
+/// This is used only for Ric puk agama due as there is more guna and lopvyorvali
+/// karya required ... for eg. knopayati for knuyI
+/// Todo: Figure out how to replace this one usecase with add_agama
 pub fn insert_after(rule: impl Into<Rule>, p: &mut Prakriya, i: usize, agama: Agama) {
     p.insert_after(i, agama);
     p.step(rule);

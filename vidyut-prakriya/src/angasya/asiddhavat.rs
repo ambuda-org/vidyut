@@ -21,6 +21,7 @@ use crate::args::{Agama as A, Upasarga};
 use crate::args::{Artha, Gana, TaddhitaArtha};
 use crate::core::operators as op;
 use crate::core::Rule::{Anyatra, Kaumudi, Varttika};
+use crate::core::Tag::FlagPratipadikaNoTiLopa;
 use crate::core::{Morph, Prakriya, PrakriyaTag as PT, Tag as T, Term};
 use crate::dhatu_gana as gana;
 use crate::it_samjna;
@@ -1017,6 +1018,9 @@ pub fn try_ishtha_iman_iyas_rules(p: &mut Prakriya, i: usize, i_next: usize) -> 
     let bha = p.get(i)?;
     let next = p.get(i_next)?;
     let do_tilopa = |p: &mut Prakriya, i: usize, i_next: usize| -> Option<()> {
+        if p.has(i, |t| t.has_tag(FlagPratipadikaNoTiLopa)) {
+            return Some(());
+        }
         if p.has(i_next, |t| t.is(S::Ric)) && p.has(i, |t| t.has_antya(AK)) {
             // Balamanorama on 3.1.21: either vrddhi or ti-lopa may come first. If ti-lopa comes
             // first, an `ak` vowel is deleted, so the anga is aglopin and there is no sanvat
@@ -1104,7 +1108,7 @@ pub fn try_ishtha_iman_iyas_rules(p: &mut Prakriya, i: usize, i_next: usize) -> 
             });
             if istha {
                 // BUyizWa
-                op::insert_before("6.4.159", p, i_next, A::yiw);
+                op::add_agama("6.4.159", p, i_next, A::yiw);
                 p.add_tag_at("6.4.155", i, T::FlagPratipadikaTiLopa);
             }
         }
@@ -1390,8 +1394,8 @@ pub fn run_after_guna(p: &mut Prakriya, i: usize) -> Option<()> {
 
     if kniti_ardha && dhatu.has_u("dI\\N") && n.has_adi(AC) {
         // upadidIyi, upadidIyAte, ...
-        op::insert_after("6.4.63", p, i, A::yuw);
-        // No change to `n` index (`i + 1`) needed since `yu~w` is an agama and will will be
+        op::add_agama("6.4.63", p, i + 1, A::yuw);
+        // No change to `n` index (`i + 1`) needed since `yu~w` is an agama and will be
         // included in `n`.
     } else if kniti_ardha && dhatu.has_antya('A') {
         let ghu_ma = || {

@@ -276,7 +276,8 @@ fn try_add(
         let base = sp.p.get(i_base)?;
         if sup && base.has_text_in(&["satya", "arTa", "veda"]) {
             // satyApayati, arTApayati, vedApayati
-            op::insert_before(Varttika("3.1.25.1"), sp.p, i_base + 2, A::Apuk);
+            op::add_agama(Varttika("3.1.25.1"), sp.p, i_base, A::Apuk);
+            sp.p.set(i_base, |t| t.add_tag(T::FlagPratipadikaNoTiLopa));
         }
     } else if matches!(sanadi, Some(Ric)) {
         // kArayati, ...

@@ -465,7 +465,7 @@ fn try_change_stu_to_parasavarna(ip: &mut IndexPrakriya) {
             let t_x = ip.term_at(i_x);
             if ip.p.is_pada(i_x.i_term)
                 && t_x.has_antya(WU)
-                && !ip.p.has(i_x.i_term + 2, |t| t.is(Sup::Am))
+                && !ip.p.has(i_x.i_term + 1, |t| t.is(Sup::Am))
             {
                 ip.p.step("8.4.42");
                 ip.next(&i_y)

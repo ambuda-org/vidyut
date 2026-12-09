@@ -504,7 +504,7 @@ fn try_nnit_vrddhi(p: &mut Prakriya, i_anga: usize, i_n: usize) -> Option<()> {
         // ajani, avaDi, ...
         p.step("7.3.35");
     } else if is_cin_krt && anga.has_antya('A') {
-        op::insert_after("7.3.33", p, i_anga, A::yuk);
+        op::add_agama("7.3.33", p, i_anga, A::yuk);
     } else if anga.is_u(Au::hana) && !is_cin && !n.has_u("Ral") {
         p.run("7.3.32", |p| {
             p.set(i_anga, op::upadha("A"));

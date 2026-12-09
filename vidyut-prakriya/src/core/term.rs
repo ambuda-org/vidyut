@@ -980,6 +980,13 @@ impl Term {
         }
     }
 
+    /// Removes the term's first sound.
+    pub fn adi_lopa(&mut self) {
+        if !self.text.is_empty() {
+            self.text.replace_range(..1, "");
+        }
+    }
+
     /// Removes the term's last sound.
     pub fn antya_lopa(&mut self) {
         self.text.pop();
@@ -1281,6 +1288,18 @@ mod tests {
         assert!(Term::make_text("krI").is_samyogadi());
         assert!(!Term::make_text("kf").is_samyogadi());
         assert!(!Term::make_text("IS").is_samyogadi());
+    }
+
+    #[test]
+    fn test_adi_lopa() {
+        let mut t = Term::make_text("kzam");
+        t.adi_lopa();
+        assert_eq!(t.text, "zam");
+        let mut t = Term::make_text("f");
+        t.adi_lopa();
+        assert_eq!(t.text, "");
+        t.adi_lopa();
+        assert_eq!(t.text, "");
     }
 
     #[test]

@@ -675,7 +675,7 @@ fn run_sarvadhatuke_for_term(ip: &mut ItPrakriya) -> Option<()> {
     let dhve = || n.last().is(Tin::Dvam) && n.last().has_lakara_in(&[Lat, Lot]);
     let is_aprkta = n.slice().iter().map(|t| t.len()).sum::<usize>() == 1;
     if anga.has_u("a\\da~") && is_aprkta {
-        op::insert_before("7.3.100", ip.p, i_n, A::aw);
+        op::add_agama("7.3.100", ip.p, i_n, A::aw);
     } else if anga.has_u_in(RUDH_ADI) && !ip.is_yan_luki() {
         // First, check if we should use It-agama instead.
         //

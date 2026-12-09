@@ -6485,7 +6485,7 @@ mod tests {
             .flat_map(|padas| v.derive_vakyas(padas))
             .map(|p| p.text())
             .collect();
-        let mut actual = derived_forms(
+        let actual = derived_forms(
             "(vAkya (:sup (:prAtipadika rAma) puM praTamA eka) \
                     (:tiN (:DAtu (BU BvAdi)) (la~w kartari praTama eka)))",
         );

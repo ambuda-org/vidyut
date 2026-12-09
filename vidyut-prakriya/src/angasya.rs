@@ -827,7 +827,7 @@ fn try_sarvadhatuke(p: &mut Prakriya) {
                 p.run_at("7.2.83", i, op::adi("I"));
             } else if anga.has_antya('a') && sarva.has_text("Ana") {
                 // pacamAna, ...
-                op::insert_after("7.2.82", p, i_anga, A::muk);
+                op::add_agama("7.2.82", p, i_anga, A::muk);
             } else if anga.has_antya('a') && sarva.has_adi('A') && sarva.has_tag(T::Nit) {
                 // pacayAt --> pacet
                 p.run_at("7.2.81", i, op::adi("iy"));
@@ -1578,7 +1578,7 @@ fn try_tuk_agama_for_pit_krt(p: &mut Prakriya) {
     option_block_iter(p, |p, i| {
         let cur = p.get_if(i, |t| t.is_dhatu())?;
         if cur.is_hrasva() && p.has(i + 1, |t| t.has_all_tags(&[T::pit, T::Krt])) {
-            op::insert_before("6.1.71", p, i + 1, A::tuk);
+            op::add_agama("6.1.71", p, i, A::tuk);
         }
 
         Some(())

@@ -42,20 +42,17 @@ fn will_cause_guna(n: &TermView) -> bool {
 
 /// A special case of `op::adesha` that also supports yaN-luk.
 fn do_vadha_adesha(rule: impl Into<Rule>, p: &mut Prakriya, i: usize) {
-    let is_yan_luk = i >= 2 && p.has(i + 1, |t| t.is(S::yaN) && t.is_lupta());
+    let is_yan_luk = i >= 1 && p.has(i + 1, |t| t.is(S::yaN) && t.is_lupta());
     if is_yan_luk {
         p.set(i, |t| {
             t.add_tag(T::Adesha);
             t.set_u("vaDa");
             t.set_text("vaDa");
         });
-        if i >= 2 && p.has(i + 1, |t| t.is(S::yaN) && t.is_lupta()) {
+        if i >= 1 && p.has(i + 1, |t| t.is(S::yaN) && t.is_lupta()) {
             // Delete abhyasa
-            p.terms_mut().remove(i - 2);
-            // Delete Muk-Agama
-            p.terms_mut().remove(i - 2);
+            p.terms_mut().remove(i - 1);
         }
-        it_samjna::run(p, i - 2).expect("ok");
         p.step(rule);
     } else {
         op::adesha(rule, p, i, "vaDa");

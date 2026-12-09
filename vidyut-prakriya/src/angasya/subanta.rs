@@ -40,13 +40,8 @@ fn try_dirgha_adesha_after_num_agama(p: &mut Prakriya) -> Option<()> {
 
     let anga = p.get(i_anga)?;
     let sup = p.get(i_sup)?;
-    let has_nuw_agama = if i_anga + 1 != i_sup {
-        p.get(i_anga + 1)?.is(A::nuw)
-    } else {
-        false
-    };
 
-    if sup.has_text("Am") && has_nuw_agama {
+    if sup.has_text("nAm") {
         if anga.has_text_in(&["tisf", "catasf"]) {
             // No change.
             p.step("6.4.4")
@@ -302,10 +297,8 @@ fn try_sup_adesha(p: &mut Prakriya, i_anga: usize, i_sup: usize) -> Option<()> {
         } else if sup.last().is(Sup::Nasi) {
             // mat, tvat
             op::adesha("7.1.32", p, i_sup, "at");
-        } else if sup.first().has_text("s") && sup.last().is(Sup::Am) {
-            // All three of these lines art part of 7.1.33.
-            let start = sup.start();
-            p.terms_mut().remove(start);
+        } else if sup.first().has_text("sAm") && sup.first().is(Sup::Am) {
+            // Replace sAm with Akam
             op::adesha("7.1.33", p, i_sup, "Akam");
         }
     }
@@ -319,7 +312,7 @@ fn try_add_num_agama_to_anga(p: &mut Prakriya, i_anga: usize) -> Option<()> {
     let napum = p.has_tag(PT::Napumsaka);
 
     let is_ugit = anga.has_tag_in(&[T::udit, T::fdit]);
-    let is_ac_dhatu = i_anga > 0 && p.has(i_anga - 1, |t| t.has_u("ancu~") && !t.has_text("anc"));
+    let is_ac_dhatu = i_anga > 0 && p.has(i_anga - 1, |t| t.has_u("ancu~") && !t.has_text("nanc"));
 
     if (is_ugit && !anga.is_dhatu()) || is_ac_dhatu {
         let shatr = anga.has_u("Satf~");
@@ -513,7 +506,7 @@ fn try_anga_adesha_before_vibhakti_changes(
             t.find_and_replace_text("tri", "tisf");
             t.find_and_replace_text("catur", "catasf");
         });
-    } else if anga.has_text("tri") && v.is(Sup::Am) {
+    } else if anga.has_text("tri") && v.has_text("nAm") {
         // trayARAm
         p.run_at("7.1.53", i_anga, op::text("traya"));
     }
@@ -709,7 +702,7 @@ fn try_add_nit_agamas(p: &mut Prakriya, i_anga: usize) -> Option<()> {
     let is_aap = anga.is_aap_pratyaya();
 
     if anga.has_tag(T::Nadi) && niti {
-        op::insert_before("7.3.112", p, i_sup, A::Aw);
+        op::add_agama("7.3.112", p, i_sup, A::Aw);
     } else if is_aap && niti {
         if i_anga > 0 && p.has(i_anga - 1, |t| t.is_sarvanama()) {
             // tasyE
@@ -720,7 +713,7 @@ fn try_add_nit_agamas(p: &mut Prakriya, i_anga: usize) -> Option<()> {
             it_samjna::run(p, i_sup).ok()?;
         } else {
             // senAyE
-            op::insert_before("7.3.113", p, i_sup, A::yAw);
+            op::add_agama("7.3.113", p, i_sup, A::yAw);
         }
     }
 
@@ -817,10 +810,10 @@ fn try_agamas_for_aluk_members(p: &mut Prakriya) -> Option<()> {
         let is_zat = anga.has_tag(T::zaw) || anga.has_u_in(&["tri", "catur"]);
 
         if is_sarvanama {
-            op::insert_before("7.1.52", p, i_sup, A::suw);
+            op::add_agama("7.1.52", p, i_sup, A::suw);
         } else if is_hrasva_etc || is_zat {
             let rule = if is_hrasva_etc { "7.1.54" } else { "7.1.55" };
-            op::insert_before(rule, p, i_sup, A::nuw);
+            op::add_agama(rule, p, i_sup, A::nuw);
 
             let anga = p.get(i_anga)?;
             if anga.has_antya('n') {
@@ -851,7 +844,7 @@ pub fn run_before_stritva(p: &mut Prakriya) -> Option<()> {
     // The term *vibhakti* also applies to taddhita-pratyayas (5.3.1), which are in scope for the
     // rules in `try_anga_adesha_before_vibhakti_changes`. This is why we can't simply check
     // `is_sup` instead.
-    let mut i_v = p.find_next_where(i_anga, |t| t.is_vibhakti())?;
+    let i_v = p.find_next_where(i_anga, |t| t.is_vibhakti())?;
 
     // napumsaka su/am adesha
     {
@@ -903,16 +896,13 @@ pub fn run_before_stritva(p: &mut Prakriya) -> Option<()> {
         if sup.has_text("Am") && sup.has_tag(T::Bahuvacana) {
             if ends_in_sarvanama(&anga) {
                 // sarvezAm, ...
-                op::insert_before("7.1.52", p, i_v, A::suw);
-                i_v += 1;
+                op::add_agama("7.1.52", p, i_v, A::suw);
             } else if anga.is_hrasva() || anga.has_tag(T::Nadi) || anga.last().is_aap_pratyaya() {
                 // vfkzARAm, ...
-                op::insert_before("7.1.54", p, i_v, A::nuw);
-                i_v += 1;
+                op::add_agama("7.1.54", p, i_v, A::nuw);
             } else if anga.has_tag(T::zaw) || anga.has_u_in(&["tri", "catur"]) {
                 // zaRRAm, ...
-                op::insert_before("7.1.55", p, i_v, A::nuw);
-                i_v += 1;
+                op::add_agama("7.1.55", p, i_v, A::nuw);
             }
         }
     }

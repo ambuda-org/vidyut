@@ -251,6 +251,7 @@ pub enum Tag {
 
     FlagPratipadikaTiLopa,
     FlagPratipadikaDeferredTiLopa,
+    FlagPratipadikaNoTiLopa,
 
     /// The term's vowel was produced by a samjYA-based substitution (e.g. `guru -> gar` by
     /// 6.4.157), so it is not eligible for upadha-vrddhi (samjYApUrvako vidhir anityaH).
@@ -491,6 +492,7 @@ impl Tag {
             | FlagAgamaMerged
             | FlagPratipadikaTiLopa
             | FlagPratipadikaDeferredTiLopa
+            | FlagPratipadikaNoTiLopa
             | FlagSamjnaPurvaka
             | FlagpOzkarasAde
             | FlagNoRutva

@@ -327,8 +327,10 @@ fn try_sup_sandhi_after_angasya_for_term(p: &mut Prakriya, i_sup: usize) -> Opti
             p.step("6.1.105");
         } else if sup.has_adi(AC) {
             let sub = al::to_dirgha(anga.antya()?)?;
-            p.run_at("6.1.102", i_sup, |t| t.set_adi_char(sub));
-
+            p.run("6.1.102", |p| {
+                p.get_mut(i_anga).unwrap().set_antya_char(sub);
+                p.get_mut(i_sup).unwrap().adi_lopa();
+            });
             let sup = p.get(i_sup)?;
             if p.has_tag(PT::Pum) && sup.is(Sup::Sas) {
                 p.run_at("6.1.103", i_sup, op::antya("n"));

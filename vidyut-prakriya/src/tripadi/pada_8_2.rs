@@ -141,9 +141,9 @@ fn try_change_r_to_l(p: &mut Prakriya) {
                 if let Some(t) = p.get_mut(i) {
                     do_ra_la(t);
                 }
-                if i > 0 && p.has(i - 1, |t| t.has_text("rI")) {
+                if i > 0 && p.has(i - 1, |t| t.has_text("carI")) {
                     // For calIkxpyate
-                    p.set(i - 1, |t| t.set_text("lI"));
+                    p.set(i - 1, |t| t.set_text("calI"));
                 }
             });
         } else if y.has_u("aya~\\") {
