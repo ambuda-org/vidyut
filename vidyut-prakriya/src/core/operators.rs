@@ -158,7 +158,7 @@ pub fn add_agama(rule: impl Into<Rule>, p: &mut Prakriya, i: usize, agama: Agama
         }
         _ => {}
     }
-    p.run_at(rule, i, |t |{
+    p.run_at(rule, i, |t| {
         t.set_text(&format!("{}{}", t.text, next));
         t.add_tag(T::FlagAgamaMerged);
     });
