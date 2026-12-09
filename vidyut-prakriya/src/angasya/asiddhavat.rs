@@ -1464,7 +1464,11 @@ pub fn run_final(p: &mut Prakriya, i: usize) -> Option<()> {
     // Also, `maw` (5.2.49) keeps `paYcan` from losing `an` (paYcama): the term after it is `maw`,
     // not the qit pratyaya, so the rule does not apply to `paYcan`.
     // An agama such as `tiTuk` (bahutiTa) is not an anga.
-    if n.has_tag(T::qit) && !p.get(i)?.is_agama() && !p.is_settled_pair(i) && !p.has_next_non_empty(i, |t| t.is(A::maw)) {
+    if n.has_tag(T::qit)
+        && !p.get(i)?.is_agama()
+        && !p.is_settled_pair(i)
+        && !p.has_next_non_empty(i, |t| t.is(A::maw))
+    {
         p.run_at("6.4.143", i, op::ti(""));
     }
 
