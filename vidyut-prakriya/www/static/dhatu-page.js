@@ -6,15 +6,26 @@ export const DEFAULT_OPEN_LAKARAS = ["Lat"];
 
 /**
  * The open sections of a newly chosen dhatu: the tinantas, with only the lakaras of
- * `DEFAULT_OPEN_LAKARAS`, and not the krdantas. `openLakaras` is kept apart from `tinantasOpen`, so
+ * `DEFAULT_OPEN_LAKARAS`, and not the krdantas or the uRAdis. `openLakaras` is kept apart from `tinantasOpen`, so
  * that closing and reopening the tinantas keeps the lakaras that were open.
  */
 export function defaultOpenSections() {
-  return { tinantasOpen: true, openLakaras: [...DEFAULT_OPEN_LAKARAS], krdantasOpen: false };
+  return { tinantasOpen: true, openLakaras: [...DEFAULT_OPEN_LAKARAS], krdantasOpen: false, unadisOpen: false };
 }
 
 /** The krts (by their `Krt` name) whose forms preview the krdantas, before any other krt. */
 export const PREVIEW_KRTS = ["tavyat", "anIyar", "kta", "ktavatu", "Satf", "SAnac"];
+
+/**
+ * The uRAdi pratyayas (by their `Unadi` name) of the uRAdi section, in order. asun, manin, in and
+ * zwran apply to any dhatu; the others only to the dhatus that their sutras list.
+ */
+export const UNADI_PRATYAYAS = ["uR", "asun", "manin", "in_", "zwran", "u", "kvin", "qa", "tun"];
+
+/** The label (in SLP1) of the uRAdi pratyaya `name`: its `Unadi` name without a trailing `_`. */
+export function unadiLabel(name) {
+  return name.replace(/_$/, "");
+}
 
 /**
  * Returns up to `n` padas that preview the krdantas: the first form of each krt in `preferred`,
@@ -43,4 +54,32 @@ export function krdantaPreview(formsOf, preferred, all, n = 5) {
 export function withOpen(open, key, isOpen) {
   const rest = open.filter((k) => k !== key);
   return isOpen ? [...rest, key] : rest;
+}
+
+/** The label (in SLP1) of the table of each `DhatuPada`. */
+export const PADA_LABELS = { Parasmaipada: "parasmEpadam", Atmanepada: "Atmanepadam" };
+
+// The tint of the table of each `DhatuPada`, so that the two tables of a lakara are easy to tell
+// apart. A lakara whose forms take mA-yoga is amber instead.
+const PADA_TINTS = {
+  Parasmaipada: "bg-sky-50 border-sky-200",
+  Atmanepada: "bg-emerald-50 border-emerald-200",
+};
+const AT_AGAMA_TINT = "bg-orange-50 border-orange-300";
+
+/**
+ * The classes of a lakara's `<details>`: a soft pill while it is closed, and a full row with no
+ * pill while it is open. `atAgama` is whether the lakara is highlighted for mA-yoga.
+ */
+export function lakaraClass(atAgama) {
+  const tint = atAgama
+    ? "border-orange-200 bg-orange-50 hover:bg-orange-100"
+    : "border-sky-200 bg-sky-50 hover:bg-sky-100";
+  return `group rounded-full border px-3 ${tint} open:basis-full open:rounded-none open:border-0 open:bg-transparent open:px-0`;
+}
+
+/** The classes of the table of the forms of `pada` (a `DhatuPada` name) of a lakara. */
+export function tinantaTableClass(pada, atAgama) {
+  const tint = atAgama ? AT_AGAMA_TINT : PADA_TINTS[pada] || "bg-white border-slate-200";
+  return `w-full text-left table-fixed text-xl border rounded-lg shadow-sm border-separate border-spacing-0 ${tint}`;
 }

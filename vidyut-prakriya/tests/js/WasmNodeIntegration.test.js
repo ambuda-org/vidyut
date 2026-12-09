@@ -9,6 +9,7 @@ import {
   DhatuPada,
   Krt,
   Sanadi,
+  Unadi,
   createWasmKrdanta,
 } from "/static/vidyut-prakriya.js";
 
@@ -320,5 +321,20 @@ describe("Lisp expressions", () => {
     expect(terms.some(t => t.addedSamjnas?.includes("sup"))).toBe(true);
     // Internal flags are not listed.
     expect(terms.flatMap(t => t.samjnas || []).some(n => n.startsWith("Flag"))).toBe(false);
+  });
+
+  it("derives the uRAdis of the Dhatu tab, and each again from its arguments", () => {
+    const vidyut = new Vidyut;
+    const dhatu = { aupadeshika: "qukf\\Y", gana: Gana.Tanadi, antargana: null, sanadi: [], prefixes: [] };
+    const texts = (unadi) => vidyut.deriveKrdantas({ dhatu, unadi }).map((p) => p.text);
+    expect(texts(Unadi.uR)).toContain("kAru");
+    expect(texts(Unadi.asun)).toContain("karas");
+    expect(texts(Unadi.manin)).toContain("karman");
+    expect(texts(Unadi.in_)).toContain("kari");
+    expect(texts(Unadi.zwran)).toContain("kartra");
+    // A pada of the page keeps its arguments, and they derive its prakriya again.
+    const args = { dhatu, unadi: Unadi.manin };
+    const prakriya = vidyut.deriveKrdantas(args).find((p) => p.text === "karman");
+    expect(prakriya.history.some((step) => step.rule.source === "unadi")).toBe(true);
   });
 });

@@ -19,17 +19,15 @@
   </style>
 </head>
 
-<body>
+<body class="bg-slate-50">
 <article x-data="app" x-cloak class="">
 
 <!-- Header -->
-<header class="py-4 bg-slate-100 text-center">
-  <h1 class="text-2xl font-bold mb-2" x-text="deva('vidyulleKA')"></h1>
-  <p class="text-slate-800">
-  (A demo of <a class="underline" href="https://github.com/ambuda-org/vidyut/tree/main/vidyut-prakriya"
-    target="_blank">vidyut-prakriya</a>.
-   Please file bugs <a class="underline" href="https://github.com/ambuda-org/vidyut/issues" target="_blank">here</a>.)
-  </p>
+<header class="py-2 bg-slate-100 text-center text-sm text-slate-700">
+  <h1 class="inline text-xl font-bold text-slate-900 align-middle" x-text="deva('vidyulleKA')"></h1>
+  <span class="ml-2">&middot; a demo of <a class="underline" href="https://github.com/ambuda-org/vidyut/tree/main/vidyut-prakriya"
+    target="_blank">vidyut-prakriya</a> &middot;
+    <a class="underline" href="https://github.com/ambuda-org/vidyut/issues" target="_blank">report a bug</a></span>
 </header>
 
 <!-- Shown until the WASM module and the data have loaded and the link's state is applied. -->
@@ -39,36 +37,13 @@
   Loading&hellip;
 </div>
 
-<!-- Script select -->
-<div class="max-w-4xl mx-auto text-right p-1">
-  <label>Main Sutras</label>
-  <input type="checkbox"  x-model="skipCommonSutras"/>
-  <select x-model="script" class="p-1 my-1">
-    <option value="devanagari">Devanagari</option>
-    <option value="iast">IAST</option>
-    <option value="slp1">SLP1</option>
-    <option value="itrans">ITRANS</option>
-    <option value="telugu">Telugu</option>
-    <option value="kannada">Kannada</option>
-  </select>
-  <span x-data="{ copied: false }">
-    <button class="px-3 py-1 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
-      x-on:click="
-        navigator.clipboard.writeText(window.location.href);
-        copied = true;
-        setTimeout(() => copied = false, 2000);
-    ">
-      <span x-show="!copied">Copy URL</span>
-      <span x-show="copied" x-cloak>Copied!</span>
-    </button>
-  </span>
-</div>
-
 <!-- The prakriya tables are wider than the forms, so those tabs get a wider container. -->
 <div class="mx-auto my-2 p-2"
      :class="['dhatu', 'namadhatu', 'advanced'].includes(activeTab) ? 'max-w-6xl' : 'max-w-4xl'">
-  <!-- Tab select -->
-  <ul class="flex my-4">
+  <!-- Tabs on the left and options on the right, in one row that stays at the top of the window
+       while the page scrolls. On a narrow screen the options wrap below the tabs. -->
+  <div class="sticky top-0 z-10 bg-slate-50 flex flex-wrap items-center justify-between gap-2 py-2 mb-4 border-b">
+  <ul class="flex flex-wrap">
     <li><a class="py-2 mr-4" href="#" :class="tab('subanta')"
         @click.prevent="setTab('subanta')" x-text="deva('subantAni')"></a></li>
     <li><a class="py-2 mr-4" href="#" :class="tab('dhatu')"
@@ -90,7 +65,37 @@
         @click.prevent="setTab('taddhita')"
         x-text="deva('tadDitAntAni')"></a></li> -->
   </ul>
-  <hr class="mb-4">
+
+  <div class="flex items-center gap-3 text-sm">
+    <label class="flex items-center gap-1 cursor-pointer" title="Hide the sutras that only prepare or tidy a term">
+      <input type="checkbox" x-model="skipCommonSutras"/> Main Sutras
+    </label>
+    <select x-model="script" class="p-1 bg-white border rounded" aria-label="Script">
+      <option value="devanagari">Devanagari</option>
+      <option value="iast">IAST</option>
+      <option value="slp1">SLP1</option>
+      <option value="itrans">ITRANS</option>
+      <option value="telugu">Telugu</option>
+      <option value="kannada">Kannada</option>
+    </select>
+    <span x-data="{ copied: false }">
+      <button class="p-1 text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
+        title="Copy URL" aria-label="Copy URL"
+        x-on:click="
+          navigator.clipboard.writeText(window.location.href);
+          copied = true;
+          setTimeout(() => copied = false, 2000);
+      ">
+        <!-- Two overlapping pages, for "copy". -->
+        <svg x-show="!copied" class="inline-block w-4 h-4 align-text-bottom" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>
+        </svg>
+        <span x-show="copied" x-cloak class="px-1">Copied!</span>
+      </button>
+    </span>
+  </div>
+  </div>
 
   <!-- Dhatu select tab -->
   <section x-show="activeTab === 'dhatu'">
@@ -142,17 +147,18 @@
   <section x-show="activeTab === 'dhatu' || activeTab === 'namadhatu'">
       <template x-if="currentEntry()">
       <div>
-        <button class="bg-slate-600 text-white rounded p-2 hover:bg-slate-800" @click="clearActiveEntry">
-          &times; <span x-text="deva(currentEntry().title)"></span>
-        </button>
-        <template x-if="activePada">
-          <button class="bg-slate-600 text-white rounded p-2 hover:bg-slate-800" @click="clearActivePada">
-            &times; <span x-text="deva(activePada?.text ?? '')"></span>
+        <!-- The buttons that go back, then the dhatu and its artha, on one line. -->
+        <header class="flex flex-wrap items-center gap-2 mb-2">
+          <button class="bg-slate-600 text-white rounded px-2 py-1 hover:bg-slate-800" @click="clearActiveEntry">
+            &times; <span x-text="deva(currentEntry().title)"></span>
           </button>
-        </template>
-        <header class="text-center">
-          <span class="font-bold text-2xl" x-text="deva(currentEntry().title)"></span>
-          <span class="font-bold text-1xl opacity-60" x-text="'(' + deva(currentEntry().artha) + ')'"></span>
+          <template x-if="activePada">
+            <button class="bg-slate-600 text-white rounded px-2 py-1 hover:bg-slate-800" @click="clearActivePada">
+              &times; <span x-text="deva(activePada?.text ?? '')"></span>
+            </button>
+          </template>
+          <span class="ml-2 font-bold text-2xl" x-text="deva(currentEntry().title)"></span>
+          <span class="font-bold opacity-60" x-text="'(' + deva(currentEntry().artha) + ')'"></span>
         </header>
 
         <template x-if="dhatuPrakriya">
@@ -190,9 +196,9 @@
         </template>
 
         <div x-show="!activePada">
-          <div class="text-center my-4">
+          <div class="flex flex-wrap items-center gap-2 my-2 text-sm">
             <label x-text="deva('upasargAH')"></label>
-            <select x-model="upasarga" class="p-2 bg-white rounded border">
+            <select x-model="upasarga" class="p-1 bg-white rounded border">
               <option value="">(none)</option>
               <option value="pra" x-text="deva('pra')"></option>
               <option value="parA" x-text="deva('parA')"></option>
@@ -219,13 +225,13 @@
             </select>
 
             <label x-text="deva('prayogAH')"></label>
-            <select x-model="prayoga" class="p-2 bg-white rounded border">
+            <select x-model="prayoga" class="p-1 bg-white rounded border">
               <option :value="Prayoga.Kartari" x-text="deva('kartari')"></option>
               <option :value="Prayoga.Karmani" x-text="deva('karmaRi')"></option>
             </select>
 
             <!-- The library does not yet apply extra sanadis after a nama-dhatu's own sanadi. -->
-            <span class="p-2 bg-white rounded border" x-show="currentEntry().kind !== 'nama'">
+            <span class="p-1 bg-white rounded border" x-show="currentEntry().kind !== 'nama'">
             <label x-text="deva('sanAdi')"></label>
             <select  class="bg-blue-100 rounded text-blue-800"  x-model="sanadi">
               <option value="">(none)</option>
@@ -242,7 +248,7 @@
             </select>
             </span>
 
-            <span class="p-2 bg-white rounded border">
+            <span class="p-1 bg-white rounded border">
               <label x-text="deva('mANyoga')"></label>
               <input type="checkbox"  x-model="skipAtAgama"/>
               <span class="text-sm opacity-70" x-text="' Eg. '+deva('klEbyaM')"></span>
@@ -253,13 +259,12 @@
             </span>
           </div>
 
-          <p class="text-slate-500">(Click on a <i>pada</i> to see its <i>prakriyā</i>.)</p>
-
           <!-- The tinantas, open by default. Closing them keeps the lakaras that were open
                (`openLakaras`), so reopening shows the same ones. Nothing is derived while closed. -->
           <details class="my-4" :open="tinantasOpen" @toggle="tinantasOpen = $event.target.open">
             <summary class="cursor-pointer py-2">
               <h1 class="inline text-2xl font-bold" x-text="deva('tiNanta')"></h1>
+              <span class="ml-2 text-sm text-slate-500">(Click on a <i>pada</i> to see its <i>prakriyā</i>.)</span>
             </summary>
             <!-- One section per lakara. Only an open lakara is derived; laT is open by default. A
                  closed lakara is a small chip, and the chips share a line; an open lakara takes a
@@ -267,34 +272,39 @@
             <template x-if="tinantasOpen">
               <div class="flex flex-wrap items-start gap-2">
                 <template x-for="la in lakaraList()" :key="la.key">
-                  <details class="group rounded border px-3 open:basis-full open:border-0 open:px-0"
+                  <details :class="lakaraClass(la)"
                            :open="isLakaraOpen(la.key)" @toggle="setLakaraOpen(la.key, $event.target.open)">
-                    <summary :class="isAtAgamaLakara(la) ? 'cursor-pointer bg-orange-100 py-1 group-open:py-2' : 'cursor-pointer py-1 group-open:py-2'">
-                      <h1 class="inline text-lg font-bold group-open:text-2xl" x-text="la.title"></h1>
+                    <!-- No marker: a closed lakara is a pill, which already looks clickable. -->
+                    <summary class="cursor-pointer list-none [&::-webkit-details-marker]:hidden py-1 text-sm text-sky-800 group-open:py-2 group-open:text-base group-open:font-medium group-open:text-sky-900">
+                      <span class="hidden group-open:inline text-sky-400" aria-hidden="true">&#9662;</span>
+                      <h1 class="inline font-normal group-open:font-medium" x-text="la.title"></h1>
                     </summary>
                     <template x-if="isLakaraOpen(la.key)">
                       <div>
                         <template x-for="table in tinantaTables(la.value)">
-                          <table :class="isAtAgamaLakara(la) ? 'w-full my-4 text-left table-fixed text-xl border-4 border-orange-100' : 'w-full my-4 text-left table-fixed text-xl border'">
-                            <template x-for="row in table">
-                              <tr>
-                                <template x-for="cell in row">
-                                  <td class="p-1">
-                                    <template x-for="(pada, i) in cell">
-                                      <span>
-                                        <span x-show="i !== 0">, </span><a
-                                            href="#"
-                                            class="hover:underline"
-                                            @click.prevent="setActivePada(pada)"
-                                            x-text="deva(pada.text)"
-                                            >
-                                      </a></span>
-                                    </template>
-                                  </td>
-                                </template>
-                              </tr>
-                            </template>
-                          </table>
+                          <div class="my-3">
+                            <div class="mb-1 text-sm text-slate-500" x-text="deva(table.label)"></div>
+                            <table :class="tinantaTableClass(table, la)">
+                              <template x-for="row in table.rows">
+                                <tr class="even:bg-white/60">
+                                  <template x-for="cell in row">
+                                    <td class="px-2 py-1">
+                                      <template x-for="(pada, i) in cell">
+                                        <span>
+                                          <span x-show="i !== 0">, </span><a
+                                              href="#"
+                                              class="text-slate-800 hover:text-sky-700 hover:underline"
+                                              @click.prevent="setActivePada(pada)"
+                                              x-text="deva(pada.text)"
+                                              >
+                                        </a></span>
+                                      </template>
+                                    </td>
+                                  </template>
+                                </tr>
+                              </template>
+                            </table>
+                          </div>
                         </template>
                       </div>
                     </template>
@@ -328,9 +338,9 @@
                 <p>Note: the krt-pratyaya forms below overgenerate and might use
                 pratyayas that are not explicitly allowed for this dhatu.</p>
                 <!-- Krdanta table (for selected dhatu) -->
-                <table class="w-full my-4 text-left table-fixed text-xl border">
+                <table class="w-full my-4 text-left table-fixed text-xl bg-white border border-slate-200 rounded-lg shadow-sm border-separate border-spacing-0">
                   <thead>
-                    <tr class="bg-slate-200">
+                    <tr class="bg-slate-100 text-base font-medium text-slate-700">
                         <th class="p-2" x-text="deva('kft-pratyaya')"></th>
                         <th class="p-2" x-text="deva('kfdanta')"></th>
                     </tr>
@@ -338,12 +348,61 @@
                   <tbody>
                     <template x-for="krt in createKrdantas()">
                       <tr class="even:bg-slate-50">
-                        <th class="p-2" x-text="deva(krt.title)"></th>
+                        <th class="p-2 font-normal text-slate-600" x-text="deva(krt.title)"></th>
                         <td class="p-2">
                           <template x-for="pada in krt.padas">
                             <a href="#"
-                               class="block hover:underline"
+                               class="block text-slate-800 hover:text-sky-700 hover:underline"
                                x-text="deva(pada.text || '-')"
+                               @click.prevent="setActivePada(pada)"></a>
+                          </template>
+                        </td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+            </template>
+          </details>
+
+          <!-- uRAdi: the common uRAdi pratyayas (UNADI_PRATYAYAS in dhatu-page.js), like the
+               krdantas: closed by default, with a preview, and derived only when shown. -->
+          <details class="my-4" :open="unadisOpen" @toggle="unadisOpen = $event.target.open">
+            <summary class="cursor-pointer py-2">
+              <h1 class="inline text-2xl font-bold" x-text="deva('uRAdi')"></h1>
+              <span class="ml-2 text-xl">
+                <template x-for="(pada, i) in createUnadiPreview()">
+                  <span>
+                    <span x-show="i !== 0" class="text-gray-400"> · </span><a
+                        href="#"
+                        class="hover:underline"
+                        @click.prevent="setActivePada(pada)"
+                        x-text="deva(pada.text)"></a>
+                  </span>
+                </template>
+                <span class="text-gray-400" x-show="!unadisOpen"> …</span>
+              </span>
+            </summary>
+            <template x-if="unadisOpen">
+              <div>
+                <p>Note: asun, manin, in and ṣṭran apply to every dhatu here, so these forms
+                overgenerate, and some are not attested.</p>
+                <table class="w-full my-4 text-left table-fixed text-xl bg-white border border-slate-200 rounded-lg shadow-sm border-separate border-spacing-0">
+                  <thead>
+                    <tr class="bg-slate-100 text-base font-medium text-slate-700">
+                        <th class="p-2" x-text="deva('uRAdi-pratyaya')"></th>
+                        <th class="p-2" x-text="deva('uRAdyanta')"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="row in createUnadis()">
+                      <tr class="even:bg-slate-50">
+                        <th class="p-2 font-normal text-slate-600" x-text="deva(row.title)"></th>
+                        <td class="p-2">
+                          <template x-for="pada in row.padas">
+                            <a href="#"
+                               class="block text-slate-800 hover:text-sky-700 hover:underline"
+                               x-text="deva(pada.text)"
                                @click.prevent="setActivePada(pada)"></a>
                           </template>
                         </td>

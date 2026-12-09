@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_OPEN_LAKARAS, PREVIEW_KRTS, defaultOpenSections, krdantaPreview, withOpen } from "../../www/static/dhatu-page.js";
+import { DEFAULT_OPEN_LAKARAS, PADA_LABELS, PREVIEW_KRTS, UNADI_PRATYAYAS, defaultOpenSections, krdantaPreview, lakaraClass, tinantaTableClass, unadiLabel, withOpen } from "../../www/static/dhatu-page.js";
 
 describe("DEFAULT_OPEN_LAKARAS", () => {
   it("opens only laT", () => {
@@ -8,8 +8,13 @@ describe("DEFAULT_OPEN_LAKARAS", () => {
 });
 
 describe("defaultOpenSections", () => {
-  it("opens the tinantas with only laT, and closes the krdantas", () => {
-    expect(defaultOpenSections()).toEqual({ tinantasOpen: true, openLakaras: ["Lat"], krdantasOpen: false });
+  it("opens the tinantas with only laT, and closes the krdantas and uRAdis", () => {
+    expect(defaultOpenSections()).toEqual({
+      tinantasOpen: true,
+      openLakaras: ["Lat"],
+      krdantasOpen: false,
+      unadisOpen: false,
+    });
   });
 
   it("keeps the open lakaras apart from the tinanta section", () => {
@@ -71,5 +76,38 @@ describe("withOpen", () => {
     expect(withOpen(["Lat"], "Lit", true)).toEqual(["Lat", "Lit"]);
     expect(withOpen(["Lat", "Lit"], "Lit", true)).toEqual(["Lat", "Lit"]);
     expect(withOpen(["Lat", "Lit"], "Lat", false)).toEqual(["Lit"]);
+  });
+});
+
+describe("styles", () => {
+  it("labels each pada", () => {
+    expect(PADA_LABELS).toEqual({ Parasmaipada: "parasmEpadam", Atmanepada: "Atmanepadam" });
+  });
+
+  it("tints the two tables of a lakara differently", () => {
+    expect(tinantaTableClass("Parasmaipada", false)).toContain("bg-sky-50");
+    expect(tinantaTableClass("Atmanepada", false)).toContain("bg-emerald-50");
+  });
+
+  it("tints a lakara of mA-yoga amber", () => {
+    expect(tinantaTableClass("Parasmaipada", true)).toContain("bg-orange-50");
+    expect(lakaraClass(true)).toContain("bg-orange-50");
+    expect(lakaraClass(false)).toContain("bg-sky-50");
+  });
+
+  it("makes an open lakara a full row", () => {
+    expect(lakaraClass(false)).toContain("open:basis-full");
+  });
+});
+
+describe("uRAdi", () => {
+  it("lists the common uRAdi pratyayas, at most ten", () => {
+    expect(UNADI_PRATYAYAS).toEqual(["uR", "asun", "manin", "in_", "zwran", "u", "kvin", "qa", "tun"]);
+    expect(UNADI_PRATYAYAS.length).toBeLessThanOrEqual(10);
+  });
+
+  it("labels a pratyaya without the trailing underscore of its name", () => {
+    expect(unadiLabel("in_")).toBe("in");
+    expect(unadiLabel("asun")).toBe("asun");
   });
 });

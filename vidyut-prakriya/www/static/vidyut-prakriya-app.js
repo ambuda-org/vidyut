@@ -20,10 +20,10 @@
 
 import { ALWAYS_SHOWN_SUTRAS, elidedHtml, isAlwaysShownStep, samjnaHtml, stepRows, termsToShow, toggleSamjnas, withArthaHighlight } from './lisp-steps.js';
 import { VidyutWidget } from './vidyut-widget.js';
-import { PREVIEW_KRTS, defaultOpenSections, krdantaPreview, withOpen } from './dhatu-page.js';
+import { PADA_LABELS, PREVIEW_KRTS, UNADI_PRATYAYAS, defaultOpenSections, krdantaPreview, lakaraClass, tinantaTableClass, unadiLabel, withOpen } from './dhatu-page.js';
 import { parseShabdas, filterShabdas } from './shabdapatha.js';
 import { suggest, applySuggestion, caretPosition, parenSegments, newlineWithIndent, closeParenIndent, formatLisp } from "./lisp-complete.js";
-import { initWasm, Krt, Gana, Vidyut, Lakara, Prayoga, Purusha, Vacana, DhatuPada, Sanadi, Antargana } from "./vidyut-prakriya.js";
+import { initWasm, Krt, Unadi, Gana, Vidyut, Lakara, Prayoga, Purusha, Vacana, DhatuPada, Sanadi, Antargana } from "./vidyut-prakriya.js";
 
 // ===================================================
 // vidyut-prakriya
@@ -1456,6 +1456,34 @@ const App = () => ({
         return krdantaPreview(name => this.krdantaPadas(dhatu, Krt[name]), PREVIEW_KRTS, all);
     },
 
+    // The padas of `dhatu` with the uRAdi pratyaya `name` (an `Unadi` name), each text once.
+    unadiPadas(dhatu, name) {
+        const args = { dhatu, unadi: Unadi[name] };
+        const texts = [...new Set(this.vidyut.deriveKrdantas(args).map(p => p.text))];
+        return texts.map(text => ({ text, type: "krdanta", args }));
+    },
+
+    // The uRAdis of the current entry: one row for each pratyaya of `UNADI_PRATYAYAS` that has a
+    // form.
+    createUnadis() {
+        const dhatu = this.currentDhatuArgs();
+        if (!dhatu) {
+            return [];
+        }
+        return UNADI_PRATYAYAS
+            .map(name => ({ title: unadiLabel(name), padas: this.unadiPadas(dhatu, name) }))
+            .filter(row => row.padas.length !== 0);
+    },
+
+    // A few uRAdis of the current entry, shown while the uRAdi table is closed.
+    createUnadiPreview() {
+        const dhatu = this.currentDhatuArgs();
+        if (!dhatu) {
+            return [];
+        }
+        return krdantaPreview(name => this.unadiPadas(dhatu, name), UNADI_PRATYAYAS, []);
+    },
+
     // The lakaras of the Dhatu tab, in order, without their forms: the `Lakara` value, its name
     // (`key`), and its title.
     lakaraList() {
@@ -1472,7 +1500,8 @@ const App = () => ({
     },
 
     // The tables of the forms of the lakara `lakara` for the current entry: one for parasmaipada
-    // and one for Atmanepada, each only if it has forms.
+    // and one for Atmanepada, each only if it has forms. Each has the `DhatuPada` name (`pada`),
+    // its label (in SLP1), and its rows.
     tinantaTables(lakara) {
         const dhatu = this.currentDhatuArgs();
         if (!dhatu) {
@@ -1481,8 +1510,22 @@ const App = () => ({
         const prayoga = this.prayoga !== null ? this.prayoga : Prayoga.Kartari;
         return Object.values(DhatuPada)
             .filter(Number.isInteger)
-            .map(pada => this.createTinantaParadigm({ dhatu, lakara, prayoga, pada }))
-            .filter(paradigm => paradigm.length !== 0);
+            .map(pada => ({
+                pada: DhatuPada[pada],
+                label: PADA_LABELS[DhatuPada[pada]],
+                rows: this.createTinantaParadigm({ dhatu, lakara, prayoga, pada }),
+            }))
+            .filter(table => table.rows.length !== 0);
+    },
+
+    // The classes of a lakara's `<details>` (see `lakaraClass`).
+    lakaraClass(la) {
+        return lakaraClass(this.isAtAgamaLakara(la));
+    },
+
+    // The classes of a table from `tinantaTables` of the lakara `la`.
+    tinantaTableClass(table, la) {
+        return tinantaTableClass(table.pada, this.isAtAgamaLakara(la));
     },
 });
 
