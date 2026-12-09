@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { elidedHtml, firstStepWith, isAlwaysShownStep, samjnaHtml, stepRows, termsToShow, toggleSamjnas, withArthaHighlight } from "../../www/static/lisp-steps.js";
+import { ALWAYS_SHOWN_SUTRAS, elidedHtml, firstStepWith, isAlwaysShownStep, samjnaHtml, stepRows, termsToShow, toggleSamjnas, withArthaHighlight } from "../../www/static/lisp-steps.js";
 
 // A step with the given terms. `extra` can set `fragmentStart` or `finishedBase`.
 const step = (code, terms, extra = {}) => ({
@@ -26,6 +26,13 @@ describe("isAlwaysShownStep", () => {
     const quiet = step("6.4.30", ["go", "anc"], { anyChanged: false });
     expect(isAlwaysShownStep(quiet, new Set())).toBe(false);
     expect(isAlwaysShownStep({ ...quiet, isChoice: true }, new Set())).toBe(true);
+  });
+
+  it("shows the sic-vrddhi sutras that may change nothing", () => {
+    for (const code of ["7.2.4", "7.2.5", "7.2.6"]) {
+      const quiet = step(code, ["a", "bad", "i", "s", "I", "t"], { anyChanged: false });
+      expect(isAlwaysShownStep(quiet, ALWAYS_SHOWN_SUTRAS)).toBe(true);
+    }
   });
 });
 

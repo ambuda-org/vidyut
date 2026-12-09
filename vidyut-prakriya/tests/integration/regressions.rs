@@ -188,7 +188,7 @@ fn adhyapidhvam() {
         &[
             "aDyApayiDvam",
             "aDyApayiQvam",
-            "aDyApiQvam",
+            "aDyApiDvam",
             "aDyagApayiDvam",
             "aDyagApayiQvam",
             "aDyagApiDvam",

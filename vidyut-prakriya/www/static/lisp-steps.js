@@ -1,6 +1,18 @@
 // The rows of a prakriya table in the Advanced tab.
 
 /**
+ * Sutras that the Advanced tab shows even when they change nothing. It also shows every step whose
+ * rule comes from `anyatra` (a source cited by free text), whatever its code.
+ */
+export const ALWAYS_SHOWN_SUTRAS = new Set([
+  "1.3.72", "1.2.46", "1.4.14", "5.4.156",
+  // dvigu: these only add tags
+  "2.1.51", "2.4.1", "2.4.17", "4.1.21.1", "4.1.21.2",
+  // sic-vrddhi: these block or allow vrddhi, and may change nothing
+  "7.2.4", "7.2.5", "7.2.6",
+]);
+
+/**
  * Returns whether the Advanced tab shows `step` even when it changes no term: a sutra in
  * `alwaysShownSutras`, any step of an `anyatra` rule (a source cited by free text, so its code
  * cannot be listed), or a step that applied an accepted optional rule (`isChoice`).

@@ -969,7 +969,14 @@ fn try_murdhanya_for_dha_in_tinanta(p: &mut Prakriya) -> Option<()> {
     let dha = tin.has_adi('D');
     let shidhvam_lun_lit = p.get(i - 1)?.has_text("zI") || matches!(la, Lun | Lit);
 
+    // The anga ends at its last sound that is not an Agama. Search no further back than the last
+    // dhatu, so that an upasarga is never taken as the anga when the terms of the dhatu are empty
+    // or Agamas (aDi + A + p + i + Dvam -> aDyApiDvam, not aDyApiQvam).
+    let i_dhatu = p.find_prev_where(i, |t| t.is_dhatu())?;
     let i_anga = p.find_prev_where(i, |t| !t.is_empty() && !t.is_agama())?;
+    if i_anga < i_dhatu {
+        return None;
+    }
     let allow_it_agama_as_in = if shidhvam_lun_lit && dha {
         false // p.op_optional(Rule::Kaumudi("2258"), |_| {})
     } else {

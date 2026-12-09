@@ -18,7 +18,7 @@
  *   hacky way if that fixes the problem.
  */
 
-import { elidedHtml, isAlwaysShownStep, samjnaHtml, stepRows, termsToShow, toggleSamjnas, withArthaHighlight } from './lisp-steps.js';
+import { ALWAYS_SHOWN_SUTRAS, elidedHtml, isAlwaysShownStep, samjnaHtml, stepRows, termsToShow, toggleSamjnas, withArthaHighlight } from './lisp-steps.js';
 import { VidyutWidget } from './vidyut-widget.js';
 import { parseShabdas, filterShabdas } from './shabdapatha.js';
 import { suggest, applySuggestion, caretPosition, parenSegments, newlineWithIndent, closeParenIndent, formatLisp } from "./lisp-complete.js";
@@ -212,14 +212,6 @@ function fixSvaras(s) {
 // the Format button has grown it.
 const LISP_MIN_ROWS = 6;
 const LISP_MAX_ROWS = 60;
-
-// Sutras that the Advanced tab shows even when they change nothing. It also shows every step
-// whose rule comes from `anyatra` (a source cited by free text), whatever its code.
-const ALWAYS_SHOWN_SUTRAS = new Set([
-    "1.3.72", "1.2.46", "1.4.14", "5.4.156",
-    // dvigu: these only add tags
-    "2.1.51", "2.4.1", "2.4.17", "4.1.21.1", "4.1.21.2",
-]);
 
 function codeToNumber(code) {
     // Ignore a variant suffix: "1.235:2" is the same sutra as "1.235".

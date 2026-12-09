@@ -1316,13 +1316,20 @@ fn try_sic_vrddhi(p: &mut Prakriya) {
                 p.run("7.2.5", |_| {});
                 return None;
             } else if dhatu.has_text("UrRu") {
+                // 7.2.6 makes the vrddhi of 7.2.1 optional. If it blocks vrddhi, guna follows
+                // (prOrRavIt). Otherwise it allows the vrddhi of 7.2.1 (prOrRAvIt), so log it on
+                // that branch too.
                 if p.optional_run("7.2.6", |_| {}) {
                     return None;
                 }
+                p.step("7.2.6");
             } else if dhatu.has_adi(HAL) && dhatu.has_upadha('a') && !dhatu.has_antya('C') {
-                if p.optional_run("7.2.7", |_| {}) {
-                    return None;
+                // 7.2.7 allows vrddhi of a light `a` as an exception to 7.2.4 (akaRIt, akARIt).
+                // Otherwise, 7.2.4 blocks vrddhi.
+                if !p.optional_run_at("7.2.7", i, op::upadha("A")) {
+                    p.run("7.2.4", |_| {});
                 }
+                return None;
             } else if dhatu.has_antya(HAL) {
                 p.run("7.2.4", |_| {});
                 return None;
