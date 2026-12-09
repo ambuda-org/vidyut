@@ -255,85 +255,105 @@
 
           <p class="text-slate-500">(Click on a <i>pada</i> to see its <i>prakriyā</i>.)</p>
 
-          <template x-for="la in createAllTinantas()">
-            <section>
-              <h1 :class="['luN', 'laN'].includes(to_slp1(la.title)) && skipAtAgama ? 'text-2xl font-bold bg-orange-100 my-4' : 'text-2xl font-bold my-4'" x-text="la.title"></h1>
-
-              <template x-if="la.Parasmaipada">
-                <table :class="['luN', 'laN'].includes(to_slp1(la.title)) && skipAtAgama ? 'w-full my-4 text-left table-fixed text-xl border-4 border-orange-100': 'w-full my-4 text-left table-fixed text-xl border'" >
-                  <template x-for="row in la.Parasmaipada">
-                    <tr>
-                      <template x-for="cell in row">
-                        <td class="p-1">
-                          <template x-for="(pada, i) in cell">
-                            <span>
-                              <span x-show="i !== 0">, </span><a
-                                  href="#"
-                                  class="hover:underline"
-                                  @click.prevent="setActivePada(pada)"
-                                  x-text="deva(pada.text)"
-                                  >
-                            </a></span>
-                          </template>
-                        </td>
-                      </template>
-                    </tr>
-                  </template>
-                </table>
-              </template>
-
-              <template x-if="la.Atmanepada">
-                <table :class="['luN', 'laN'].includes(to_slp1(la.title)) && skipAtAgama ? 'w-full my-4 text-left table-fixed text-xl border-4 border-orange-100': 'w-full my-4 text-left table-fixed text-xl border'" >
-                  <template x-for="row in la.Atmanepada">
-                    <tr>
-                      <template x-for="cell in row">
-                        <td class="p-1">
-                          <template x-for="(pada, i) in cell">
-                            <span>
-                              <span x-show="i !== 0">, </span><a
-                                  href="#"
-                                  class="hover:underline"
-                                  @click.prevent="setActivePada(pada)"
-                                  x-text="deva(pada.text)"
-                                  >
-                            </a></span>
-                          </template>
-                        </td>
-                      </template>
-                    </tr>
-                  </template>
-                </table>
-              </template>
-            </section>
-          </template>
+          <!-- The tinantas, open by default. Closing them keeps the lakaras that were open
+               (`openLakaras`), so reopening shows the same ones. Nothing is derived while closed. -->
+          <details class="my-4" :open="tinantasOpen" @toggle="tinantasOpen = $event.target.open">
+            <summary class="cursor-pointer py-2">
+              <h1 class="inline text-2xl font-bold" x-text="deva('tiNanta')"></h1>
+            </summary>
+            <!-- One section per lakara. Only an open lakara is derived; laT is open by default. A
+                 closed lakara is a small chip, and the chips share a line; an open lakara takes a
+                 full row, so the order of the lakaras is kept. -->
+            <template x-if="tinantasOpen">
+              <div class="flex flex-wrap items-start gap-2">
+                <template x-for="la in lakaraList()" :key="la.key">
+                  <details class="group rounded border px-3 open:basis-full open:border-0 open:px-0"
+                           :open="isLakaraOpen(la.key)" @toggle="setLakaraOpen(la.key, $event.target.open)">
+                    <summary :class="isAtAgamaLakara(la) ? 'cursor-pointer bg-orange-100 py-1 group-open:py-2' : 'cursor-pointer py-1 group-open:py-2'">
+                      <h1 class="inline text-lg font-bold group-open:text-2xl" x-text="la.title"></h1>
+                    </summary>
+                    <template x-if="isLakaraOpen(la.key)">
+                      <div>
+                        <template x-for="table in tinantaTables(la.value)">
+                          <table :class="isAtAgamaLakara(la) ? 'w-full my-4 text-left table-fixed text-xl border-4 border-orange-100' : 'w-full my-4 text-left table-fixed text-xl border'">
+                            <template x-for="row in table">
+                              <tr>
+                                <template x-for="cell in row">
+                                  <td class="p-1">
+                                    <template x-for="(pada, i) in cell">
+                                      <span>
+                                        <span x-show="i !== 0">, </span><a
+                                            href="#"
+                                            class="hover:underline"
+                                            @click.prevent="setActivePada(pada)"
+                                            x-text="deva(pada.text)"
+                                            >
+                                      </a></span>
+                                    </template>
+                                  </td>
+                                </template>
+                              </tr>
+                            </template>
+                          </table>
+                        </template>
+                      </div>
+                    </template>
+                  </details>
+                </template>
+              </div>
+            </template>
+          </details>
         </div>
         <div x-show="!activePada">
-          <p>Note: the krt-pratyaya forms below overgenerate and might use
-          pratyayas that are not explicitly allowed for this dhatu.</p>
-          <!-- Krdanta table (for selected dhatu) -->
-          <table class="w-full my-4 text-left table-fixed text-xl border">
-            <thead>
-              <tr class="bg-slate-200">
-                  <th class="p-2" x-text="deva('kft-pratyaya')"></th>
-                  <th class="p-2" x-text="deva('kfdanta')"></th>
-              </tr>
-            </thead>
-            <tbody>
-              <template x-for="krt in createKrdantas()">
-                <tr class="even:bg-slate-50">
-                  <th class="p-2" x-text="deva(krt.title)"></th>
-                  <td class="p-2">
-                    <template x-for="pada in krt.padas">
-                      <a href="#"
-                         class="block hover:underline"
-                         x-text="deva(pada.text || '-')"
-                         @click.prevent="setActivePada(pada)"></a>
+          <!-- Closed by default, with a few forms as a preview. The full table is derived only when
+               it is opened. A link in the summary opens the prakriya, not the table. -->
+          <details class="my-4" :open="krdantasOpen" @toggle="krdantasOpen = $event.target.open">
+            <summary class="cursor-pointer py-2">
+              <h1 class="inline text-2xl font-bold" x-text="deva('kfdanta')"></h1>
+              <span class="ml-2 text-xl">
+                <template x-for="(pada, i) in createKrdantaPreview()">
+                  <span>
+                    <span x-show="i !== 0" class="text-gray-400"> · </span><a
+                        href="#"
+                        class="hover:underline"
+                        @click.prevent="setActivePada(pada)"
+                        x-text="deva(pada.text)"></a>
+                  </span>
+                </template>
+                <span class="text-gray-400" x-show="!krdantasOpen"> …</span>
+              </span>
+            </summary>
+            <template x-if="krdantasOpen">
+              <div>
+                <p>Note: the krt-pratyaya forms below overgenerate and might use
+                pratyayas that are not explicitly allowed for this dhatu.</p>
+                <!-- Krdanta table (for selected dhatu) -->
+                <table class="w-full my-4 text-left table-fixed text-xl border">
+                  <thead>
+                    <tr class="bg-slate-200">
+                        <th class="p-2" x-text="deva('kft-pratyaya')"></th>
+                        <th class="p-2" x-text="deva('kfdanta')"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="krt in createKrdantas()">
+                      <tr class="even:bg-slate-50">
+                        <th class="p-2" x-text="deva(krt.title)"></th>
+                        <td class="p-2">
+                          <template x-for="pada in krt.padas">
+                            <a href="#"
+                               class="block hover:underline"
+                               x-text="deva(pada.text || '-')"
+                               @click.prevent="setActivePada(pada)"></a>
+                          </template>
+                        </td>
+                      </tr>
                     </template>
-                  </td>
-                </tr>
-              </template>
-            </tbody>
-          </table>
+                  </tbody>
+                </table>
+              </div>
+            </template>
+          </details>
         </div>
         </div>
       </template>

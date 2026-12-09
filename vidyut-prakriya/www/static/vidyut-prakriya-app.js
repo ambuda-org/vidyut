@@ -20,6 +20,7 @@
 
 import { ALWAYS_SHOWN_SUTRAS, elidedHtml, isAlwaysShownStep, samjnaHtml, stepRows, termsToShow, toggleSamjnas, withArthaHighlight } from './lisp-steps.js';
 import { VidyutWidget } from './vidyut-widget.js';
+import { PREVIEW_KRTS, defaultOpenSections, krdantaPreview, withOpen } from './dhatu-page.js';
 import { parseShabdas, filterShabdas } from './shabdapatha.js';
 import { suggest, applySuggestion, caretPosition, parenSegments, newlineWithIndent, closeParenIndent, formatLisp } from "./lisp-complete.js";
 import { initWasm, Krt, Gana, Vidyut, Lakara, Prayoga, Purusha, Vacana, DhatuPada, Sanadi, Antargana } from "./vidyut-prakriya.js";
@@ -328,6 +329,10 @@ const App = () => ({
     namadhatuFilter: null,
     // Skip AtAgama
     skipAtAgama: false,
+    // The open sections of the Dhatu tab (see `defaultOpenSections`): whether the tinantas are
+    // open, the lakaras (by `Lakara` name) that are open within them, and whether the krdanta
+    // table is open. Only an open section is derived.
+    ...defaultOpenSections(),
     // Skip Comman Sutras
     skipCommonSutras: true,
     lispRows: LISP_MIN_ROWS,
@@ -810,7 +815,7 @@ const App = () => ({
     setActiveDhatu(s) {
         this.activeDhatu = this.dhatus.find(d => d.code === s);
         console.log("activeDhatu:", this.activeDhatu);
-        this.createAllTinantas();
+        this.resetOpenSections();
         // Scroll position might be off if the user has scrolled far down the dhatu list.
         window.scrollTo({ top: 0 });
     },
@@ -837,6 +842,7 @@ const App = () => ({
     setActiveNamadhatu(s) {
         this.activeNamadhatu = this.namadhatus.find(d => d.code === s) || null;
         console.log("activeNamadhatu:", this.activeNamadhatu);
+        this.resetOpenSections();
         // Scroll position might be off if the user has scrolled far down the list.
         window.scrollTo({ top: 0 });
     },
@@ -849,6 +855,22 @@ const App = () => ({
         this.prayoga = null;
         this.skipAtAgama = false;
         this.clearActivePada();
+    },
+
+    // Opens the tinantas with only the default lakaras and closes the krdantas, as for a newly
+    // chosen dhatu.
+    resetOpenSections() {
+        Object.assign(this, defaultOpenSections());
+    },
+
+    isLakaraOpen(key) {
+        return this.openLakaras.includes(key);
+    },
+
+    setLakaraOpen(key, isOpen) {
+        if (this.isLakaraOpen(key) !== isOpen) {
+            this.openLakaras = withOpen(this.openLakaras, key, isOpen);
+        }
     },
 
     // Returns the dhatu or namadhatu that is selected on the current tab, if any.
@@ -1382,101 +1404,85 @@ const App = () => ({
     },
 
     /// Creates a grid of krdantas to show for a specific dhatu.
-    createKrdantas() {
+    // The dhatu arguments of the current entry, with the chosen upasarga and sanadi, or `null`.
+    currentDhatuArgs() {
         const entry = this.currentEntry();
         if (!entry) {
-            return [];
+            return null;
         }
-
         const prefixes = this.upasarga ? splitIfComma(this.upasarga) : [];
         const sanadi = this.sanadi ? splitIfComma(this.sanadi).map(sanadi => Sanadi[sanadi]) : [];
-        const dhatu = this.buildDhatuArgs(entry, prefixes, sanadi);
-
-        let ret = [];
-        const krts = Object.values(Krt).filter(Number.isInteger);
-
-        krts.forEach((krt) => {
-            const args = {
-                dhatu,
-                krt,
-            };
-
-            const prakriyas = this.vidyut.deriveKrdantas(args)
-            let padas = [];
-            prakriyas.forEach((p) => {
-                padas.push({
-                    text: p.text,
-                    type: "krdanta",
-                    args
-                });
-            });
-
-            // Expansion for Satf/SAnac.
-            if (krt == Krt.Satf || krt == Krt.SAnac) {
-                let allArgs = [
-                    { ...args, prayoga: Prayoga.Karmani, lakara: Lakara.Lat },
-                    { ...args, prayoga: Prayoga.Kartari, lakara: Lakara.Lrt },
-                    { ...args, prayoga: Prayoga.Karmani, lakara: Lakara.Lrt },
-                ];
-                allArgs.forEach((args) => {
-                    const prakriyas = this.vidyut.deriveKrdantas(args)
-                    prakriyas.forEach((p) => {
-                        padas.push({
-                            text: p.text,
-                            type: "krdanta",
-                            args
-                        });
-                    });
-                });
-            }
-
-            if (padas.length !== 0) {
-                ret.push({
-                    title: Krt[krt],
-                    padas,
-                });
-            }
-        });
-        return ret;
+        return this.buildDhatuArgs(entry, prefixes, sanadi);
     },
 
-    createAllTinantas() {
-        const entry = this.currentEntry();
-        if (!entry) {
+    // The padas of `dhatu` with the krt `krt`. Satf and SAnac also have their karmaRi and lfw forms.
+    krdantaPadas(dhatu, krt) {
+        const args = { dhatu, krt };
+        let allArgs = [args];
+        if (krt == Krt.Satf || krt == Krt.SAnac) {
+            allArgs = allArgs.concat([
+                { ...args, prayoga: Prayoga.Karmani, lakara: Lakara.Lat },
+                { ...args, prayoga: Prayoga.Kartari, lakara: Lakara.Lrt },
+                { ...args, prayoga: Prayoga.Karmani, lakara: Lakara.Lrt },
+            ]);
+        }
+        return allArgs.flatMap(args => this.vidyut.deriveKrdantas(args).map(p => ({
+            text: p.text,
+            type: "krdanta",
+            args,
+        })));
+    },
+
+    // Every krdanta of the current entry, one row for each krt that has a form.
+    createKrdantas() {
+        const dhatu = this.currentDhatuArgs();
+        if (!dhatu) {
             return [];
         }
+        const krts = Object.values(Krt).filter(Number.isInteger);
+        return krts
+            .map(krt => ({ title: Krt[krt], padas: this.krdantaPadas(dhatu, krt) }))
+            .filter(row => row.padas.length !== 0);
+    },
 
-        const lakaras = Object.values(Lakara).filter(Number.isInteger);
-        const tinPadas = Object.values(DhatuPada).filter(Number.isInteger);
-        const prayoga = this.prayoga !== null ? this.prayoga : Prayoga.Kartari;
-        const prefixes = this.upasarga ? splitIfComma(this.upasarga) : [];
-        console.log(`sanadi = ${this.sanadi}`);
-        const sanadi = this.sanadi ? splitIfComma(this.sanadi).map(sanadi => Sanadi[sanadi]) : [];
-        const dhatu = this.buildDhatuArgs(entry, prefixes, sanadi);
-
-        let results = [];
-        for (const lakara in lakaras) {
-            let laResults = {
-                title: this.getLakaraTitle(lakara),
-            };
-
-            for (const tinPada in tinPadas) {
-                const padaKey = DhatuPada[tinPada];
-                const paradigm = this.createTinantaParadigm({
-                    dhatu,
-                    lakara,
-                    prayoga,
-                    pada: tinPada,
-                });
-
-                if (paradigm.length !== 0) {
-                    laResults[padaKey] = paradigm;
-                }
-            }
-            results.push(laResults);
+    // A few krdantas of the current entry, shown while the krdanta table is closed. Only the krts
+    // that they come from are derived.
+    createKrdantaPreview() {
+        const dhatu = this.currentDhatuArgs();
+        if (!dhatu) {
+            return [];
         }
+        const all = Object.values(Krt).filter(Number.isInteger).map(krt => Krt[krt]);
+        return krdantaPreview(name => this.krdantaPadas(dhatu, Krt[name]), PREVIEW_KRTS, all);
+    },
 
-        return results;
+    // The lakaras of the Dhatu tab, in order, without their forms: the `Lakara` value, its name
+    // (`key`), and its title.
+    lakaraList() {
+        return Object.values(Lakara).filter(Number.isInteger).map(lakara => ({
+            value: lakara,
+            key: Lakara[lakara],
+            title: this.getLakaraTitle(lakara),
+        }));
+    },
+
+    // Whether the forms of `la` (from `lakaraList`) have the At-Agama that mA-yoga removes.
+    isAtAgamaLakara(la) {
+        return ['Lun', 'Lan'].includes(la.key) && this.skipAtAgama;
+    },
+
+    // The tables of the forms of the lakara `lakara` for the current entry: one for parasmaipada
+    // and one for Atmanepada, each only if it has forms.
+    tinantaTables(lakara) {
+        const dhatu = this.currentDhatuArgs();
+        if (!dhatu) {
+            return [];
+        }
+        const prayoga = this.prayoga !== null ? this.prayoga : Prayoga.Kartari;
+        return Object.values(DhatuPada)
+            .filter(Number.isInteger)
+            .map(pada => this.createTinantaParadigm({ dhatu, lakara, prayoga, pada }))
+            .filter(paradigm => paradigm.length !== 0);
     },
 });
 
