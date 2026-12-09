@@ -9,6 +9,20 @@ use crate::core::Rule::Varttika;
 use crate::ganapatha as gana;
 use crate::taddhita::utils::TaddhitaPrakriya;
 
+/// Words after which `tamaw` is optional (5.2.56).
+const VIMSATI_ADI: &[&str] = &["viMSati", "triMSat", "catvAriMSat", "pAYcASat"];
+
+/// Words after which `tamaw` is required (5.2.57).
+const SATADI: &[&str] = &["Sata", "sahasra", "mAsa", "arDamAsa", "saMvatsara"];
+
+/// Words after which `tamaw` is required if they do not start with a sankhya (5.2.58).
+const SASHTI_ADI: &[&str] = &["zazwi", "saptati", "aSIti", "navati"];
+
+/// Returns whether `text` is a compound that starts with a sankhya (ekAdaSan, ...).
+fn is_sankhyadi(text: &str) -> bool {
+    text.len() > "daSan".len() && text.ends_with("daSan")
+}
+
 /// Shorthand for contexts that model simple one-time rules.
 fn with_context_simple(
     tp: &mut TaddhitaPrakriya,
@@ -35,9 +49,27 @@ pub fn run(tp: &mut TaddhitaPrakriya) {
         }
     });
 
-    tp.with_context(Purana, |tp| {
+    tp.with_context(Adhika, |tp| {
         let prati = tp.prati();
         if prati.is_sankhya() {
+            if prati.ends_with("daSan") {
+                // ekAdaSa (Satam), dvAdaSa (Satam), ...
+                tp.try_add("5.2.45", qa);
+            } else if prati.ends_with("Sat") || prati.has_text("viMSati") {
+                // triMSa (Satam), catvAriMSa (Satam), viMSa (Satam), ...
+                tp.try_add("5.2.46", qa);
+            }
+        }
+    });
+
+    tp.with_context(Purana, |tp| {
+        let prati = tp.prati();
+        // `pUga` and `saMGa` are not sankhya by 1.1.23, but 5.2.52 lets them take `qaw`.
+        let is_sankhya = prati.is_sankhya()
+            || prati.has_text_in(&["katipaya", "pUga", "saMGa"])
+            || prati.has_text_in(SATADI)
+            || prati.has_text_in(&["tAvat", "yAvat", "etAvat"]);
+        if is_sankhya {
             let i_prati = tp.i_prati;
             if prati.has_text("dvi") {
                 // dvitIya
@@ -45,11 +77,38 @@ pub fn run(tp: &mut TaddhitaPrakriya) {
             } else if prati.has_text("tri") {
                 // tftIya
                 tp.try_add_with("5.2.55", tIya, |p| p.set(i_prati, |t| t.set_text("tf")));
+            } else if prati.has_text_in(SATADI) {
+                // SatatamaH, sahasratamaH, ...
+                tp.try_add("5.2.57", tamaw);
+            } else if prati.has_text_in(SASHTI_ADI) {
+                // zazwitamaH, saptatitamaH, ...
+                tp.try_add("5.2.58", tamaw);
             } else {
-                // ekadaSaH, ...
+                let is_nanta_asankhyadi = prati.ends_with("n") && !is_sankhyadi(&prati.text);
+                if prati.has_text_in(VIMSATI_ADI) {
+                    // viMSatitamaH (or viMSaH below), ...
+                    tp.try_add("5.2.56", tamaw);
+                }
+
+                // ekAdaSaH, ...
                 let added = tp.try_add("5.2.48", qaw);
                 if added {
-                    op::insert_before("5.2.49", tp.p, tp.i_prati + 1, A::maw);
+                    let i_prati = tp.i_prati;
+                    if is_nanta_asankhyadi {
+                        // paYcama, ...
+                        op::insert_before("5.2.49", tp.p, i_prati + 1, A::maw);
+                    }
+                    let prati = tp.p.get(i_prati).expect("present");
+                    if prati.has_text_in(&["zaz", "kati", "katipaya", "catur"]) {
+                        // zazWa, katiTa, katipayaTa, caturTa
+                        op::insert_after("5.2.51", tp.p, i_prati, A::Tuk);
+                    } else if prati.has_text_in(&["bahu", "pUga", "gaRa", "saMGa"]) {
+                        // bahutiTa, pUgatiTa, ...
+                        op::insert_after("5.2.52", tp.p, i_prati, A::tiTuk);
+                    } else if prati.has_text_in(&["tAvat", "yAvat", "etAvat"]) {
+                        // tAvatiTa, ...
+                        op::insert_after("5.2.53", tp.p, i_prati, A::iTuk);
+                    }
                 }
             }
         }

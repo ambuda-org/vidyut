@@ -1274,7 +1274,12 @@ fn try_bhasya_for_index(p: &mut Prakriya, i: usize) -> Option<()> {
                 block_lopa = true;
             } else {
                 // This takes priority over 6.4.134 below.
-                p.run_at("6.4.144", i, op::ti(""));
+                //
+                // Before a qit pratyaya (ekAdaSa), 6.4.143 removes the `Ti` later, in `run_final`.
+                // Removing it here too would cut the stem twice (ekAd).
+                if !next.has_tag(T::qit) {
+                    p.run_at("6.4.144", i, op::ti(""));
+                }
                 block_lopa = true;
             }
         }
@@ -1458,7 +1463,8 @@ pub fn run_final(p: &mut Prakriya, i: usize) -> Option<()> {
     //
     // Also, `maw` (5.2.49) keeps `paYcan` from losing `an` (paYcama): the term after it is `maw`,
     // not the qit pratyaya, so the rule does not apply to `paYcan`.
-    if n.has_tag(T::qit) && !p.is_settled_pair(i) && !p.has_next_non_empty(i, |t| t.is(A::maw)) {
+    // An agama such as `tiTuk` (bahutiTa) is not an anga.
+    if n.has_tag(T::qit) && !p.get(i)?.is_agama() && !p.is_settled_pair(i) && !p.has_next_non_empty(i, |t| t.is(A::maw)) {
         p.run_at("6.4.143", i, op::ti(""));
     }
 

@@ -1077,4 +1077,7 @@ pub(crate) const VOCAB: &[&str] = &[
     // kvip, as the grammar now writes it (appended later; `kvi~p` above is kept for old strings)
     "kvip",
     "uRAdi:kvip",
+    // the pratyayas and artha of 5.2.45 - 5.2.58 (appended later)
+    "tamaw",
+    "adhika",
 ];

@@ -161,6 +161,7 @@ pub const TADDHITA_ARTHA_LABELS: &[(TaddhitaArtha, &str)] = &[
     (TadAsyaPramanam, "tad-asya-pramARam"),
     (Parimana, "parimARa"),
     (Avasana, "avasAna"),
+    (Adhika, "adhika"),
     (Nimana, "nimAna"),
     (Purana, "pUraRa"),
     (TatraKushala, "tatra-kuSala"),

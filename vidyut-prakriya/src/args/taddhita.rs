@@ -162,6 +162,8 @@ pub enum Taddhita {
     /// -ika
     Wap,
     /// -a
+    qa,
+    /// -a
     qaw,
     /// -ati
     qati,
@@ -199,6 +201,8 @@ pub enum Taddhita {
     Rya,
     /// -tama
     tamap,
+    /// -tama
+    tamaw,
     /// -taya
     tayap,
     /// -tara
@@ -450,6 +454,7 @@ sanskrit_enum!(Taddhita, {
     WaY => "WaY",
     Wan => "Wan",
     Wap => "Wap",
+    qa => "qa",
     qaw => "qaw",
     qati => "qati",
     qatarac => "qatarac",
@@ -469,6 +474,7 @@ sanskrit_enum!(Taddhita, {
     Rini => "Rini~",
     Rya => "Rya",
     tamap => "tamap",
+    tamaw => "tamaw",
     tayap => "tayap",
     tarap => "tarap",
     tal => "tal",
@@ -879,6 +885,8 @@ pub enum TaddhitaArtha {
     Parimana,
     /// Parts of which. (5.2.42)
     Avasana,
+    /// This has so much more. (5.2.45)
+    Adhika,
     /// Given in exchange. (5.2.47)
     Nimana,
     /// Making full. (5.2.48)
@@ -1074,6 +1082,7 @@ impl TaddhitaArtha {
             TaddhitaArtha::TadAsyaPramanam,
             TaddhitaArtha::Parimana,
             TaddhitaArtha::Avasana,
+            TaddhitaArtha::Adhika,
             TaddhitaArtha::Nimana,
             TaddhitaArtha::Purana,
             TaddhitaArtha::TatraKushala,
@@ -1239,6 +1248,7 @@ impl TaddhitaArtha {
             TadAsyaPramanam => Some("5.2.37"),
             Parimana => Some("5.2.39"),
             Avasana => Some("5.2.42"),
+            Adhika => Some("5.2.45"),
             Nimana => Some("5.2.47"),
             Purana => Some("5.2.48"),
             TatraKushala => Some("5.2.63"),

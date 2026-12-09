@@ -313,6 +313,10 @@ pub enum Agama {
     /// TODO
     Tuk,
     /// TODO
+    tiTuk,
+    /// TODO
+    iTuk,
+    /// TODO
     Tuw,
     /// TODO
     duk,
@@ -397,6 +401,8 @@ public_morph!(Agama, {
     tuk => "tu~k",
     tuw => "tu~w",
     Tuk => "Tu~k",
+    tiTuk => "tiTu~k",
+    iTuk => "iTu~k",
     Tuw => "Tu~w",
     duk => "du~k",
     Duk => "Du~k",

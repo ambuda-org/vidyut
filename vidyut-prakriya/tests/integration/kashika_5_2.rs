@@ -290,17 +290,59 @@ fn sutra_5_2_47() {
     assert_has_artha_taddhita("catur", Nimana, T::mayaw, &["caturmaya"]);
 }
 
-#[ignore]
+#[test]
+fn sutra_5_2_45() {
+    let artha = Adhika;
+    assert_has_artha_taddhita("ekAdaSan", artha, T::qa, &["ekAdaSa"]);
+    assert_has_artha_taddhita("dvAdaSan", artha, T::qa, &["dvAdaSa"]);
+}
+
+#[test]
+fn sutra_5_2_46() {
+    let artha = Adhika;
+    assert_has_artha_taddhita("triMSat", artha, T::qa, &["triMSa"]);
+    assert_has_artha_taddhita("catvAriMSat", artha, T::qa, &["catvAriMSa"]);
+    assert_has_artha_taddhita("viMSati", artha, T::qa, &["viMSa"]);
+}
+
 #[test]
 fn sutra_5_2_48() {
-    assert_has_artha_taddhita("ekadaSan", Purana, T::qaw, &["ekadaSa"]);
-    assert_has_artha_taddhita("ekadaSan", Purana, T::qaw, &["ekadaSa"]);
+    assert_has_artha_taddhita("ekAdaSan", Purana, T::qaw, &["ekAdaSa"]);
+    assert_has_artha_taddhita("dvAdaSan", Purana, T::qaw, &["dvAdaSa"]);
 }
 
 #[test]
 fn sutra_5_2_49() {
     assert_has_artha_taddhita("paYcan", Purana, T::qaw, &["paYcama"]);
     assert_has_artha_taddhita("saptan", Purana, T::qaw, &["saptama"]);
+}
+
+#[test]
+fn sutra_5_2_49_is_blocked_for_a_sankhyadi() {
+    assert_has_artha_taddhita("daSan", Purana, T::qaw, &["daSama"]);
+    assert_has_artha_taddhita("ekAdaSan", Purana, T::qaw, &["ekAdaSa"]);
+}
+
+#[test]
+fn sutra_5_2_51() {
+    assert_has_artha_taddhita("zaz", Purana, T::qaw, &["zazWa"]);
+    assert_has_artha_taddhita("kati", Purana, T::qaw, &["katiTa"]);
+    assert_has_artha_taddhita("katipaya", Purana, T::qaw, &["katipayaTa"]);
+    assert_has_artha_taddhita("catur", Purana, T::qaw, &["caturTa"]);
+}
+
+#[test]
+fn sutra_5_2_52() {
+    assert_has_artha_taddhita("bahu", Purana, T::qaw, &["bahutiTa"]);
+    assert_has_artha_taddhita("pUga", Purana, T::qaw, &["pUgatiTa"]);
+    assert_has_artha_taddhita("gaRa", Purana, T::qaw, &["gaRatiTa"]);
+    assert_has_artha_taddhita("saMGa", Purana, T::qaw, &["saNGatiTa"]);
+}
+
+#[test]
+fn sutra_5_2_53() {
+    assert_has_artha_taddhita("tAvat", Purana, T::qaw, &["tAvatiTa"]);
+    assert_has_artha_taddhita("yAvat", Purana, T::qaw, &["yAvatiTa"]);
 }
 
 #[test]
@@ -311,6 +353,29 @@ fn sutra_5_2_54() {
 #[test]
 fn sutra_5_2_55() {
     assert_has_artha_taddhita("tri", Purana, T::tIya, &["tftIya"]);
+}
+
+#[test]
+fn sutra_5_2_56() {
+    // `viMSa` (5.2.48) is the other option.
+    assert_has_artha_taddhita("viMSati", Purana, T::tamaw, &["viMSatitama"]);
+    assert_has_artha_taddhita("triMSat", Purana, T::tamaw, &["triMSattama"]);
+    assert_has_artha_taddhita("viMSati", Purana, T::qaw, &["viMSa"]);
+}
+
+#[test]
+fn sutra_5_2_57() {
+    assert_has_artha_taddhita("Sata", Purana, T::tamaw, &["Satatama"]);
+    assert_has_artha_taddhita("sahasra", Purana, T::tamaw, &["sahasratama"]);
+    assert_has_artha_taddhita("mAsa", Purana, T::tamaw, &["mAsatama"]);
+    assert_has_artha_taddhita("saMvatsara", Purana, T::tamaw, &["saMvatsaratama"]);
+}
+
+#[test]
+fn sutra_5_2_58() {
+    assert_has_artha_taddhita("zazwi", Purana, T::tamaw, &["zazwitama"]);
+    assert_has_artha_taddhita("saptati", Purana, T::tamaw, &["saptatitama"]);
+    assert_has_artha_taddhita("navati", Purana, T::tamaw, &["navatitama"]);
 }
 
 #[test]
