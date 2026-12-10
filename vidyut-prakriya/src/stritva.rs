@@ -163,7 +163,8 @@ pub fn run(p: &mut Prakriya) -> Option<()> {
 ///   so not when it merges with a root's final `A` (DA + vun -> DAkA); a short stem-final `a`
 ///   is no bar, since 6.4.48 deletes it (cikIrza + Rvul -> cikIrzikA);
 /// - stems on dIDI and vevI, with or without a sanAdi affix, are left alone (7.4.53 would interfere);
-/// - no sup -- not even an elided one, as inside a samAsa -- may come before the Ap (*asupaH*);
+/// - in a samAsa of subantas, no sup -- not even an elided one -- may come before the Ap
+///   (*asupaH*);
 /// - 7.3.45 blocks it for yad and tad (yakA, sakA);
 /// - an uNAdi affix is skipped: uNAdi stems are treated as underived prAtipadikas
 ///   (*uNAdayo 'vyutpannAni prAtipadikAni*), so izwakA (uNAdi 3.148) stays izwakA;
@@ -175,8 +176,10 @@ pub fn run(p: &mut Prakriya) -> Option<()> {
 /// the `a` has become `i` it no longer matches, so calling it again later is harmless.
 pub(crate) fn try_ittva_before_aap(p: &mut Prakriya) -> Option<()> {
     let i_ap = p.find_last_where(|t| t.is_aap_pratyaya())?;
-    if p.terms()[..i_ap].iter().any(|t| t.is_sup()) {
-        // asupaH
+    // asupaH: the Ap of a samAsa of subantas follows a sup (bahuparivrAjakA). An upasarga or an
+    // upapada also has a sup, but the Ap there follows the krdanta itself, so `i` applies
+    // (AKyAyikA, kumBakArikA).
+    if is_samasa_of_subantas(p) && p.terms()[..i_ap].iter().any(|t| t.is_sup()) {
         return None;
     }
     let i_k = p.find_prev_where(i_ap, |t| !t.is_empty())?;
@@ -243,6 +246,23 @@ pub(crate) fn try_ittva_before_aap(p: &mut Prakriya) -> Option<()> {
         }
     }
     Some(())
+}
+
+/// Whether the stem is a samAsa that was made from subantas. A krdanta with an upasarga or an
+/// upapada is not one.
+fn is_samasa_of_subantas(p: &Prakriya) -> bool {
+    [
+        PT::Avyayibhava,
+        PT::Bahuvrihi,
+        PT::Dvandva,
+        PT::Dvigu,
+        PT::Karmadharaya,
+        PT::Kevala,
+        PT::Samahara,
+        PT::Tatpurusha,
+    ]
+    .iter()
+    .any(|t| p.has_tag(*t))
 }
 
 /// Words that denote the first stage of life. Without an explicit artha, these may take *NIp* by
