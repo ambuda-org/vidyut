@@ -1482,6 +1482,10 @@ pub enum PyTaddhita {
     snaY,
     /// -ha
     ha,
+    /// -a (5.2.45). Listed last so that no other variant is renumbered.
+    qa,
+    /// -tama (5.2.56).
+    tamaw,
 }
 
 py_aupadeshika!(
@@ -1499,7 +1503,7 @@ py_aupadeshika!(
         PaY, PiY, bahuc, biqac, birIsac, Baktal, Brawac, ma, matup, map, mayaw, mAtrac, pASap,
         piwac, ya, yak, yaY, yat, yan, yus, urac, ra, rUpap, rhil, rUpya, lac, va, vati, vatup,
         vaya, valac, vini, viDal, vuk, vuY, vun, vyat, vyan, Sa, SaNkawac, SAlac, Sas, za, zac,
-        zkan, zwarac, zWac, zWan, zWal, zPak, zyaN, zyaY, sa, sna, sAti, suc, snaY, ha
+        zkan, zwarac, zWac, zWan, zWal, zPak, zyaN, zyaY, sa, sna, sAti, suc, snaY, ha, qa, tamaw
     ]
 );
 

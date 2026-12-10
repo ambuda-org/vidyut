@@ -108,6 +108,10 @@ pub enum PyAgama {
     syAw,
     /// TODO
     huk,
+    /// Listed last so that no other variant is renumbered.
+    tiTuk,
+    /// Listed last so that no other variant is renumbered.
+    iTuk,
 }
 
 py_aupadeshika!(
@@ -116,7 +120,7 @@ py_aupadeshika!(
     [
         aw, Aw, Anuk, Apuk, iw, iruw, Iw, Muk, juk, juw, kuk, wuk, Ruk, Nuw, Ruw, tuk, tuw, Tuk,
         Tuw, duk, Duk, guk, duw, Duw, nIk, nuk, nuw, num, puk, buk, maw, muk, muw, yAsuw, yAw, yiw,
-        yuk, yuw, rIk, rik, ruk, ruw, luk, vuk, zuk, Suw, sIyuw, suw, syAw, huk
+        yuk, yuw, rIk, rik, ruk, ruw, luk, vuk, zuk, Suw, sIyuw, suw, syAw, huk, tiTuk, iTuk
     ]
 );
 
