@@ -18,11 +18,13 @@
           colors: Object.fromEntries([
             'page-bg', 'surface', 'header-bg', 'line', 'muted',
             'head-bg', 'head-fg', 'zebra', 'zebra-plain',
+            'card-head-bg', 'card-head-fg', 'cell-bg', 'break-row', 'break-fg', 'step-hover', 'btn-bg', 'btn-hover', 'btn-fg', 'btn-ring',
+            'btn-alt-bg', 'btn-alt-fg', 'btn-alt-line', 'btn-alt-hover', 'tab-hover', 'pada-para-accent', 'pada-atma-accent',
             'form-link', 'form-link-hover',
             'pill-bg', 'pill-hover', 'pill-line', 'pill-fg', 'pill-fg-open', 'pill-marker',
             'para-bg', 'para-line', 'atma-bg', 'atma-line',
             'amber-bg', 'amber-line', 'amber-line-strong', 'amber-hover',
-            'samjna-row', 'reversible-row',
+            'samjna-text', 'reversible-text', 'samjna-rail', 'reversible-rail',
           ].map(name => ['vt-' + name, `var(--vt-${name})`])),
         },
       },
@@ -58,12 +60,12 @@
   Loading&hellip;
 </div>
 
-<!-- The prakriya tables are wider than the forms, so those tabs get a wider container. -->
+<!-- The tables are wide, so these tabs get a wider container. -->
 <div class="mx-auto my-2 p-2"
-     :class="['dhatu', 'namadhatu', 'advanced'].includes(activeTab) ? 'max-w-6xl' : 'max-w-4xl'">
+     :class="['subanta', 'dhatu', 'namadhatu', 'advanced'].includes(activeTab) ? 'max-w-6xl' : 'max-w-4xl'">
   <!-- Tabs on the left and options on the right, in one row that stays at the top of the window
        while the page scrolls. On a narrow screen the options wrap below the tabs. -->
-  <div class="sticky top-0 z-10 bg-vt-page-bg flex flex-wrap items-center justify-between gap-2 py-2 mb-4 border-b border-vt-line">
+  <div id="sticky-row" class="sticky top-0 z-10 bg-vt-page-bg flex flex-wrap items-center justify-between gap-2 py-2 mb-4 border-b border-vt-line">
   <ul class="flex flex-wrap">
     <li><a class="py-2 mr-4" href="#" :class="tab('subanta')"
         @click.prevent="setTab('subanta')" x-text="deva('subantAni')"></a></li>
@@ -127,7 +129,7 @@
       <ol>
         <template x-for="d in filteredDhatus()">
           <li class="my-1">
-            <a href="#" @click.prevent="setActiveDhatu(d.code)" class="block hover:bg-slate-50 p-1 text-lg">
+            <a href="#" @click.prevent="setActiveDhatu(d.code)" class="block hover:bg-vt-step-hover p-1 text-lg">
               <span class="bg-slate-100 text-slate-700 rounded p-1" x-text="deva(d.code).replaceAll('।', '.')"></span>
               <span class="text-red-700" x-text="deva(d.aupadeshika)"></span>
               <span class="text-slate-600" x-text="deva(d.artha)"></span>
@@ -148,10 +150,10 @@
       <ol>
         <template x-for="d in filteredNamadhatus()">
           <li class="my-1">
-            <a href="#" @click.prevent="setActiveNamadhatu(d.code)" class="block hover:bg-slate-50 p-1 text-lg">
+            <a href="#" @click.prevent="setActiveNamadhatu(d.code)" class="block hover:bg-vt-step-hover p-1 text-lg">
               <span class="bg-slate-100 text-slate-700 rounded p-1" x-text="deva(d.code)"></span>
               <span class="text-red-700" x-text="deva(d.pratipadika)"></span>
-              <span class="bg-blue-100 text-blue-800 rounded p-1 text-base"
+              <span class="bg-vt-pill-hover text-vt-pill-fg rounded p-1 text-base"
                 x-text="d.namaSanadi ? deva(d.namaSanadi) : deva('(3.1)')"></span>
               <span class="text-slate-600" x-text="deva(d.artha)"></span>
             </a>
@@ -168,8 +170,11 @@
   <section x-show="activeTab === 'dhatu' || activeTab === 'namadhatu'">
       <template x-if="currentEntry()">
       <div>
+        <!-- The title, the artha and the controls: tan, and sticky just below the row of tabs on a
+             wide screen (`--vt-sticky-top` is set by `watchStickyOffset`). -->
+        <div class="md:sticky md:top-[var(--vt-sticky-top,0px)] z-[9] mb-3 rounded-lg border border-vt-line bg-vt-card-head-bg px-3 py-1 text-vt-card-head-fg shadow-[var(--vt-shadow)]">
         <!-- The buttons that go back, then the dhatu and its artha, on one line. -->
-        <header class="flex flex-wrap items-center gap-2 mb-2">
+        <header class="flex flex-wrap items-center gap-2 mb-1">
           <button class="bg-slate-600 text-white rounded px-2 py-1 hover:bg-slate-800" @click="clearActiveEntry">
             &times; <span x-text="deva(currentEntry().title)"></span>
           </button>
@@ -178,44 +183,9 @@
               &times; <span x-text="deva(activePada?.text ?? '')"></span>
             </button>
           </template>
-          <span class="ml-2 font-bold text-2xl" x-text="deva(currentEntry().title)"></span>
+          <span class="ml-2 text-xl font-semibold" x-text="deva(currentEntry().title)"></span>
           <span class="font-bold opacity-60" x-text="'(' + deva(currentEntry().artha) + ')'"></span>
         </header>
-
-        <template x-if="dhatuPrakriya">
-          <div>
-            <table class="border table-fixed w-full">
-              <colgroup><col class="w-[38%] sm:w-[30%]"><col class="sm:w-[60%]"><col class="w-16 sm:w-[10%]"></colgroup>
-              <caption class="font-bold text-2xl text-left mb-2" x-text="deva(dhatuPrakriya?.text ?? '')"></caption>
-              <thead class="font-bold text-left border-b">
-                <tr class="bg-slate-100">
-                  <th class="py-2 px-4">Result</th>
-                  <th colspan="2" class="py-2 px-4" x-text="deva('sUtram')"></th>
-                </tr>
-              </thead>
-              <tbody>
-                <template x-for="step in dhatuPrakriya.history">
-                  <tr :class="stepClasses(step)">
-                    <td class="py-2 px-4 text-xl border-r" x-html="renderStepResult(step)"></td>
-                    <td class="py-2 px-4 text-lg break-words" x-html="renderStepRule(step.rule)"></td>
-                    <td class="text-sm text-right">
-                      <a class="text-blue-500 hover:text-blue-900 underline py-2 pr-4 block"
-                          x-text="renderStepRuleLinkText(step.rule)"
-                          target="_blank"
-                          :href="renderStepRuleLink(step)"></a>
-                    </td>
-                  </tr>
-                </template>
-                <tr class="border">
-                  <td x-text="deva(dhatuPrakriya?.text ?? '')" class="py-2 px-4 text-xl font-bold"></td>
-                  <td></td>
-                  <td></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </template>
-
         <div x-show="!activePada">
           <div class="flex flex-wrap items-center gap-2 my-2 text-sm">
             <label x-text="deva('upasargAH')"></label>
@@ -254,7 +224,7 @@
             <!-- The library does not yet apply extra sanadis after a nama-dhatu's own sanadi. -->
             <span class="p-1 bg-white rounded border" x-show="currentEntry().kind !== 'nama'">
             <label x-text="deva('sanAdi')"></label>
-            <select  class="bg-blue-100 rounded text-blue-800"  x-model="sanadi">
+            <select  class="bg-vt-pill-bg text-vt-pill-fg border border-vt-pill-line rounded"  x-model="sanadi">
               <option value="">(none)</option>
               <option value="san" x-text="deva('sannante')"></option>
               <option value="Ric" x-text="deva('Rijante')"></option>
@@ -273,18 +243,55 @@
               <label x-text="deva('mANyoga')"></label>
               <input type="checkbox"  x-model="skipAtAgama"/>
               <span class="text-sm opacity-70" x-text="' Eg. '+deva('klEbyaM')"></span>
-              <span class="text-sm bg-orange-200" x-text="deva('mA')"></span>
+              <span class="text-sm bg-vt-amber-line" x-text="deva('mA')"></span>
               <span class="text-sm opacity-70" x-text="deva(' sma ')"></span>
-              <span class="text-sm bg-orange-200" x-text="deva('gamaH')"></span>
+              <span class="text-sm bg-vt-amber-line" x-text="deva('gamaH')"></span>
               <span class="text-sm opacity-70" x-text="deva(' pArTa')"></span>
             </span>
           </div>
+        </div>
+        </div>
 
+        <template x-if="dhatuPrakriya">
+          <div>
+            <table class="border table-fixed w-full">
+              <colgroup><col class="w-[38%] sm:w-[30%]"><col class="sm:w-[60%]"><col class="w-16 sm:w-[10%]"></colgroup>
+              <caption class="text-xl font-medium text-vt-card-head-fg text-left mb-2" x-text="deva(dhatuPrakriya?.text ?? '')"></caption>
+              <thead class="font-bold text-left border-b">
+                <tr class="bg-vt-card-head-bg text-vt-card-head-fg">
+                  <th class="py-2 px-4">Result</th>
+                  <th colspan="2" class="py-2 px-4" x-text="deva('sUtram')"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="step in dhatuPrakriya.history">
+                  <tr :class="stepClasses(step)">
+                    <td class="py-2 px-4 text-xl border-r" x-html="renderStepResult(step)"></td>
+                    <td class="py-2 px-4 text-lg break-words" x-html="renderStepRule(step.rule)"></td>
+                    <td class="text-sm text-right">
+                      <a class="text-blue-500 hover:text-blue-900 underline py-2 pr-4 block"
+                          x-text="renderStepRuleLinkText(step.rule)"
+                          target="_blank"
+                          :href="renderStepRuleLink(step)"></a>
+                    </td>
+                  </tr>
+                </template>
+                <tr class="border">
+                  <td x-text="deva(dhatuPrakriya?.text ?? '')" class="py-2 px-4 text-xl font-bold"></td>
+                  <td></td>
+                  <td></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </template>
+
+        <div x-show="!activePada">
           <!-- The tinantas, open by default. Closing them keeps the lakaras that were open
                (`openLakaras`), so reopening shows the same ones. Nothing is derived while closed. -->
           <details class="my-4" :open="tinantasOpen" @toggle="tinantasOpen = $event.target.open">
             <summary class="cursor-pointer py-2">
-              <h1 class="inline text-2xl font-bold" x-text="deva('tiNanta')"></h1>
+              <h1 class="inline text-xl font-medium text-vt-card-head-fg" x-text="deva('tiNanta')"></h1>
               <span class="ml-2 text-sm text-vt-muted">(Click on a <i>pada</i> to see its <i>prakriyā</i>.)</span>
             </summary>
             <!-- One section per lakara. Only an open lakara is derived; laT is open by default. A
@@ -302,31 +309,35 @@
                     </summary>
                     <template x-if="isLakaraOpen(la.key)">
                       <div>
-                        <template x-for="table in tinantaTables(la.value)">
-                          <div class="my-3">
-                            <div class="mb-1 text-sm text-vt-muted" x-text="deva(table.label)"></div>
-                            <table :class="tinantaTableClass(table, la)">
-                              <template x-for="row in table.rows">
-                                <tr class="even:bg-vt-zebra">
-                                  <template x-for="cell in row">
-                                    <td class="px-2 py-1">
-                                      <template x-for="(pada, i) in cell">
-                                        <span>
-                                          <span x-show="i !== 0">, </span><a
-                                              href="#"
-                                              class="text-vt-form-link hover:text-vt-form-link-hover hover:underline"
-                                              @click.prevent="setActivePada(pada)"
-                                              x-text="deva(pada.text)"
-                                              >
-                                        </a></span>
-                                      </template>
-                                    </td>
-                                  </template>
-                                </tr>
-                              </template>
-                            </table>
-                          </div>
-                        </template>
+                        <!-- The two padas side by side on a wide screen: a card each, with a title bar. -->
+                        <div class="my-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
+                          <template x-for="table in tinantaTables(la.value)">
+                            <div :class="tinantaTableClass(table, la)">
+                              <div :class="tinantaHeadClass(table, la)"
+                                   x-text="la.title + ' (' + deva(table.label) + ')'"></div>
+                              <table :class="tinantaTableOnly">
+                                <template x-for="row in table.rows">
+                                  <tr class="even:bg-vt-zebra">
+                                    <template x-for="cell in row">
+                                      <td :class="tinantaCell">
+                                        <template x-for="(pada, i) in cell">
+                                          <span>
+                                            <span x-show="i !== 0">, </span><a
+                                                href="#"
+                                                class="text-vt-form-link hover:text-vt-form-link-hover hover:underline"
+                                                @click.prevent="setActivePada(pada)"
+                                                x-text="deva(pada.text)"
+                                                >
+                                          </a></span>
+                                        </template>
+                                      </td>
+                                    </template>
+                                  </tr>
+                                </template>
+                              </table>
+                            </div>
+                          </template>
+                        </div>
                       </div>
                     </template>
                   </details>
@@ -340,7 +351,7 @@
                it is opened. A link in the summary opens the prakriya, not the table. -->
           <details class="my-4" :open="krdantasOpen" @toggle="krdantasOpen = $event.target.open">
             <summary class="cursor-pointer py-2">
-              <h1 class="inline text-2xl font-bold" x-text="deva('kfdanta')"></h1>
+              <h1 class="inline text-xl font-medium text-vt-card-head-fg" x-text="deva('kfdanta')"></h1>
               <span class="ml-2 text-xl">
                 <template x-for="(pada, i) in createKrdantaPreview()">
                   <span>
@@ -361,7 +372,7 @@
                 <!-- Krdanta table (for selected dhatu) -->
                 <table class="w-full my-4 text-left table-fixed text-xl bg-vt-surface border border-vt-line rounded-lg shadow-[var(--vt-shadow)] border-separate border-spacing-0">
                   <thead>
-                    <tr class="bg-vt-head-bg text-base font-medium text-vt-head-fg">
+                    <tr class="bg-vt-card-head-bg text-base font-medium text-vt-card-head-fg">
                         <th class="p-2" x-text="deva('kft-pratyaya')"></th>
                         <th class="p-2" x-text="deva('kfdanta')"></th>
                     </tr>
@@ -390,7 +401,7 @@
                krdantas: closed by default, with a preview, and derived only when shown. -->
           <details class="my-4" :open="unadisOpen" @toggle="unadisOpen = $event.target.open">
             <summary class="cursor-pointer py-2">
-              <h1 class="inline text-2xl font-bold" x-text="deva('uRAdi')"></h1>
+              <h1 class="inline text-xl font-medium text-vt-card-head-fg" x-text="deva('uRAdi')"></h1>
               <span class="ml-2 text-xl">
                 <template x-for="(pada, i) in createUnadiPreview()">
                   <span>
@@ -410,7 +421,7 @@
                 overgenerate, and some are not attested.</p>
                 <table class="w-full my-4 text-left table-fixed text-xl bg-vt-surface border border-vt-line rounded-lg shadow-[var(--vt-shadow)] border-separate border-spacing-0">
                   <thead>
-                    <tr class="bg-vt-head-bg text-base font-medium text-vt-head-fg">
+                    <tr class="bg-vt-card-head-bg text-base font-medium text-vt-card-head-fg">
                         <th class="p-2" x-text="deva('uRAdi-pratyaya')"></th>
                         <th class="p-2" x-text="deva('uRAdyanta')"></th>
                     </tr>
@@ -448,7 +459,7 @@
       <ol>
         <template x-for="e in filteredShabdas()" :key="e.key">
           <li class="my-1">
-            <a href="#" @click.prevent="subantaPick(e.key)" class="block hover:bg-slate-50 p-1 text-lg">
+            <a href="#" @click.prevent="subantaPick(e.key)" class="block hover:bg-vt-step-hover p-1 text-lg">
               <span class="bg-slate-100 text-slate-700 rounded p-1" x-text="deva(e.linga)"></span>
               <span class="text-red-700" x-text="deva(e.shabda)"></span>
               <span class="text-slate-500 text-base" x-show="e.artha" x-text="'\u2013 ' + shabdaArtha(e)"></span>
@@ -467,12 +478,15 @@
         </ul>
       </div>
     </div>
-    <div x-show="subantaStem" class="my-2 float-left mr-2">
+    <!-- The buttons back, on the same tan as the header of the Dhatu tab: the word, then the form that
+         was chosen in its table (the widget puts that button in `subantaBack`). -->
+    <div x-show="subantaStem" class="my-2 flex flex-wrap items-center gap-2 rounded-lg border border-vt-line bg-vt-card-head-bg px-3 py-1 text-vt-card-head-fg shadow-[var(--vt-shadow)]">
       <button class="bg-slate-600 text-white rounded p-2 hover:bg-slate-800" @click="subantaClear()">
         &times; <span x-text="deva(subantaEntry()?.shabda ?? '')"></span>
       </button>
+      <span x-ref="subantaBack" class="flex items-center"></span>
     </div>
-    <details x-show="subantaStem" class="clear-both my-2">
+    <details x-show="subantaStem" class="my-2">
       <summary class="cursor-pointer select-none text-slate-700">Expression <span class="text-slate-500"><span x-text="'(' + deva('saNgaRakAnukUlam alOkikam') + ')'"></span></span></summary>
       <pre class="font-mono text-base bg-slate-50 border rounded p-2 mt-1 overflow-x-auto"
         x-text="subantaExpression()"></pre>
@@ -530,7 +544,7 @@
               x-text="item.group ? lispShow(item.group) + (item.groupNote ? ' — ' + item.groupNote : '') : ''"></p>
             <div role="option" :aria-selected="i === lispSuggest.active"
               class="px-3 py-1 cursor-pointer flex items-baseline gap-3"
-              :class="i === lispSuggest.active ? 'bg-sky-100' : 'hover:bg-slate-50'"
+              :class="i === lispSuggest.active ? 'bg-vt-pill-hover' : 'hover:bg-vt-step-hover'"
               @click="lispAccept($refs.lispEditor, i)"
               @mouseenter="lispSuggest.active = i">
               <span class="font-mono font-bold" x-text="lispShow(item.label)"></span>
@@ -544,9 +558,9 @@
       </div>
     </div>
     <div class="my-2 flex items-center">
-      <button class="bg-sky-700 text-white border border-sky-700 rounded-lg px-4 py-2 hover:bg-sky-800 hover:border-sky-800 focus:outline-none focus:ring-2 focus:ring-sky-300 mr-2"
+      <button class="bg-vt-btn-bg text-vt-btn-fg border border-vt-btn-bg rounded-lg px-4 py-2 hover:bg-vt-btn-hover hover:border-vt-btn-hover focus:outline-none focus:ring-2 focus:ring-vt-btn-ring mr-2"
         @click="evaluateLisp(true)">Evaluate</button>
-      <button class="bg-white text-sky-700 border border-sky-300 rounded-lg px-4 py-2 hover:bg-sky-50 hover:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-300 mr-2 inline-flex items-center gap-2"
+      <button class="bg-vt-btn-alt-bg text-vt-btn-alt-fg border border-vt-btn-alt-line rounded-lg px-4 py-2 hover:bg-vt-btn-alt-hover focus:outline-none focus:ring-2 focus:ring-vt-btn-ring mr-2 inline-flex items-center gap-2"
         title="Format the expression" @click="lispFormat()">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none"
           stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -586,9 +600,9 @@
             <template x-for="part in lispChain(lispActiveForm)">
               <table class="border table-fixed w-full my-6">
                 <colgroup><col class="w-[38%] sm:w-[30%]"><col class="sm:w-[60%]"><col class="w-16 sm:w-[10%]"></colgroup>
-                <caption class="font-bold text-2xl text-left mb-2" x-text="part.caption"></caption>
+                <caption class="text-xl font-medium text-vt-card-head-fg text-left mb-2" x-text="part.caption"></caption>
                 <thead class="font-bold text-left border-b">
-                  <tr class="bg-slate-100">
+                  <tr class="bg-vt-card-head-bg text-vt-card-head-fg">
                     <th class="py-2 px-4">Result</th>
                     <th colspan="2" class="py-2 px-4" x-text="deva('sUtram')"></th>
                   </tr>
@@ -596,14 +610,14 @@
                 <template x-for="row in lispStepRows(part)">
                   <tbody>
                     <!-- A blank row between the fragments of the word that were derived on their own. -->
-                    <tr x-show="row.breakBefore"><td colspan="3" class="bg-slate-200 h-6 px-4 text-sm font-semibold text-slate-700" x-text="row.breakLabel"></td></tr>
+                    <tr x-show="row.breakBefore"><td colspan="3" class="bg-vt-break-row h-6 px-4 text-sm font-semibold text-vt-break-fg" x-text="row.breakLabel"></td></tr>
                     <!-- The dhatus that start here, each with its artha. -->
                     <tr x-show="row.dhatus.length > 0"><td colspan="3" class="bg-slate-50 px-4 py-2 text-lg font-semibold">
                       <template x-for="d in row.dhatus">
                         <div><span x-text="deva(d.upadesha)"></span> <span class="text-orange-500" x-text="devaVigraha(d.artha)"></span></div>
                       </template>
                     </td></tr>
-                    <tr class="hover:bg-sky-50" :class="lispStepClasses(row.step)" :title="arthaTitle(row.step)">
+                    <tr class="hover:bg-vt-step-hover" :class="lispStepClasses(row.step)" :title="arthaTitle(row.step)">
                       <td class="py-2 px-4 text-xl border-r" x-html="renderStepResult(row.step)"></td>
                       <td class="py-2 px-4 text-lg break-words" x-html="renderStepRule(row.step.rule)"></td>
                       <td class="text-sm text-right">
@@ -629,11 +643,11 @@
 
         <!-- The vigraha-vakya of a samasa: one row for the samasa and one for each compound in it. -->
         <div class="my-6" x-show="!lispActiveForm && lispResult.vigraha && lispResult.vigraha.length > 0">
-          <h2 class="text-2xl font-bold my-2" x-text="deva('vigrahavAkyam')"></h2>
+          <h2 class="text-xl font-medium text-vt-card-head-fg my-2" x-text="deva('vigrahavAkyam')"></h2>
           <table class="w-full my-4 text-left table-fixed text-xl border">
             <tbody>
               <template x-for="(step, i) in lispResult.vigraha" :key="i">
-                <tr class="hover:bg-sky-50 border-b">
+                <tr class="hover:bg-vt-step-hover border-b">
                   <td class="py-2 px-4 bg-slate-50 text-slate-700 w-1/3" style="overflow-wrap: anywhere;"
                     x-text="step.samasa.map(x => deva(x)).join(' / ') + (step.linga ? ' (' + deva(step.linga) + ')' : '')"></td>
                   <td class="py-2 px-4" style="overflow-wrap: anywhere;" x-text="step.vigrahas.map(x => devaVigraha(x)).join(' / ')"></td>
@@ -644,17 +658,17 @@
         </div>
         <template x-for="block in lispResult.blocks">
           <div class="my-6" x-show="!lispActiveForm">
-            <h2 class="text-2xl font-bold my-2" x-show="block.title" x-text="block.title ? deva(block.title) : ''"></h2>
+            <h2 class="text-xl font-medium text-vt-card-head-fg my-2" x-show="block.title" x-text="block.title ? deva(block.title) : ''"></h2>
             <template x-for="section in block.sections">
               <div class="my-4">
-                <h3 class="text-xl font-bold my-2" x-show="section.heading"
+                <h3 class="text-lg font-medium text-vt-card-head-fg my-2" x-show="section.heading"
                   x-text="section.heading ? deva(section.heading) : ''"></h3>
 
                 <!-- A table of forms -->
                 <template x-if="section.kind === 'table'">
                   <table class="w-full my-4 text-left table-fixed text-xl border">
                     <thead class="font-bold border-b">
-                      <tr class="bg-slate-100">
+                      <tr class="bg-vt-card-head-bg text-vt-card-head-fg">
                         <th class="py-2 px-4"></th>
                         <template x-for="col in section.table.colLabels">
                           <th class="py-2 px-4" x-text="deva(col)"></th>
@@ -663,7 +677,7 @@
                     </thead>
                     <tbody>
                       <template x-for="(row, i) in section.table.rowLabels">
-                        <tr class="hover:bg-sky-50 border-b">
+                        <tr class="hover:bg-vt-step-hover border-b">
                           <td class="py-2 px-4 bg-slate-50 text-slate-700" x-text="deva(row)"></td>
                           <template x-for="(cell, j) in section.table.cells[i]">
                             <td class="py-2 px-4">
@@ -691,9 +705,9 @@
                         <template x-for="part in lispChain(d)">
                           <table class="border table-fixed w-full mb-6">
                             <colgroup><col class="w-[38%] sm:w-[30%]"><col class="sm:w-[60%]"><col class="w-16 sm:w-[10%]"></colgroup>
-                            <caption class="font-bold text-2xl text-left mb-2" x-text="part.caption"></caption>
+                            <caption class="text-xl font-medium text-vt-card-head-fg text-left mb-2" x-text="part.caption"></caption>
                             <thead class="font-bold text-left border-b">
-                              <tr class="bg-slate-100">
+                              <tr class="bg-vt-card-head-bg text-vt-card-head-fg">
                                 <th class="py-2 px-4">Result</th>
                                 <th colspan="2" class="py-2 px-4" x-text="deva('sUtram')"></th>
                               </tr>
@@ -701,14 +715,14 @@
                             <template x-for="row in lispStepRows(part)">
                               <tbody>
                                 <!-- A blank row between the fragments of the word that were derived on their own. -->
-                                <tr x-show="row.breakBefore"><td colspan="3" class="bg-slate-200 h-6 px-4 text-sm font-semibold text-slate-700" x-text="row.breakLabel"></td></tr>
+                                <tr x-show="row.breakBefore"><td colspan="3" class="bg-vt-break-row h-6 px-4 text-sm font-semibold text-vt-break-fg" x-text="row.breakLabel"></td></tr>
                     <!-- The dhatus that start here, each with its artha. -->
                     <tr x-show="row.dhatus.length > 0"><td colspan="3" class="bg-slate-50 px-4 py-2 text-lg font-semibold">
                       <template x-for="d in row.dhatus">
                         <div><span x-text="deva(d.upadesha)"></span> <span class="text-orange-500" x-text="devaVigraha(d.artha)"></span></div>
                       </template>
                     </td></tr>
-                                <tr class="hover:bg-sky-50" :class="lispStepClasses(row.step)" :title="arthaTitle(row.step)">
+                                <tr class="hover:bg-vt-step-hover" :class="lispStepClasses(row.step)" :title="arthaTitle(row.step)">
                                   <td class="py-2 px-4 text-xl border-r" x-html="renderStepResult(row.step)"></td>
                                   <td class="py-2 px-4 text-lg break-words" x-html="renderStepRule(row.step.rule)"></td>
                                   <td class="text-sm text-right">
@@ -796,35 +810,35 @@
           updates roughly once a month about our project and ongoing work.</p></li>
       </ul>
 
-      <h2 class="text-xl font-bold mt-8 mb-2">Sutra coverage</h2>
+      <h2 class="text-xl font-medium text-vt-card-head-fg mt-8 mb-2">Sutra coverage</h2>
       <p class="mb-3">Each count shows the sutras counted out of all the sutras in that group. A sutra is
       counted if the code cites it or one of its varttikas. It may be only partly implemented, and
       some definitions and headings work without being cited.</p>
       <!-- BEGIN coverage table (scripts/make_coverage_table.py) -->
       <div class="overflow-x-auto">
         <table class="w-full border-collapse text-sm">
-          <thead class="bg-slate-100"><tr><th class="border px-2 py-1 text-left whitespace-nowrap">Adhyaya</th><th class="border px-2 py-1 text-right whitespace-nowrap">Pada 1</th><th class="border px-2 py-1 text-right whitespace-nowrap">Pada 2</th><th class="border px-2 py-1 text-right whitespace-nowrap">Pada 3</th><th class="border px-2 py-1 text-right whitespace-nowrap">Pada 4</th><th class="border px-2 py-1 text-right whitespace-nowrap">Total</th><th class="border px-2 py-1 text-right whitespace-nowrap">Coverage</th></tr></thead>
+          <thead class="bg-vt-card-head-bg text-vt-card-head-fg"><tr><th class="border border-vt-line px-2 py-1 text-left whitespace-nowrap">Adhyaya</th><th class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">Pada 1</th><th class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">Pada 2</th><th class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">Pada 3</th><th class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">Pada 4</th><th class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">Total</th><th class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">Coverage</th></tr></thead>
           <tbody>
-            <tr><th scope="row" class="border px-2 py-1 text-left">1</th><td class="border px-2 py-1 text-right whitespace-nowrap">33/75</td><td class="border px-2 py-1 text-right whitespace-nowrap">29/73</td><td class="border px-2 py-1 text-right whitespace-nowrap">70/93</td><td class="border px-2 py-1 text-right whitespace-nowrap">38/110</td><td class="border px-2 py-1 text-right whitespace-nowrap">170/351</td><td class="border px-2 py-1 text-right whitespace-nowrap">48.4%</td></tr>
-            <tr><th scope="row" class="border px-2 py-1 text-left">2</th><td class="border px-2 py-1 text-right whitespace-nowrap">44/72</td><td class="border px-2 py-1 text-right whitespace-nowrap">10/38</td><td class="border px-2 py-1 text-right whitespace-nowrap">2/73</td><td class="border px-2 py-1 text-right whitespace-nowrap">34/85</td><td class="border px-2 py-1 text-right whitespace-nowrap">90/268</td><td class="border px-2 py-1 text-right whitespace-nowrap">33.6%</td></tr>
-            <tr><th scope="row" class="border px-2 py-1 text-left">3</th><td class="border px-2 py-1 text-right whitespace-nowrap">111/150</td><td class="border px-2 py-1 text-right whitespace-nowrap">145/188</td><td class="border px-2 py-1 text-right whitespace-nowrap">90/176</td><td class="border px-2 py-1 text-right whitespace-nowrap">44/117</td><td class="border px-2 py-1 text-right whitespace-nowrap">390/631</td><td class="border px-2 py-1 text-right whitespace-nowrap">61.8%</td></tr>
-            <tr><th scope="row" class="border px-2 py-1 text-left">4</th><td class="border px-2 py-1 text-right whitespace-nowrap">87/178</td><td class="border px-2 py-1 text-right whitespace-nowrap">73/145</td><td class="border px-2 py-1 text-right whitespace-nowrap">87/168</td><td class="border px-2 py-1 text-right whitespace-nowrap">105/144</td><td class="border px-2 py-1 text-right whitespace-nowrap">352/635</td><td class="border px-2 py-1 text-right whitespace-nowrap">55.4%</td></tr>
-            <tr><th scope="row" class="border px-2 py-1 text-left">5</th><td class="border px-2 py-1 text-right whitespace-nowrap">73/136</td><td class="border px-2 py-1 text-right whitespace-nowrap">77/140</td><td class="border px-2 py-1 text-right whitespace-nowrap">71/119</td><td class="border px-2 py-1 text-right whitespace-nowrap">84/160</td><td class="border px-2 py-1 text-right whitespace-nowrap">305/555</td><td class="border px-2 py-1 text-right whitespace-nowrap">55.0%</td></tr>
-            <tr><th scope="row" class="border px-2 py-1 text-left">6</th><td class="border px-2 py-1 text-right whitespace-nowrap">110/223</td><td class="border px-2 py-1 text-right whitespace-nowrap">8/199</td><td class="border px-2 py-1 text-right whitespace-nowrap">62/139</td><td class="border px-2 py-1 text-right whitespace-nowrap">138/175</td><td class="border px-2 py-1 text-right whitespace-nowrap">318/736</td><td class="border px-2 py-1 text-right whitespace-nowrap">43.2%</td></tr>
-            <tr><th scope="row" class="border px-2 py-1 text-left">7</th><td class="border px-2 py-1 text-right whitespace-nowrap">81/103</td><td class="border px-2 py-1 text-right whitespace-nowrap">105/118</td><td class="border px-2 py-1 text-right whitespace-nowrap">90/120</td><td class="border px-2 py-1 text-right whitespace-nowrap">80/97</td><td class="border px-2 py-1 text-right whitespace-nowrap">356/438</td><td class="border px-2 py-1 text-right whitespace-nowrap">81.3%</td></tr>
-            <tr><th scope="row" class="border px-2 py-1 text-left">8</th><td class="border px-2 py-1 text-right whitespace-nowrap">6/74</td><td class="border px-2 py-1 text-right whitespace-nowrap">60/108</td><td class="border px-2 py-1 text-right whitespace-nowrap">66/119</td><td class="border px-2 py-1 text-right whitespace-nowrap">46/68</td><td class="border px-2 py-1 text-right whitespace-nowrap">178/369</td><td class="border px-2 py-1 text-right whitespace-nowrap">48.2%</td></tr>
+            <tr><th scope="row" class="border border-vt-line px-2 py-1 text-left">1</th><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">34/75</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">29/73</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">70/93</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">38/110</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">171/351</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">48.7%</td></tr>
+            <tr><th scope="row" class="border border-vt-line px-2 py-1 text-left">2</th><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">44/72</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">10/38</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">2/73</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">34/85</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">90/268</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">33.6%</td></tr>
+            <tr><th scope="row" class="border border-vt-line px-2 py-1 text-left">3</th><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">111/150</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">145/188</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">90/176</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">44/117</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">390/631</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">61.8%</td></tr>
+            <tr><th scope="row" class="border border-vt-line px-2 py-1 text-left">4</th><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">87/178</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">73/145</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">87/168</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">105/144</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">352/635</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">55.4%</td></tr>
+            <tr><th scope="row" class="border border-vt-line px-2 py-1 text-left">5</th><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">73/136</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">85/140</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">71/119</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">84/160</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">313/555</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">56.4%</td></tr>
+            <tr><th scope="row" class="border border-vt-line px-2 py-1 text-left">6</th><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">110/223</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">8/199</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">62/139</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">138/175</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">318/736</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">43.2%</td></tr>
+            <tr><th scope="row" class="border border-vt-line px-2 py-1 text-left">7</th><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">81/103</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">105/118</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">90/120</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">80/97</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">356/438</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">81.3%</td></tr>
+            <tr><th scope="row" class="border border-vt-line px-2 py-1 text-left">8</th><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">6/74</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">60/108</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">66/119</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">46/68</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">178/369</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">48.2%</td></tr>
           </tbody>
-          <tfoot><tr class="font-bold bg-slate-100"><th scope="row" class="border px-2 py-1 text-left">Total</th><td class="border px-2 py-1" colspan="4"></td><td class="border px-2 py-1 text-right whitespace-nowrap">2159/3983</td><td class="border px-2 py-1 text-right whitespace-nowrap">54.2%</td></tr></tfoot>
+          <tfoot><tr class="font-bold bg-vt-pill-hover text-vt-card-head-fg"><th scope="row" class="border border-vt-line px-2 py-1 text-left">Total</th><td class="border border-vt-line px-2 py-1" colspan="4"></td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">2168/3983</td><td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">54.4%</td></tr></tfoot>
         </table>
       </div>
       <!-- END coverage table -->
 
-      <h2 class="text-xl font-bold mt-8 mb-2">History</h2>
+      <h2 class="text-xl font-medium text-vt-card-head-fg mt-8 mb-2">History</h2>
       <!-- BEGIN history chart (scripts/make_history_chart.py) -->
       <div class="my-4">
         <svg viewBox="0 0 760 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="history-title history-desc" class="w-full h-auto" font-family="ui-sans-serif, system-ui, sans-serif">
         <title id="history-title">Sutra coverage and tests over time</title>
-        <desc id="history-desc">Sutras covered rose from 735 (18.5%) in Jan 2023 to 2036 (51.1%) on the main branch. Tests passed rose from 50 to 3261. The work in progress (WIP, an unmerged branch) has 2155 sutras (54.1%) and 3771 tests.</desc>
+        <desc id="history-desc">Sutras covered rose from 735 (18.5%) in Jan 2023 to 2036 (51.1%) on the main branch. Tests passed rose from 50 to 3261. The work in progress (WIP, an unmerged branch) has 2168 sutras (54.4%) and 3793 tests.</desc>
         <text x="56" y="28" font-weight="bold" font-size="14" fill="#0f172a">Sutras covered</text>
         <line x1="56" y1="170.0" x2="736" y2="170.0" stroke="#e2e8f0"/>
         <text x="48" y="174.0" text-anchor="end" font-size="11" fill="#64748b">0</text>
@@ -839,7 +853,7 @@
         <line x1="56" y1="40.0" x2="736" y2="40.0" stroke="#e2e8f0"/>
         <text x="48" y="44.0" text-anchor="end" font-size="11" fill="#64748b">2500</text>
         <polyline points="56.0,131.8 131.6,119.6 207.1,68.0 282.7,67.9 358.2,65.9 433.8,65.8 509.3,65.6 584.9,64.2 660.4,64.1" fill="none" stroke="#2563eb" stroke-width="2"/>
-        <line x1="660.4" y1="64.1" x2="736.0" y2="57.9" stroke="#2563eb" stroke-width="2" stroke-dasharray="4 3"/>
+        <line x1="660.4" y1="64.1" x2="736.0" y2="57.3" stroke="#2563eb" stroke-width="2" stroke-dasharray="4 3"/>
         <circle cx="56.0" cy="131.8" r="4" fill="#2563eb" stroke="#2563eb" stroke-width="2"/>
         <text x="52.0" y="122.8" text-anchor="start" font-size="10" fill="#0f172a">735 (18.5%)</text>
         <circle cx="131.6" cy="119.6" r="4" fill="#2563eb" stroke="#2563eb" stroke-width="2"/>
@@ -858,8 +872,8 @@
         <text x="584.9" y="55.2" text-anchor="middle" font-size="10" fill="#0f172a">2034 (51.1%)</text>
         <circle cx="660.4" cy="64.1" r="4" fill="#2563eb" stroke="#2563eb" stroke-width="2"/>
         <text x="660.4" y="55.1" text-anchor="middle" font-size="10" fill="#0f172a">2036 (51.1%)</text>
-        <circle cx="736.0" cy="57.9" r="4" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
-        <text x="740.0" y="75.9" text-anchor="end" font-size="10" fill="#0f172a">2155 (54.1%)</text>
+        <circle cx="736.0" cy="57.3" r="4" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+        <text x="740.0" y="75.3" text-anchor="end" font-size="10" fill="#0f172a">2168 (54.4%)</text>
         <text x="736" y="28" text-anchor="end" font-size="11" fill="#64748b">of 3983</text>
         <text x="56" y="220" font-weight="bold" font-size="14" fill="#0f172a">Tests passed</text>
         <line x1="56" y1="362.0" x2="736" y2="362.0" stroke="#e2e8f0"/>
@@ -873,7 +887,7 @@
         <line x1="56" y1="232.0" x2="736" y2="232.0" stroke="#e2e8f0"/>
         <text x="48" y="236.0" text-anchor="end" font-size="11" fill="#64748b">4000</text>
         <polyline points="56.0,360.4 131.6,337.2 207.1,263.5 282.7,263.2 358.2,259.1 433.8,258.1 509.3,257.9 584.9,256.1 660.4,256.0" fill="none" stroke="#059669" stroke-width="2"/>
-        <line x1="660.4" y1="256.0" x2="736.0" y2="239.4" stroke="#059669" stroke-width="2" stroke-dasharray="4 3"/>
+        <line x1="660.4" y1="256.0" x2="736.0" y2="238.7" stroke="#059669" stroke-width="2" stroke-dasharray="4 3"/>
         <circle cx="56.0" cy="360.4" r="4" fill="#059669" stroke="#059669" stroke-width="2"/>
         <text x="52.0" y="351.4" text-anchor="start" font-size="10" fill="#0f172a">50</text>
         <circle cx="131.6" cy="337.2" r="4" fill="#059669" stroke="#059669" stroke-width="2"/>
@@ -894,8 +908,8 @@
         <text x="584.9" y="247.1" text-anchor="middle" font-size="10" fill="#0f172a">3259</text>
         <circle cx="660.4" cy="256.0" r="4" fill="#059669" stroke="#059669" stroke-width="2"/>
         <text x="660.4" y="247.0" text-anchor="middle" font-size="10" fill="#0f172a">3261</text>
-        <circle cx="736.0" cy="239.4" r="4" fill="#ffffff" stroke="#059669" stroke-width="2"/>
-        <text x="740.0" y="257.4" text-anchor="end" font-size="10" fill="#0f172a">3771</text>
+        <circle cx="736.0" cy="238.7" r="4" fill="#ffffff" stroke="#059669" stroke-width="2"/>
+        <text x="740.0" y="256.7" text-anchor="end" font-size="10" fill="#0f172a">3793</text>
         <text x="736" y="220" text-anchor="end" font-size="11" fill="#64748b">not ignored</text>
         <text x="56.0" y="378" text-anchor="end" font-size="11" fill="#64748b" transform="rotate(-30 56.0 378)">Jan 2023</text>
         <text x="131.6" y="378" text-anchor="end" font-size="11" fill="#64748b" transform="rotate(-30 131.6 378)">Jul 2023</text>

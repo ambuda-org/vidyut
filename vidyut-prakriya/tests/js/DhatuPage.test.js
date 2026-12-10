@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_OPEN_LAKARAS, PADA_LABELS, PREVIEW_KRTS, UNADI_PRATYAYAS, defaultOpenSections, krdantaPreview, lakaraClass, tinantaTableClass, unadiLabel, withOpen } from "../../www/static/dhatu-page.js";
+import { DEFAULT_OPEN_LAKARAS, PADA_LABELS, TINANTA_CELL, TINANTA_TABLE, tinantaHeadClass, PREVIEW_KRTS, UNADI_PRATYAYAS, defaultOpenSections, krdantaPreview, lakaraClass, tinantaTableClass, unadiLabel, withOpen } from "../../www/static/dhatu-page.js";
 
 describe("DEFAULT_OPEN_LAKARAS", () => {
   it("opens only laT", () => {
@@ -84,13 +84,29 @@ describe("styles", () => {
     expect(PADA_LABELS).toEqual({ Parasmaipada: "parasmEpadam", Atmanepada: "Atmanepadam" });
   });
 
-  it("tints the two tables of a lakara differently", () => {
-    expect(tinantaTableClass("Parasmaipada", false)).toContain("bg-vt-para-bg");
-    expect(tinantaTableClass("Atmanepada", false)).toContain("bg-vt-atma-bg");
+  it("gives the two tables of a lakara title bars of the same color", () => {
+    expect(tinantaHeadClass("Parasmaipada", false)).toContain("bg-vt-card-head-bg");
+    expect(tinantaHeadClass("Atmanepada", false)).toBe(tinantaHeadClass("Parasmaipada", false));
+    expect(tinantaHeadClass("Parasmaipada", false)).toContain("text-vt-card-head-fg");
+  });
+
+  it("gives a card a light neutral body, with a border", () => {
+    expect(tinantaTableClass("Parasmaipada", false)).toContain("bg-vt-cell-bg");
+    expect(tinantaTableClass("Parasmaipada", false)).toContain("border-vt-line");
+    expect(TINANTA_TABLE).toContain("table-fixed");
+    expect(TINANTA_CELL).toContain("border-vt-line");
+  });
+
+  it("tells the two cards apart by a colored line on top, not by the title bar", () => {
+    expect(tinantaTableClass("Parasmaipada", false)).toContain("border-t-vt-pada-para-accent");
+    expect(tinantaTableClass("Atmanepada", false)).toContain("border-t-vt-pada-atma-accent");
+    expect(tinantaTableClass("Atmanepada", false)).toContain("border-t-[3px]");
+    expect(tinantaTableClass("Atmanepada", true)).toContain("border-t-vt-amber-line-strong");
   });
 
   it("tints a lakara of mA-yoga amber", () => {
-    expect(tinantaTableClass("Parasmaipada", true)).toContain("bg-vt-amber-bg");
+    expect(tinantaTableClass("Parasmaipada", true)).toContain("border-vt-amber-line-strong");
+    expect(tinantaHeadClass("Parasmaipada", true)).toContain("bg-vt-amber-line");
     expect(lakaraClass(true)).toContain("bg-vt-amber-bg");
     expect(lakaraClass(false)).toContain("bg-vt-pill-bg");
   });

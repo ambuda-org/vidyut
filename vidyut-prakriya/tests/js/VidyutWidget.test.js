@@ -391,6 +391,20 @@ describe("render", () => {
     expect(container.querySelector("button.vw-back")).toBeNull();
   });
 
+  it("puts the button back in `backTarget` when there is one, and takes it away again", async () => {
+    const backTarget = document.createElement("span");
+    const { container, handle } = await rendered({ lisp: RAMA, script: "slp1", backTarget });
+    [...container.querySelectorAll("a.vw-form")].find((a) => a.textContent === "rAmeRa").click();
+    await handle.ready;
+    expect(container.querySelector("button.vw-back")).toBeNull();
+    expect(backTarget.querySelector("button.vw-back").textContent).toBe("\u00d7 rAmeRa");
+    expect(backTarget.querySelector(".vw button.vw-back")).not.toBeNull();
+    backTarget.querySelector("button.vw-back").click();
+    await handle.ready;
+    expect(backTarget.children.length).toBe(0);
+    expect(container.querySelectorAll("tbody tr").length).toBe(8);
+  });
+
   it("opens the cell that was clicked, not the first cell that has the same form", async () => {
     const { container, handle } = await rendered({ lisp: RAMA, script: "slp1", mainRules: false });
     // `rAmO` is in praTamA, dvitIyA and samboDanam; the last one is a different prakriya.

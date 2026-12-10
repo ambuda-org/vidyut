@@ -41,6 +41,8 @@
 //   the file beside this one, unless the page already links a stylesheet with a `data-vidyut-theme`
 //   attribute. A URL uses that file instead. `false` adds none, for a page that sets the colors
 //   itself or is happy with the light defaults. See "Theming" below.
+// - `backTarget`: an element in which to put the button back to the table, in place of the top of the
+//   widget. A page uses it to line that button up with its own buttons. Not read from a URL.
 // - `onSelect`: a function that is called with `{ word, row, col }` (the row and column are
 //   1-based) when a form is chosen with the mouse. It only tells; the widget still opens the form.
 
@@ -485,7 +487,7 @@ const STYLE = `
 /* The 8 by 3 table of forms: a soft card, as on the Dhatu tab of the demo. */
 .vw table.vw-paradigm { width: 100%; table-layout: fixed; margin: 1rem 0; border: 1px solid var(--vt-line, #e2e8f0); border-collapse: separate; border-spacing: 0; border-radius: var(--vt-radius, .5rem); overflow: hidden; box-shadow: var(--vt-shadow, 0 1px 2px rgba(15, 23, 42, .06)); background: var(--vt-paradigm-bg, #ffffff); text-align: left; font-size: 1.25rem; line-height: 1.75rem; }
 .vw table.vw-paradigm th, .vw table.vw-paradigm td { border: 0; padding: .5rem; }
-.vw table.vw-paradigm thead tr, .vw table.vw-paradigm th { background: var(--vt-head-bg, #f1f5f9); color: var(--vt-head-fg, #334155); }
+.vw table.vw-paradigm thead tr, .vw table.vw-paradigm th { background: var(--vt-card-head-bg, #e6d9b8); color: var(--vt-card-head-fg, #3b2f14); }
 .vw table.vw-paradigm td.vw-rowlabel { background: var(--vt-head-bg, #f1f5f9); font-weight: 600; color: inherit; }
 .vw table.vw-paradigm tbody tr:nth-child(even) td:not(.vw-rowlabel) { background: var(--vt-zebra-plain, #f8fafc); }
 .vw table.vw-paradigm a.vw-form { color: var(--vt-form-link, #1e293b); text-decoration: none; }
@@ -493,10 +495,10 @@ const STYLE = `
 /* The prakriya, as a card too. */
 .vw table.vw-prakriya { border: 1px solid var(--vt-line, #e2e8f0); border-collapse: separate; border-spacing: 0; border-radius: var(--vt-radius, .5rem); overflow: hidden; box-shadow: var(--vt-shadow, 0 1px 2px rgba(15, 23, 42, .06)); margin: .5rem 0 1.5rem; }
 .vw table.vw-prakriya th, .vw table.vw-prakriya td { border: 0; }
-.vw table.vw-prakriya caption { font-weight: 700; font-size: 1.5rem; line-height: 2rem; text-align: left; margin-bottom: .5rem; }
+.vw table.vw-prakriya caption { font-weight: 500; font-size: 1.25rem; line-height: 1.75rem; color: var(--vt-card-head-fg, #3b2f14); text-align: left; margin-bottom: .5rem; }
 .vw table.vw-prakriya thead { font-weight: 600; border-bottom: 1px solid var(--vt-line, #e2e8f0); }
-.vw table.vw-prakriya thead th { background: var(--vt-head-bg, #f1f5f9); color: var(--vt-head-fg, #334155); padding: .5rem 1rem; }
-.vw table.vw-prakriya tr.vw-step:hover { background: var(--vt-step-hover, #f0f9ff); }
+.vw table.vw-prakriya thead th { background: var(--vt-card-head-bg, #e6d9b8); color: var(--vt-card-head-fg, #3b2f14); padding: .5rem 1rem; }
+.vw table.vw-prakriya tr.vw-step:hover { background: var(--vt-step-hover, #f6efd9); }
 .vw table.vw-prakriya td.vw-result { padding: .5rem 1rem; font-size: 1.25rem; line-height: 1.75rem; border-right: 1px solid var(--vt-line, #e2e8f0); }
 .vw table.vw-prakriya td.vw-rule { padding: .5rem 1rem; font-size: 1.125rem; line-height: 1.75rem; }
 .vw table.vw-prakriya td.vw-rule a { color: inherit; text-decoration: none; }
@@ -506,13 +508,13 @@ const STYLE = `
 .vw table.vw-prakriya .vw-src-green { color: var(--vt-src-green, #22c55e); }
 .vw table.vw-prakriya .vw-src-orange { color: var(--vt-src-orange, #f97316); }
 .vw table.vw-prakriya tr.vw-minor { opacity: .4; }
-.vw table.vw-prakriya tr.vw-samjna { background: var(--vt-samjna-row, #d9f99d); color: var(--vt-on-highlight, inherit); }
-.vw table.vw-prakriya tr.vw-reversible { background: var(--vt-reversible-row, #ffedd5); color: var(--vt-on-highlight, inherit); }
+.vw table.vw-prakriya tr.vw-samjna td.vw-rule { color: var(--vt-samjna-text, #2f7d32); font-weight: 600; border-left: 3px solid var(--vt-samjna-rail, #8fb573); }
+.vw table.vw-prakriya tr.vw-reversible td.vw-rule { color: var(--vt-reversible-text, #b5472a); font-weight: 600; border-left: 3px solid var(--vt-reversible-rail, #e8b9a3); }
 .vw table.vw-prakriya tr.vw-dhatu td { background: var(--vt-dhatu-row, #f8fafc); padding: .5rem 1rem; font-size: 1.125rem; line-height: 1.75rem; font-weight: 600; }
-.vw table.vw-prakriya tr.vw-break td { background: var(--vt-break-row, #e2e8f0); height: 1.5rem; padding: 0 1rem; font-size: .875rem; font-weight: 600; color: var(--vt-break-fg, #334155); }
+.vw table.vw-prakriya tr.vw-break td { background: var(--vt-break-row, #dfe8d2); height: 1.5rem; padding: 0 1rem; font-size: .875rem; font-weight: 600; color: var(--vt-break-fg, #3d4a2f); }
 .vw table.vw-prakriya tr.vw-final td { border-top: 1px solid var(--vt-line, #e2e8f0); padding: .5rem 1rem; font-size: 1.25rem; line-height: 1.75rem; font-weight: 700; }
 .vw .vw-vigraha { margin: .5rem 0 1rem; }
-.vw .vw-vigraha-title { font-weight: 700; font-size: 1.5rem; line-height: 2rem; }
+.vw .vw-vigraha-title { font-weight: 500; font-size: 1.25rem; line-height: 1.75rem; color: var(--vt-card-head-fg, #3b2f14); }
 .vw .vw-vigraha table { font-size: 1.25rem; line-height: 1.75rem; }
 .vw .vw-vigraha table { table-layout: fixed; width: 100%; }
 .vw .vw-vigraha td { overflow-wrap: anywhere; }
@@ -754,8 +756,9 @@ export function renderVigraha(doc, steps, show) {
 
 /**
  * Fills `container` with the view that `opts` asks for, from the evaluated `result`. `engine` is
- * `{ texts, sanscript }`. `hooks` is `{ onPick({ i, j, k }), onBack() }`: the first is called when a
- * form of a table is chosen, and the second when the button back to the table is pressed. Returns `{ error }` if the view cannot be shown, and then shows the
+ * `{ texts, sanscript }`. `hooks` is `{ onPick({ i, j, k }), onBack(), backTarget }`: the first is called
+ * when a form of a table is chosen, and the second when the button back to the table is pressed.
+ * `backTarget`, if given, is the element that holds that button, in place of the top of the view. Returns `{ error }` if the view cannot be shown, and then shows the
  * error.
  */
 export function renderView(container, result, opts, engine, hooks = {}) {
@@ -763,6 +766,8 @@ export function renderView(container, result, opts, engine, hooks = {}) {
     ensureStyle(doc);
     ensureTheme(doc, opts.theme);
     const show = (s) => transliterate(s, opts.script, engine.sanscript);
+    // The button back to the table is never left over from an earlier view.
+    hooks.backTarget?.replaceChildren();
     const fail = (message) => {
         container.replaceChildren(el(doc, "div", { className: "vw vw-error", role: "alert", text: message }));
         return { error: message };
@@ -796,7 +801,12 @@ export function renderView(container, result, opts, engine, hooks = {}) {
         if (opts.back && hooks.onBack) {
             const button = el(doc, "button", { type: "button", className: "vw-back", text: "\u00d7 " + show(picked.derivation.text) });
             button.addEventListener("click", hooks.onBack);
-            content = el(doc, "div", {}, button, content);
+            if (hooks.backTarget) {
+                // `.vw` carries the colors of the theme.
+                hooks.backTarget.appendChild(el(doc, "span", { className: "vw" }, button));
+            } else {
+                content = el(doc, "div", {}, button, content);
+            }
         }
     }
     container.replaceChildren(el(doc, opts.view === "cell" ? "span" : "div", { className: "vw" }, content));
@@ -821,6 +831,9 @@ export const VidyutWidget = {
 
         // A form chosen in a table opens its derivation. The view that was asked for is kept for the way back.
         const hooks = {
+            get backTarget() {
+                return current.backTarget;
+            },
             onPick: ({ i, j, k }) => {
                 const table = firstTable(handle.result);
                 const word = table?.cells?.[i]?.[j]?.[k];
@@ -867,7 +880,10 @@ export const VidyutWidget = {
             handle.ready = show();
             return handle.ready;
         };
-        handle.destroy = () => container.replaceChildren();
+        handle.destroy = () => {
+            container.replaceChildren();
+            current.backTarget?.replaceChildren();
+        };
         return handle;
     },
 };

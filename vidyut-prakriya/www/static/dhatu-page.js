@@ -59,13 +59,10 @@ export function withOpen(open, key, isOpen) {
 /** The label (in SLP1) of the table of each `DhatuPada`. */
 export const PADA_LABELS = { Parasmaipada: "parasmEpadam", Atmanepada: "Atmanepadam" };
 
-// The tint of the table of each `DhatuPada`, so that the two tables of a lakara are easy to tell
-// apart. A lakara whose forms take mA-yoga is amber instead.
-const PADA_TINTS = {
-  Parasmaipada: "bg-vt-para-bg border-vt-para-line",
-  Atmanepada: "bg-vt-atma-bg border-vt-atma-line",
-};
-const AT_AGAMA_TINT = "bg-vt-amber-bg border-vt-amber-line-strong";
+// The title bar of both tables of a lakara is the same tan: the pada is named in its text, and the
+// tables stand in two columns. A lakara whose forms take mA-yoga is amber instead.
+const HEAD = "bg-vt-card-head-bg";
+const AT_AGAMA_HEAD = "bg-vt-amber-line";
 
 /**
  * The classes of a lakara's `<details>`: a soft pill while it is closed, and a full row with no
@@ -78,8 +75,31 @@ export function lakaraClass(atAgama) {
   return `group rounded-full border px-3 ${tint} open:basis-full open:rounded-none open:border-0 open:bg-transparent open:px-0`;
 }
 
-/** The classes of the table of the forms of `pada` (a `DhatuPada` name) of a lakara. */
+// The thin line on top of a card: blue for parasmaipada, green for Atmanepada. A lakara of
+// mA-yoga keeps its amber one.
+const TOP_LINES = {
+  Parasmaipada: "border-t-vt-pada-para-accent",
+  Atmanepada: "border-t-vt-pada-atma-accent",
+};
+const top = (pada, atAgama) => (atAgama ? "border-t-vt-amber-line-strong" : TOP_LINES[pada] || "border-t-vt-line");
+
+/**
+ * The classes of the card (a title bar and a table) of the forms of `pada` (a `DhatuPada` name) of
+ * a lakara.
+ */
 export function tinantaTableClass(pada, atAgama) {
-  const tint = atAgama ? AT_AGAMA_TINT : PADA_TINTS[pada] || "bg-vt-surface border-vt-line";
-  return `w-full text-left table-fixed text-xl border rounded-lg shadow-[var(--vt-shadow)] border-separate border-spacing-0 ${tint}`;
+  const line = atAgama ? "border-vt-amber-line-strong" : "border-vt-line";
+  return `overflow-hidden rounded-lg border border-t-[3px] bg-vt-cell-bg shadow-[var(--vt-shadow)] ${line} ${top(pada, atAgama)}`;
 }
+
+/** The classes of the title bar of that card. */
+export function tinantaHeadClass(pada, atAgama) {
+  const tint = atAgama ? AT_AGAMA_HEAD : HEAD;
+  return `px-2 py-1 text-center text-base font-medium text-vt-card-head-fg ${tint}`;
+}
+
+/** The classes of the table of the forms inside that card. */
+export const TINANTA_TABLE = "w-full table-fixed text-left text-lg";
+
+/** The classes of a cell of that table. */
+export const TINANTA_CELL = "border-t border-vt-line px-2 py-1";

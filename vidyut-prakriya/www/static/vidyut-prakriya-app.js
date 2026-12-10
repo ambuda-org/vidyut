@@ -20,7 +20,7 @@
 
 import { ALWAYS_SHOWN_SUTRAS, elidedHtml, isAlwaysShownStep, samjnaHtml, stepRows, termsToShow, toggleSamjnas, withArthaHighlight } from './lisp-steps.js';
 import { VidyutWidget } from './vidyut-widget.js';
-import { PADA_LABELS, PREVIEW_KRTS, UNADI_PRATYAYAS, defaultOpenSections, krdantaPreview, lakaraClass, tinantaTableClass, unadiLabel, withOpen } from './dhatu-page.js';
+import { PADA_LABELS, PREVIEW_KRTS, UNADI_PRATYAYAS, defaultOpenSections, krdantaPreview, lakaraClass, tinantaHeadClass, tinantaTableClass, TINANTA_TABLE, TINANTA_CELL, unadiLabel, withOpen } from './dhatu-page.js';
 import { parseShabdas, filterShabdas } from './shabdapatha.js';
 import { suggest, applySuggestion, caretPosition, parenSegments, newlineWithIndent, closeParenIndent, formatLisp } from "./lisp-complete.js";
 import { initWasm, Krt, Unadi, Gana, Vidyut, Lakara, Prayoga, Purusha, Vacana, DhatuPada, Sanadi, Antargana } from "./vidyut-prakriya.js";
@@ -356,6 +356,8 @@ const App = () => ({
                 toggleSamjnas(button);
             }
         });
+
+        this.watchStickyOffset();
 
         // Initialize WASM environment.
         await initWasm();
@@ -1002,6 +1004,8 @@ const App = () => ({
             script: this.subantaScript(),
             // The "Main Sutras" box of the page.
             mainRules: this.skipCommonSutras,
+            // The button back to the table sits beside the button of the word.
+            backTarget: this.$refs.subantaBack,
             ...(reset ? { view: 'table' } : {}),
         };
         if (subantaHandle) {
@@ -1032,9 +1036,9 @@ const App = () => ({
 
     tab(s) {
         if (s === this.activeTab) {
-            return "font-bold p-2 bg-vt-pill-hover rounded text-vt-pill-fg";
+            return "font-bold p-2 bg-vt-card-head-bg rounded text-vt-card-head-fg";
         } else {
-            return "";
+            return "p-2 rounded hover:bg-vt-tab-hover";
         }
     },
 
@@ -1275,9 +1279,9 @@ const App = () => ({
                 return ["opacity-40"];
             }
         } else if (samjna.has(code)) {
-            return ["bg-vt-samjna-row"];
+            return ["[&>td:nth-child(2)]:text-vt-samjna-text", "[&>td:nth-child(2)]:font-semibold", "[&>td:nth-child(2)]:border-l-[3px]", "[&>td:nth-child(2)]:border-l-vt-samjna-rail"];
         } else if (reversible.has(code)) {
-            return ["bg-vt-reversible-row"];
+            return ["[&>td:nth-child(2)]:text-vt-reversible-text", "[&>td:nth-child(2)]:font-semibold", "[&>td:nth-child(2)]:border-l-[3px]", "[&>td:nth-child(2)]:border-l-vt-reversible-rail"];
         } else {
             return [];
         }
@@ -1523,9 +1527,29 @@ const App = () => ({
         return lakaraClass(this.isAtAgamaLakara(la));
     },
 
-    // The classes of a table from `tinantaTables` of the lakara `la`.
+    // The classes of the card of a table from `tinantaTables` of the lakara `la`, of its title
+    // bar, of its table and of a cell (see `tinantaTableClass`).
     tinantaTableClass(table, la) {
         return tinantaTableClass(table.pada, this.isAtAgamaLakara(la));
+    },
+    tinantaHeadClass(table, la) {
+        return tinantaHeadClass(table.pada, this.isAtAgamaLakara(la));
+    },
+    tinantaTableOnly: TINANTA_TABLE,
+    tinantaCell: TINANTA_CELL,
+
+    // Keeps `--vt-sticky-top` the height of the sticky row of tabs, so that the sticky header of
+    // a dhatu sits just below it, even when the options wrap onto a second line.
+    watchStickyOffset() {
+        const row = document.getElementById('sticky-row');
+        if (!row) {
+            return;
+        }
+        const set = () => document.documentElement.style.setProperty('--vt-sticky-top', row.offsetHeight + 'px');
+        set();
+        if (window.ResizeObserver) {
+            new ResizeObserver(set).observe(row);
+        }
     },
 });
 

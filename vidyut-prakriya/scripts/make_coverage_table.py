@@ -67,9 +67,9 @@ def percent(part, whole):
 
 
 def make_table(sutras, cited):
-    cell = '<td class="border px-2 py-1 text-right whitespace-nowrap">'
-    head = '<th class="border px-2 py-1 text-right whitespace-nowrap">'
-    label = '<th scope="row" class="border px-2 py-1 text-left">'
+    cell = '<td class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">'
+    head = '<th class="border border-vt-line px-2 py-1 text-right whitespace-nowrap">'
+    label = '<th scope="row" class="border border-vt-line px-2 py-1 text-left">'
 
     rows = []
     for adhyaya in range(1, 9):
@@ -88,8 +88,8 @@ def make_table(sutras, cited):
 
     done = len(sutras & cited)
     foot = (
-        f'<tr class="font-bold bg-slate-100">{label}Total</th>'
-        f'<td class="border px-2 py-1" colspan="4"></td>'
+        f'<tr class="font-bold bg-vt-pill-hover text-vt-card-head-fg">{label}Total</th>'
+        f'<td class="border border-vt-line px-2 py-1" colspan="4"></td>'
         f"{cell}{done}/{len(sutras)}</td>{cell}{percent(done, len(sutras))}</td></tr>"
     )
 
@@ -99,7 +99,7 @@ def make_table(sutras, cited):
     lines = [
         '<div class="overflow-x-auto">',
         '  <table class="w-full border-collapse text-sm">',
-        f'    <thead class="bg-slate-100"><tr>{header}</tr></thead>',
+        f'    <thead class="bg-vt-card-head-bg text-vt-card-head-fg"><tr>{header}</tr></thead>',
         "    <tbody>",
         *(f"      {row}" for row in rows),
         "    </tbody>",

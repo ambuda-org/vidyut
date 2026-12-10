@@ -16,9 +16,9 @@
 
 :root {
   /* Page */
-  --vt-page-bg: #f8fafc;
+  --vt-page-bg: #fbf7ea;
   --vt-surface: #ffffff;
-  --vt-header-bg: #f1f5f9;
+  --vt-header-bg: #f3ead0;
   --vt-line: #e2e8f0;
   --vt-border: #cbd5e1;
   --vt-muted: #64748b;
@@ -33,6 +33,13 @@
   --vt-zebra: rgba(255, 255, 255, .6);
   --vt-zebra-plain: #f8fafc;
   --vt-paradigm-bg: #ffffff;
+  /* The title bar of a table card, and the sticky header of the dhatu tab (warm tan) */
+  --vt-card-head-bg: #e6d9b8;
+  --vt-card-head-fg: #3b2f14;
+  --vt-cell-bg: #f8fafc;
+  /* The thin line on top of the card of each pada, the only color that tells the two apart */
+  --vt-pada-para-accent: #7aa7cf;
+  --vt-pada-atma-accent: #82b58f;
 
   /* Links */
   --vt-link: #2563eb;
@@ -42,34 +49,47 @@
   --vt-number-link-hover: #1e3a8a;
 
   /* Pills (closed lakaras) */
-  --vt-pill-bg: #f0f9ff;
-  --vt-pill-hover: #e0f2fe;
-  --vt-pill-line: #bae6fd;
-  --vt-pill-fg: #075985;
-  --vt-pill-fg-open: #0c4a6e;
-  --vt-pill-marker: #38bdf8;
+  --vt-pill-bg: #f6eed6;
+  --vt-pill-hover: #efe3bf;
+  --vt-pill-line: #e2d3a6;
+  --vt-pill-fg: #5b4a22;
+  --vt-pill-fg-open: #3b2f14;
+  --vt-pill-marker: #b8975a;
+  /* Buttons and tabs: a bronze main button, a cream secondary one, a hover tan for the tabs */
+  --vt-btn-bg: #7a5a24;
+  --vt-btn-hover: #5f4519;
+  --vt-btn-fg: #ffffff;
+  --vt-btn-ring: #d8c693;
+  --vt-btn-alt-bg: #fffdf6;
+  --vt-btn-alt-fg: #7a5a24;
+  --vt-btn-alt-line: #d8c693;
+  --vt-btn-alt-hover: #f3ead0;
+  --vt-tab-hover: #f1e8cc;
 
   /* Tables of parasmaipada, Atmanepada and mA-yoga */
   --vt-para-bg: #f0f9ff;
   --vt-para-line: #bae6fd;
   --vt-atma-bg: #ecfdf5;
   --vt-atma-line: #a7f3d0;
-  --vt-amber-bg: #fff7ed;
-  --vt-amber-line: #fed7aa;
-  --vt-amber-line-strong: #fdba74;
-  --vt-amber-hover: #ffedd5;
+  --vt-amber-bg: #fbe9e1; /* a soft terracotta: the lakaras of mA-yoga stand out from the cream pills */
+  --vt-amber-line: #f0cdbd;
+  --vt-amber-line-strong: #e8b9a3;
+  --vt-amber-hover: #f6dccf;
 
   /* Prakriya */
   --vt-changed: #b91c1c;
   --vt-faint: #9ca3af;
   --vt-artha: #f97316;
-  --vt-step-hover: #f0f9ff;
-  --vt-samjna-row: #d9f99d;
-  --vt-reversible-row: #ffedd5;
-  --vt-on-highlight: inherit;
+  --vt-step-hover: #f6efd9;
+  /* The wording of a samjna sutra (1.2.46, ...) and of a reversible one (7.2.67) */
+  --vt-samjna-text: #2f7d32;
+  --vt-reversible-text: #b5472a;
+  /* The 3px bar on the left of that cell */
+  --vt-samjna-rail: #8fb573;
+  --vt-reversible-rail: #e8b9a3;
   --vt-dhatu-row: #f8fafc;
-  --vt-break-row: #e2e8f0;
-  --vt-break-fg: #334155;
+  --vt-break-row: #dfe8d2;
+  --vt-break-fg: #3d4a2f;
   --vt-src-green: #22c55e;
   --vt-src-orange: #f97316;
   --vt-samjna-toggle: #2563eb;
@@ -95,14 +115,22 @@
     --vt-rowlabel-fg: #cbd5e1;
     --vt-zebra-plain: #172033;
     --vt-paradigm-bg: #1e293b;
+    --vt-card-head-bg: #3f3620;
+    --vt-card-head-fg: #f3ead0;
+    --vt-cell-bg: #172033;
+    --vt-pada-para-accent: #5b87ad;
+    --vt-pada-atma-accent: #5f9a6d;
     --vt-link: #93c5fd;
     --vt-form-link: #e2e8f0;
     --vt-form-link-hover: #93c5fd;
     --vt-step-hover: #1e293b;
-    --vt-on-highlight: #0f172a;
+    --vt-samjna-text: #a9d98c;
+    --vt-reversible-text: #f0b49e;
+    --vt-samjna-rail: #5f9a6d;
+    --vt-reversible-rail: #a86a52;
     --vt-dhatu-row: #0f172a;
-    --vt-break-row: #334155;
-    --vt-break-fg: #e2e8f0;
+    --vt-break-row: #2f3d2a;
+    --vt-break-fg: #dbe6cf;
     --vt-samjna-toggle: #93c5fd;
     --vt-samjna-old: #9ca3af;
     --vt-error-bg: #450a0a;
