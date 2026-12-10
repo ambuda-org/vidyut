@@ -417,6 +417,13 @@ fn sutra_7_4_33() {
     assert_has_tip(&[], &kyac("KawvA"), Lat, &["KawvIyati"]);
     assert_has_tip(&[], &kyac("mAlA"), Lat, &["mAlIyati"]);
 }
+#[test]
+fn sutra_7_4_34() {
+    let kyac = |prati| sanadi(phit(prati), Sanadi::kyac);
+    assert_has_tip(&[], &kyac("aSana"), Lat, &["aSanAyati", "aSanIyati"]);
+    assert_has_tip(&[], &kyac("Dana"), Lat, &["DanAyati", "DanIyati"]);
+    assert_has_tip(&[], &kyac("udaka"), Lat, &["udakIyati", "udanyati"]);
+}
 
 #[test]
 fn sutra_7_4_40() {

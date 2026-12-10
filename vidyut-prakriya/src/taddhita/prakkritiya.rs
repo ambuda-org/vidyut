@@ -58,8 +58,7 @@ pub fn run(tp: &mut TaddhitaPrakriya) {
 
     tp.with_context(TadarthamVikrtehPrakrtau, |tp| {
         let prati = tp.prati();
-        let pratipadika = tp.nyap_pratipadika();
-        if pratipadika.has_text_in(&["Cadis", "upaDi", "bAli"]) {
+        if prati.has_text_in(&["Cadis", "upaDi", "bAli"]) {
             tp.try_add("5.1.13", QaY);
         } else if prati.has_text_in(&["fzaBa", "upAnah"]) {
             tp.try_add("5.1.14", Yya);

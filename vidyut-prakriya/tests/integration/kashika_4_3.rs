@@ -227,6 +227,56 @@ fn sutra_4_3_58() {
 }
 
 #[test]
+fn varttika_4_3_60_3() {
+    // lokottarapadAcca
+    let check = |samasa: vidyut_prakriya::args::Samasa, expected: &str| {
+        assert_has_artha_taddhita(&samasa, TatraBhava, T::WaY, &[expected]);
+    };
+    check(karmadharaya("para", "loka"), "pAralOkika");
+    check(bahuvrihi("para", "loka", true), "pAralOkika");
+
+    use vidyut_prakriya::args::{
+        Linga, Pratipadika, SamasaType, Slp1String, Subanta, Vacana, Vibhakti,
+    };
+    let iha = Subanta::avyaya(Pratipadika::avyaya(Slp1String::from("iha").expect("ok")));
+    let loka = Pratipadika::basic(Slp1String::from("loka").expect("ok"));
+    let ihaloka = samasa(
+        SamasaType::Karmadharaya,
+        vec![
+            iha,
+            Subanta::new(loka, Linga::Pum, Vibhakti::Prathama, Vacana::Eka),
+        ],
+    );
+    check(ihaloka, "EhalOkika");
+
+    // The last member is not `loka`.
+    assert_has_artha_taddhita(&karmadharaya("loka", "para"), TatraBhava, T::WaY, &[]);
+}
+
+#[test]
+fn varttika_4_3_60_4() {
+    // UrDvadehAcca
+    use vidyut_prakriya::args::{
+        Linga, Pratipadika, SamasaType, Slp1String, Subanta, Vacana, Vibhakti,
+    };
+    let avyaya =
+        |text: &str| Subanta::avyaya(Pratipadika::avyaya(Slp1String::from(text).expect("ok")));
+    let noun = |text: &str| {
+        let basic = Pratipadika::basic(Slp1String::from(text).expect("ok"));
+        Subanta::new(basic, Linga::Napumsaka, Vibhakti::Panchami, Vacana::Eka)
+    };
+    let check = |first: &str, last: &str, expected: &[&str]| {
+        let s = samasa(SamasaType::Avyayibhava, vec![avyaya(first), noun(last)]);
+        assert_has_artha_taddhita(&s, TatraBhava, T::WaY, expected);
+    };
+    check("UrDva", "deha", &["OrDvadehika"]);
+    // The first member is not `UrDva`.
+    check("iha", "deha", &[]);
+    // The last member is not `deha`.
+    check("UrDva", "gfha", &[]);
+}
+
+#[test]
 fn sutra_4_3_61() {
     assert_has_artha_taddhita("parigrAma", TatraBhava, T::WaY, &["pArigrAmika"]);
     assert_has_artha_taddhita("anugrAma", TatraBhava, T::WaY, &["AnugrAmika"]);
@@ -250,7 +300,6 @@ fn sutra_4_3_63() {
     assert_blocked("cavarga", TatraBhava, T::aR);
 }
 
-#[ignore]
 #[test]
 fn sutra_4_3_65() {
     assert_has_artha_taddhita("karRa", TatraBhava, T::kan, &["karRaka"]);
@@ -427,6 +476,11 @@ fn sutra_4_3_135() {
     assert_has_artha_taddhita("tittiri", TasyaVikara, T::aR, &["tEttira"]);
     assert_has_artha_taddhita("murva", TasyaVikara, T::aR, &["mOrva"]);
     assert_has_artha_taddhita("karIra", TasyaVikara, T::aR, &["kArIra"]);
+
+    // The avayava sense (no restriction on the base yet).
+    assert_has_artha_taddhita("kapota", TasyaAvayava, T::aR, &["kApota"]);
+    assert_has_artha_taddhita("mayUra", TasyaAvayava, T::aR, &["mAyUra"]);
+    assert_has_artha_taddhita("karIra", TasyaAvayava, T::aR, &["kArIra"]);
 }
 
 #[test]

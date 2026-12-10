@@ -68,7 +68,6 @@ fn sk_2577() {
     assert_has_tip(&[], &nic(&ju), Lun, &["ajIjavat"]);
 }
 
-#[ignore]
 #[test]
 fn sk_2578() {
     let sru = d("sru\\", Bhvadi);
@@ -95,7 +94,6 @@ fn sk_2579() {
     assert_has_tip(&["aDi"], &nic(&i), Lun, &["aDyajIgapat", "aDyApipat"]);
 }
 
-#[ignore]
 #[test]
 fn sk_2580() {
     let stanbh = nic(&d("stanBu~", Kryadi));

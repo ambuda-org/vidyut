@@ -118,6 +118,8 @@ pub struct Subanta {
     vibhakti: Vibhakti,
     vacana: Vacana,
     is_avyaya: bool,
+    #[cfg_attr(feature = "serde", serde(default))]
+    is_bhashita_pumska: bool,
 }
 
 impl Subanta {
@@ -135,7 +137,19 @@ impl Subanta {
             vibhakti,
             vacana,
             is_avyaya: false,
+            is_bhashita_pumska: false,
         }
+    }
+
+    /// Sets whether the pratipadika is *bhāṣitapuṃska*, i.e. it is also used in the masculine
+    /// with the same meaning. The default is `false`.
+    ///
+    /// If this is true and the pratipadika is a neuter ik-stem, then *tṛtīyādiṣu bhāṣitapuṃskam
+    /// puṃvad gālavasya* (7.1.74) can optionally treat it like a masculine before an *ac*-initial
+    /// vibhakti from the instrumental onward. Example: `BUri` has both `BUriRA` and `BUryA`.
+    pub fn with_bhashita_pumska(mut self, val: bool) -> Self {
+        self.is_bhashita_pumska = val;
+        self
     }
 
     /// Defines a *subanta* that is also an *avyaya*.
@@ -147,6 +161,7 @@ impl Subanta {
             vibhakti: Vibhakti::Prathama,
             vacana: Vacana::Eka,
             is_avyaya: true,
+            is_bhashita_pumska: false,
         }
     }
 
@@ -179,6 +194,11 @@ impl Subanta {
     pub fn is_avyaya(&self) -> bool {
         self.is_avyaya
     }
+
+    /// Returns whether or not the pratipadika is *bhāṣitapuṃska* (see `with_bhashita_pumska`).
+    pub fn is_bhashita_pumska(&self) -> bool {
+        self.is_bhashita_pumska
+    }
 }
 
 /// Convenience struct for building a `SubantaArgs` struct.
@@ -188,6 +208,7 @@ pub struct SubantaBuilder {
     linga: Option<Linga>,
     vacana: Option<Vacana>,
     vibhakti: Option<Vibhakti>,
+    is_bhashita_pumska: bool,
 }
 
 impl SubantaBuilder {
@@ -215,6 +236,12 @@ impl SubantaBuilder {
         self
     }
 
+    /// Sets whether the pratipadika is *bhāṣitapuṃska* (7.1.74). The default is `false`.
+    pub fn bhashita_pumska(&mut self, val: bool) -> &mut Self {
+        self.is_bhashita_pumska = val;
+        self
+    }
+
     /// Converts the arguments in this builder into a `SubantaArgs` struct.
     ///
     /// `build()` will fail if any args are missing.
@@ -237,6 +264,7 @@ impl SubantaBuilder {
                 _ => return Err(Error::missing_required_field("vibhakti")),
             },
             is_avyaya: false,
+            is_bhashita_pumska: self.is_bhashita_pumska,
         })
     }
 }

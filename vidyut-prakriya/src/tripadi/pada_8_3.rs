@@ -11,11 +11,13 @@ use crate::core::operators as op;
 use crate::core::Prakriya;
 use crate::core::Rule;
 use crate::core::Rule::Varttika;
+use crate::core::Stage;
 use crate::core::Tag as T;
 use crate::core::Term;
 use crate::it_samjna;
 use crate::sounds as al;
 use crate::sounds::{s, Set, AC, HAL, IK, JHAL};
+use crate::tripadi::do_ru_adesha;
 
 const IN1: Set = s(&["iR"]);
 const IN2: Set = s(&["iR2"]);
@@ -28,17 +30,23 @@ const CHAV: Set = s(&["Cav"]);
 const AA: Set = s(&["a"]);
 const AM: Set = s(&["am"]);
 const ASH: Set = s(&["aS"]);
+const SHAR_VISARGA: Set = s(&["Sar", "H"]);
 
-fn do_ru_adesha(rule: impl Into<Rule>, p: &mut Prakriya, i: usize) {
-    p.run_at(rule, i, |t| {
-        t.set_antya("ru~");
-        t.add_tag(T::Ru);
-    });
-    // Delete nasal vowel of "ru~".
-    p.run_at("1.3.2", i, |t| {
-        t.set_antya("");
-        t.set_antya("");
-    });
+/// Returns whether `t` ends in an `iR` or `ku` sound, which is the nimitta of the ShatvA rules.
+///
+/// By 8.3.58, one visarjanIya or Sar sound may come between the nimitta and the `s`. An upasarga
+/// such as `dus` or `nis` has such a sound at its end (`duH`, `dus`), so we allow it for
+/// upasargas.
+fn is_inku_for_shatva(t: &Term) -> bool {
+    t.has_antya(IN_KU) || (t.is_upasarga() && t.has_upadha(IN_KU) && t.has_antya(SHAR_VISARGA))
+}
+
+/// Returns whether a pada boundary of a vakya lies between the term at `i_nimitta` and the later
+/// term at `i_term`. The `iR`/`ku` nimitta of the shatva rules must be in the same pada as the `s`.
+fn crosses_pada(p: &Prakriya, i_nimitta: usize, i_term: usize) -> bool {
+    p.pada_ends()
+        .iter()
+        .any(|&i_end| i_end >= i_nimitta && i_end < i_term)
 }
 
 fn try_na_adesha(p: &mut Prakriya) -> Option<()> {
@@ -55,6 +63,8 @@ fn try_na_adesha(p: &mut Prakriya) -> Option<()> {
             && n.has_adi(CHAV)
             && n.has_at(1, AM)
             && !c.has_text("praSAn")
+            // A finished pada of a vakya keeps the `n` that is inside it.
+            && !p.is_inside_derived_pada(i, true)
         {
             do_ru_adesha("8.3.7", p, i);
         } else {
@@ -70,11 +80,17 @@ fn try_na_adesha(p: &mut Prakriya) -> Option<()> {
     Some(())
 }
 
+/// Returns whether the term before `i` (skipping empty terms) ends in an `a`-varna.
+fn i_prev_has_a(p: &Prakriya, i: usize) -> bool {
+    p.find_prev_where(i, |t| !t.is_empty())
+        .is_some_and(|k| p.has(k, |t| t.has_antya(AA)))
+}
+
 fn try_ra_lopa(p: &mut Prakriya) -> Option<()> {
     for i in 0..p.terms().len() {
         let j = p.next_not_empty(i);
         let is_avasane = j.is_none();
-        let is_khari = j.map_or(false, |j| p.has(j, |t| t.has_adi(KHAR)));
+        let is_khari = j.is_some_and(|j| p.has(j, |t| t.has_adi(KHAR)));
 
         // 8.3.15
         // TODO: next pada
@@ -84,7 +100,7 @@ fn try_ra_lopa(p: &mut Prakriya) -> Option<()> {
             continue;
         }
 
-        if j.map_or(false, |j| p.has(j, |t| t.has_adi('r'))) {
+        if j.is_some_and(|j| p.has(j, |t| t.has_adi('r'))) {
             p.run_at("8.3.14", i, op::antya(""));
             let mut j = i;
             let mut c = p.get(j)?;
@@ -118,7 +134,7 @@ fn try_ra_lopa(p: &mut Prakriya) -> Option<()> {
         }
 
         if p.is_pada(i) && (is_avasane || is_khari) {
-            if j.map_or(false, |j| p.has(j, |t| t.is_sup())) {
+            if j.is_some_and(|j| p.has(j, |t| t.is_sup())) {
                 if p.has(i, |t| t.has_tag(T::Ru)) {
                     // payaHsu, ...
                     p.run_at("8.3.16", i, |t| t.set_antya("H"));
@@ -134,27 +150,40 @@ fn try_ra_lopa(p: &mut Prakriya) -> Option<()> {
         }
     }
 
-    xy_rule(
-        p,
-        |x, y| {
-            x.has_antya('r')
-                && x.has_tag(T::Ru)
-                && (x.has_u_in(&["Bos", "Bagos", "aGos"]) || x.has_upadha(AA))
-                && y.has_adi(ASH)
-        },
-        |p, i, j| {
-            p.run_at("8.3.17", i, |t| t.set_antya("y"));
-            if p.has(j, |t| t.has_adi(AC)) {
-                // Though technically optional, avoid including other rules to prevent creating
-                // noisy output.
-                p.run_at("8.3.19", i, |t| t.set_antya(""));
-            } else {
-                p.run_at("8.3.22", i, |t| t.set_antya(""));
-            }
-        },
-    );
+    // `ru` can also be a term of its own, with the `a` in the previous term (rAma + ru~).
+    for i in 0..p.terms().len() {
+        let j = match p.next_not_empty(i) {
+            Some(j) => j,
+            None => break,
+        };
+        let is_match = p.has(i, |t| {
+            t.has_antya('r')
+                && t.has_tag(T::Ru)
+                && (t.has_u_in(&["Bos", "Bagos", "aGos"])
+                    || t.has_upadha(AA)
+                    || (t.has_text("r") && i_prev_has_a(p, i)))
+        }) && p.has(j, |t| t.has_adi(ASH));
+        if !is_match {
+            continue;
+        }
+
+        p.run_at("8.3.17", i, |t| t.set_antya("y"));
+        if p.has(j, |t| t.has_adi(AC)) {
+            // Though technically optional, avoid including other rules to prevent creating
+            // noisy output.
+            p.run_at("8.3.19", i, |t| t.set_antya(""));
+        } else {
+            p.run_at("8.3.22", i, |t| t.set_antya(""));
+        }
+    }
 
     Some(())
+}
+
+/// Returns whether the final sound of the term at `i` comes from a sup that an aluk-samasa kept
+/// (hotuHputra). It is a pratyaya's visarga, so 8.3.41 (`apratyayasya`) does not apply.
+fn visarga_is_from_aluk_sup(p: &Prakriya, i: usize) -> bool {
+    p.has(i + 1, |t| t.is_sup() && t.has_tag(T::Aluk))
 }
 
 /// Converts "m" and "n" to the anusvara when a consonant follows.
@@ -181,6 +210,7 @@ fn try_mn_to_anusvara(p: &mut Prakriya) -> Option<()> {
             let t_x = ip.term_at(i_x);
 
             if t_x.is_pada() && ip.is_term_end(i_x)
+                || ip.p.is_inside_derived_pada(i_x.i_term, ip.is_term_end(i_x))
                 || t_x.is(Unadi::qumsun)
                 || t_x.has_text("pums") && !ip.p.has(i_x.i_term + 1, |t| t.is_pada())
             {
@@ -196,16 +226,138 @@ fn try_mn_to_anusvara(p: &mut Prakriya) -> Option<()> {
     Some(())
 }
 
+/// Adds `Duw` after a pada-final `q` (8.3.29) or `n` (8.3.30) when `s` follows. The augment is
+/// optional.
+///
+/// Example: `Svaliw sAye -> Svaliw tsAye`, `BavAn sAye -> BavAnt sAye`
+///
+/// (8.3.29 - 8.3.30)
 fn try_add_dhut_agama(p: &mut Prakriya) -> Option<()> {
     for i in 0..p.terms().len() {
         let j = p.next_not_empty(i)?;
         let x = p.get(i)?;
         let y = p.get(j)?;
-        if p.is_pada(i) && x.has_antya('q') && y.has_adi('s') {
-            p.optionally("8.3.29", |rule, p| {
-                p.insert(j, A::Duw);
+        if !(p.is_pada(i) && y.has_adi('s')) {
+            continue;
+        }
+        let rule = if x.has_antya('q') {
+            "8.3.29"
+        } else if x.has_antya('n') && !y.is_pratyaya() {
+            // The `s` must begin a following pada (nakArAntAt padAd uttarasya sakArasya), so a
+            // sup or tin pratyaya after a pada-stem does not count. Example: `suhin + su`.
+            "8.3.30"
+        } else {
+            continue;
+        };
+        p.optionally(rule, |rule, p| {
+            p.insert_ending_pada(j, A::Duw);
+            p.step(rule);
+            it_samjna::run(p, j).ok();
+        });
+    }
+
+    Some(())
+}
+
+/// Doubles a pada-final `N`, `R` or `n` that follows a short vowel when a vowel begins the next
+/// pada. `N` takes `Nuw`, `R` takes `Ruw` and `n` takes `nuw` (yathAsaNkhya). The rule is nityam.
+///
+/// Example: `pratyaN Aste -> pratyaNN Aste`, `kurvan Aste -> kurvann Aste`
+///
+/// (8.3.32)
+fn try_nuw_agama(p: &mut Prakriya) -> Option<()> {
+    for i in 0..p.terms().len() {
+        let j = p.next_not_empty(i)?;
+        let x = p.get(i)?;
+        let y = p.get(j)?;
+        // `y` must begin a separate pada. Inside a samasa, the pada-ness of a member is marked by
+        // an empty (lupta) sup between the members, so there `j != i + 1`.
+        if !(j == i + 1 && p.is_pada(i) && y.has_adi(AC) && !y.is_pratyaya()) {
+            continue;
+        }
+        let agama = match x.antya() {
+            Some('N') => A::Nuw,
+            Some('R') => A::Ruw,
+            Some('n') => A::nuw,
+            _ => continue,
+        };
+
+        // The sound before the final one might be in an earlier term.
+        let text: String = p.terms()[..=i].iter().map(|t| t.text.as_str()).collect();
+        let is_hrasva_before = text.chars().rev().nth(1).is_some_and(al::is_hrasva);
+        if is_hrasva_before {
+            p.insert_ending_pada(j, agama);
+            p.step("8.3.32");
+            it_samjna::run(p, j).ok();
+        }
+    }
+
+    Some(())
+}
+
+/// Adds `tuk` after a pada-final `n` when `S` follows. The augment is optional and joins the
+/// preceding pada ("pUrvAnta").
+///
+/// Example: `BavAn Sete -> BavAnt Sete`
+///
+/// (8.3.31)
+fn try_tuk_agama(p: &mut Prakriya) -> Option<()> {
+    for i in 0..p.terms().len() {
+        let j = p.next_not_empty(i)?;
+        let x = p.get(i)?;
+        let y = p.get(j)?;
+        // The `S` must begin a following pada, so a pratyaya does not count.
+        if p.is_pada(i) && x.has_antya('n') && y.has_adi('S') && !y.is_pratyaya() {
+            p.optionally("8.3.31", |rule, p| {
+                p.insert_ending_pada(j, A::tuk);
                 p.step(rule);
+                if let Some(t) = p.get_mut(j) {
+                    t.add_tag(T::Pada);
+                }
                 it_samjna::run(p, j).ok();
+            });
+        }
+    }
+
+    Some(())
+}
+
+/// Adds `kuk` after a pada-final `N` and `wuk` after a pada-final `R` when a `Sar` sound follows.
+/// The pairing is yathAsaNkhya, and each augment is optional. Optionally, the varttika then
+/// replaces the augment with its aspirate (`K`, `W`).
+///
+/// Example: `prAN Sete -> prANk Sete`, `vaR Sete -> vaRw Sete`
+///
+/// (8.3.28, varttika 8.3.28.1)
+fn try_kuk_wuk_agama(p: &mut Prakriya) -> Option<()> {
+    for i in 0..p.terms().len() {
+        let j = p.next_not_empty(i)?;
+        let x = p.get(i)?;
+        let y = p.get(j)?;
+        if !(p.is_pada(i) && y.has_adi(SHAR)) {
+            continue;
+        }
+        let (agama, dvitiya) = if x.has_antya('N') {
+            (A::kuk, "K")
+        } else if x.has_antya('R') {
+            (A::wuk, "W")
+        } else {
+            continue;
+        };
+        let added = p.optionally("8.3.28", |rule, p| {
+            p.insert_ending_pada(j, agama);
+            p.step(rule);
+            // The augment is part of the preceding pada ("pUrvAnta").
+            if let Some(t) = p.get_mut(j) {
+                t.add_tag(T::Pada);
+            }
+            it_samjna::run(p, j).ok();
+        });
+        if added {
+            // "chayo dvitIyAH Sari pOzkarasAdeH"
+            p.optional_run_at(Varttika("8.3.28.1"), j, |t| {
+                t.set_antya(dvitiya);
+                t.add_tag(T::FlagpOzkarasAde);
             });
         }
     }
@@ -235,7 +387,7 @@ fn try_visarjaniyasya(p: &mut Prakriya) -> Option<()> {
         } else if y.has_adi(KU_PU) {
             if x.has_u_in(&["namas", "puras"]) && x.is_gati() {
                 p.run_at("8.3.40", i_x, |t| t.set_antya("s"));
-            } else if is_it_ut_upadha(x) && !x.is_pratyaya() {
+            } else if is_it_ut_upadha(x) && !x.is_pratyaya() && !visarga_is_from_aluk_sup(p, i_x) {
                 p.run_at("8.3.41", i_x, |t| t.set_antya("z"));
             } else if x.has_u("tiras") && x.is_gati() {
                 p.optional_run_at("8.3.42", i_x, |t| t.set_antya("s"));
@@ -279,13 +431,6 @@ impl<'a> ShaPrakriya<'a> {
             index: CharIndex { i_term, i_char },
             done: false,
         }
-    }
-
-    fn prev(&self) -> Option<&Term> {
-        let i_prev = self
-            .p
-            .find_prev_where(self.index.i_term, |t| !t.is_empty())?;
-        self.p.get(i_prev)
     }
 
     /// Returns a reference to the current term.
@@ -364,7 +509,7 @@ fn run_shatva_rules_at_char_index(sp: &mut ShaPrakriya) -> Option<()> {
     let maybe_i_upasarga = sp.p.find_prev_where(i_term, |t| t.is_upasarga());
     let inku = if let Some(i) = maybe_i_upasarga {
         let upasarga = sp.p.get(i).expect("ok");
-        upasarga.has_antya(IN_KU)
+        is_inku_for_shatva(upasarga)
     } else {
         false
     };
@@ -462,7 +607,6 @@ fn run_shatva_rules_at_char_index(sp: &mut ShaPrakriya) -> Option<()> {
             ("zwu\\Y", Adadi),
             ("zwuBu~\\", Bhvadi),
             ("zWA\\", Bhvadi),
-            // TODO: senaya (senA + Ric)
             ("ziDa~", Bhvadi),
             ("ziDU~", Bhvadi),
             ("zi\\ca~^", Tudadi),
@@ -480,7 +624,7 @@ fn run_shatva_rules_at_char_index(sp: &mut ShaPrakriya) -> Option<()> {
         ];
 
         let prev = sp.p.get(i_prev)?;
-        let inku = prev.has_antya(IN_KU);
+        let inku = is_inku_for_shatva(prev);
         let has_dhatu_in = |d: &Term, items: &[(&str, Gana)]| {
             items.iter().any(|(u, g)| d.has_gana(*g) && d.has_u(u))
         };
@@ -515,7 +659,14 @@ fn run_shatva_rules_at_char_index(sp: &mut ShaPrakriya) -> Option<()> {
             // Avoid `else if` here so we can match svanj again (pratyazvaNkta)
             let term = sp.term();
             let prev = sp.p.get(i_prev)?;
-            if inku && has_dhatu_in(term, SU_ADI) {
+            // senaya: the nama-dhatu `senA + Ric`. Its base `sen` and the `Ric` are separate terms.
+            let is_senaya = term.is_pratipadika()
+                && term.has_text("sen")
+                && sp
+                    .p
+                    .next_not_empty(i_term)
+                    .is_some_and(|j| sp.p.has(j, |t| t.is_nic()));
+            if inku && (has_dhatu_in(term, SU_ADI) || is_senaya) {
                 let is_stha_adi = !has_dhatu_in(term, SU_TO_STUBH);
                 if no_vyavaya || at_vyavaya || (abhyasa_vyavaya && is_stha_adi) {
                     sp.try_shatva("8.3.65");
@@ -603,14 +754,22 @@ fn run_shatva_rules_at_char_index(sp: &mut ShaPrakriya) -> Option<()> {
         let purva = sp.p.get(i_purva)?;
         let uttara = term;
 
-        if purva.has_text("aNguli") && uttara.has_u("saNga") {
+        if sp.index.i_char != 0 {
+            // These rules change only the initial `s` of the uttarapada.
+        } else if purva.has_text_in(&["mAtur", "pitur", "mAtuH", "pituH"]) && uttara.has_u("svasf")
+        {
+            // mAtuHzvasA, mAtuHsvasA
+            sp.optional_try_shatva("8.3.85");
+        } else if purva.has_text("aNguli") && uttara.has_u("saNga") {
             // aNgulizaNga
             sp.try_shatva("8.3.80");
         } else if purva.has_text("BIru") && uttara.has_u("sTAna") {
             // BIruzWAna
             sp.try_shatva("8.3.81");
-        } else if purva.has_text("agni") && uttara.has_u_in(&["stut", "stoma", "soma"]) {
-            // BIruzWAna
+        } else if purva.has_text_in(&["agni", "agnI"])
+            && uttara.has_u_in(&["stut", "stoma", "soma"])
+        {
+            // agnizwut, agnIzoma (after 6.3.27)
             sp.try_shatva("8.3.82");
         } else if purva.has_text_in(&["mAtf", "pitf"]) && uttara.has_u("svasf") {
             // mAtfzvasA, ...
@@ -646,9 +805,11 @@ fn run_shatva_rules_at_char_index(sp: &mut ShaPrakriya) -> Option<()> {
         Some(v) => v.last().has_tag_in(&[T::Pratyaya, T::FlagSaAdeshadi]),
         None => false,
     };
-    let in_koh = match sp.prev() {
-        Some(t) => t.has_antya(IN_KU),
-        None => false,
+    let in_koh = match sp.p.find_prev_where(i_term, |t| !t.is_empty()) {
+        Some(i_prev) if !crosses_pada(sp.p, i_prev, i_term) => {
+            sp.p.has(i_prev, |t| t.has_antya(IN_KU))
+        }
+        _ => false,
     };
     if in_koh && is_apadanta && adesha_pratyaya {
         const SVIDI_SVADI: &[&str] = &[
@@ -690,14 +851,13 @@ fn run_shatva_rules_at_char_index(sp: &mut ShaPrakriya) -> Option<()> {
     }
     let mut is_num_visarjaniya_shar = false;
     let inku = match sp.p.prev_char_index(&sp.index) {
+        // The nimitta must be in the same pada as the `s` (e.g. not the `e` of `guRe` before the
+        // `s` of `asmin` in `guRe'smin`).
+        Some(i_y) if crosses_pada(sp.p, i_y.i_term, i_term) => false,
         Some(i_y) => {
             let y = sp.p.char_at_index(&i_y)?;
             if IN_KU.contains(y) {
-                if sp.index.i_term != i_y.i_term || adesha_pratyaya {
-                    true
-                } else {
-                    false
-                }
+                sp.index.i_term != i_y.i_term || adesha_pratyaya
             } else {
                 let is_num = y == 'M' && sp.p.has(i_y.i_term, |t| t.has_tag(T::FlagNum));
                 is_num_visarjaniya_shar = is_num || y == 'H' || SHAR.contains(y);
@@ -809,7 +969,14 @@ fn try_murdhanya_for_dha_in_tinanta(p: &mut Prakriya) -> Option<()> {
     let dha = tin.has_adi('D');
     let shidhvam_lun_lit = p.get(i - 1)?.has_text("zI") || matches!(la, Lun | Lit);
 
+    // The anga ends at its last sound that is not an Agama. Search no further back than the last
+    // dhatu, so that an upasarga is never taken as the anga when the terms of the dhatu are empty
+    // or Agamas (aDi + A + p + i + Dvam -> aDyApiDvam, not aDyApiQvam).
+    let i_dhatu = p.find_prev_where(i, |t| t.is_dhatu())?;
     let i_anga = p.find_prev_where(i, |t| !t.is_empty() && !t.is_agama())?;
+    if i_anga < i_dhatu {
+        return None;
+    }
     let allow_it_agama_as_in = if shidhvam_lun_lit && dha {
         false // p.op_optional(Rule::Kaumudi("2258"), |_| {})
     } else {
@@ -834,6 +1001,37 @@ fn try_murdhanya_for_dha_in_tinanta(p: &mut Prakriya) -> Option<()> {
     Some(())
 }
 
+/// Optionally deletes the pada-final `y` or `v` that follows an `a`-varna (8.3.19).
+///
+/// This is the `y` or `v` of 6.1.78: vane udakam -> vanay udakam -> vana udakam. The other option
+/// keeps the `y` or `v`. (The `y` of 8.3.17 is handled in `try_ra_lopa`.)
+fn try_lopa_shakalyasya(p: &mut Prakriya) -> Option<()> {
+    // Only for the padas of a vakya. Inside a pada, the `y` or `v` is followed by other terms of
+    // the same pada.
+    if p.stage != Stage::Vakya {
+        return Some(());
+    }
+    for i in 0..p.terms().len() {
+        let j = match p.next_not_empty(i) {
+            Some(j) => j,
+            None => break,
+        };
+        let is_match = p.is_pada(i)
+            && p.has(i, |t| {
+                t.has_tag(T::FlagEcYavayav)
+                    && !t.is_empty()
+                    && (t.has_antya('y') || t.has_antya('v'))
+                    && (t.has_upadha(AA) || (t.text.len() == 1 && i_prev_has_a(p, i)))
+            })
+            && p.has(j, |t| t.has_adi(ASH));
+        if is_match {
+            p.optional_run_at("8.3.19", i, |t| t.set_antya(""));
+        }
+    }
+
+    Some(())
+}
+
 pub fn run(p: &mut Prakriya) {
     // Use `set` for performance to avoid running useless rules.
     let mut set = p.sound_set();
@@ -847,12 +1045,29 @@ pub fn run(p: &mut Prakriya) {
         try_ra_lopa(p);
     }
 
+    if set.contains('y') || set.contains('v') {
+        try_lopa_shakalyasya(p);
+        set = p.sound_set();
+    }
+
     if set.contains_any("mn") {
         try_mn_to_anusvara(p);
     }
 
-    if set.contains('q') {
+    if set.contains_any("NR") {
+        try_kuk_wuk_agama(p);
+    }
+
+    if set.contains_any("qn") {
         try_add_dhut_agama(p);
+    }
+
+    if set.contains_any("nNR") {
+        try_nuw_agama(p);
+    }
+
+    if set.contains('n') {
+        try_tuk_agama(p);
     }
 
     if set.contains_any("rsH") {

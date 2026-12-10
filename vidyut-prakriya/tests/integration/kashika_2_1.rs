@@ -34,6 +34,17 @@ fn sutra_2_1_4() {
 }
 
 #[test]
+fn sutra_2_1_4_kevala() {
+    // A samasa of no other type is only a sandhi of its padas.
+    assert_has_avyaya_kevala("na", "eka", &["nEka"]);
+    assert_has_avyaya_kevala("na", "Una", &["nona"]);
+    assert_has_avyaya_kevala("na", "ISvara", &["neSvara"]);
+
+    // Three padas: the sup of each pada but the last is dropped.
+    assert_has_avyaya_kevala_n("na", &["eka", "mAya"], &["nEkamAya"]);
+}
+
+#[test]
 fn sutra_2_1_5() {
     assert_has_avyayibhava("yaTA", "vfdDa", &["yaTAvfdDam"]);
 }
@@ -275,7 +286,6 @@ fn sutra_2_1_42() {
     // TODO: others
 }
 
-#[ignore]
 #[test]
 fn sutra_2_1_47() {
     let bhukta = create_kta("Bukta", &[], &d("Bu\\ja~", Rudhadi));
@@ -284,6 +294,22 @@ fn sutra_2_1_47() {
     assert_has_saptami_tatpurusha("tatra", &bhukta, &["tatraBukta"]);
     assert_has_saptami_tatpurusha("tatra", &krta, &["tatrakfta"]);
     assert_has_saptami_tatpurusha("tatra", &pita, &["tatrapIta"]);
+}
+
+#[test]
+fn sutra_2_1_51() {
+    // A samahara dvigu is neuter (2.4.17) unless it ends in `a` (4.1.21.1).
+    assert_has_samasas(&dvigu("paYcan", "pAtra", true), &["paYcapAtra"]);
+    assert_has_samasas(&dvigu("tri", "loka", true), &["trilokI"]);
+}
+
+#[test]
+fn sutra_2_1_52() {
+    assert_has_samasas(&dvigu("tri", "loka", false), &["triloka"]);
+    assert_has_samasas(&dvigu("paYcan", "pAtra", false), &["paYcapAtra"]);
+    // The first member must be a numeral.
+    assert_has_samasas(&dvigu("rAma", "loka", false), &[]);
+    assert_has_samasas(&dvigu("rAma", "loka", true), &[]);
 }
 
 #[test]

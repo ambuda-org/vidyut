@@ -8,16 +8,16 @@ If a subanta rule is deeply intertwined with other kinds of rules, we keep it ou
 favor of more generic modules like `angasya.rs`.
 */
 use crate::angasya::{asiddhavat, try_change_cu_to_ku};
-use crate::args::Agama as A;
 use crate::args::BaseKrt as K;
 use crate::args::BaseKrt::kvip;
 use crate::args::Stri as S;
 use crate::args::Sup;
 use crate::args::Taddhita as D;
 use crate::args::Vikarana as V;
+use crate::args::{Aadesha, Agama as A};
 use crate::core::Rule::Varttika;
 use crate::core::{operators as op, Tag};
-use crate::core::{Morph, Prakriya, PrakriyaTag as PT, Rule, Tag as T, Term};
+use crate::core::{Morph, Prakriya, PrakriyaTag as PT, Rule, Tag as T, Term, TermView};
 use crate::it_samjna;
 use crate::samjna;
 use crate::sounds as al;
@@ -40,13 +40,8 @@ fn try_dirgha_adesha_after_num_agama(p: &mut Prakriya) -> Option<()> {
 
     let anga = p.get(i_anga)?;
     let sup = p.get(i_sup)?;
-    let has_nuw_agama = if i_anga + 1 != i_sup {
-        p.get(i_anga + 1)?.is(A::nuw)
-    } else {
-        false
-    };
 
-    if sup.has_text("Am") && has_nuw_agama {
+    if sup.has_text("nAm") {
         if anga.has_text_in(&["tisf", "catasf"]) {
             // No change.
             p.step("6.4.4")
@@ -152,11 +147,14 @@ fn try_dirgha_adesha_before_num_agama(p: &mut Prakriya) -> Option<()> {
     let sau = sup.is(Sup::su);
     let is_atu = anga.has_tag(T::udit) && anga.ends_with("at");
 
-    if sup.is_sarvanamasthana() && !sup.is_sambuddhi() {
-        if (is_atu || anga.ends_with("as")) && sau && !anga.is_dhatu() {
-            let sub = al::to_dirgha(anga.upadha()?)?;
-            p.run_at("6.4.14", i_anga, |t| t.set_upadha_char(sub));
-        }
+    if sup.is_sarvanamasthana()
+        && !sup.is_sambuddhi()
+        && (is_atu || anga.ends_with("as"))
+        && sau
+        && !anga.is_dhatu()
+    {
+        let sub = al::to_dirgha(anga.upadha()?)?;
+        p.run_at("6.4.14", i_anga, |t| t.set_upadha_char(sub));
     }
 
     Some(())
@@ -263,6 +261,11 @@ fn try_sup_adesha(p: &mut Prakriya, i_anga: usize, i_sup: usize) -> Option<()> {
         } else if is_sarvanama && sup.is(Sup::jas) {
             // te, sarve
             op::adesha("7.1.17", p, i_sup, "SI");
+        } else if sup.is(Sup::jas) && p.has(i_anga, |t| t.has_tag(T::FlagDvandvaSarvadi)) {
+            // 1.1.32 viBAzA jasi: katarakatame, katarakatamAH
+            if p.optional_run("1.1.32", |_| {}) {
+                op::adesha("7.1.17", p, i_sup, "SI");
+            }
         }
     } else if anga.is_any_phit(&["yuzmad", "asmad"]) {
         // TODO: old function had a comment that this must follow 7.1.52 for "sAm". Is that still true?
@@ -294,10 +297,8 @@ fn try_sup_adesha(p: &mut Prakriya, i_anga: usize, i_sup: usize) -> Option<()> {
         } else if sup.last().is(Sup::Nasi) {
             // mat, tvat
             op::adesha("7.1.32", p, i_sup, "at");
-        } else if sup.first().has_text("s") && sup.last().is(Sup::Am) {
-            // All three of these lines art part of 7.1.33.
-            let start = sup.start();
-            p.terms_mut().remove(start);
+        } else if sup.first().has_text("sAm") && sup.first().is(Sup::Am) {
+            // Replace sAm with Akam
             op::adesha("7.1.33", p, i_sup, "Akam");
         }
     }
@@ -311,7 +312,7 @@ fn try_add_num_agama_to_anga(p: &mut Prakriya, i_anga: usize) -> Option<()> {
     let napum = p.has_tag(PT::Napumsaka);
 
     let is_ugit = anga.has_tag_in(&[T::udit, T::fdit]);
-    let is_ac_dhatu = i_anga > 0 && p.has(i_anga - 1, |t| t.has_u("ancu~") && !t.has_text("anc"));
+    let is_ac_dhatu = i_anga > 0 && p.has(i_anga - 1, |t| t.has_u("ancu~") && !t.has_text("nanc"));
 
     if (is_ugit && !anga.is_dhatu()) || is_ac_dhatu {
         let shatr = anga.has_u("Satf~");
@@ -382,7 +383,8 @@ fn try_add_num_agama_to_anga(p: &mut Prakriya, i_anga: usize) -> Option<()> {
 fn try_misc_rules(p: &mut Prakriya, i_anga: usize, i_sup: usize) -> Option<()> {
     let anga = p.get(i_anga)?;
     let sup = p.get(i_sup)?;
-    let sau = sup.is(Sup::su);
+    // A `su` that was deleted by luk (7.1.23) no longer counts (1.1.63 *na lumatāṅgasya*).
+    let sau = sup.is(Sup::su) && !sup.is_lupta();
     let sarvanamasthane = sup.is_sarvanamasthana();
 
     if sau && anga.has_u("anaquh") {
@@ -431,7 +433,7 @@ fn try_sarvanamasthane_asambuddhau(p: &mut Prakriya, i_anga: usize, i: usize) ->
         if sarve_asam && anga.has_text("saKi") {
             if sau {
                 // saKA
-                p.run_at("7.1.93", i_anga, op::antya("an"));
+                op::aadesha("7.1.93", p, i_anga, Aadesha::anaN);
             } else {
                 // saKAyO, ...
                 p.add_tag_at("7.1.92", i_anga, T::Rit);
@@ -459,7 +461,9 @@ fn try_sarvanamasthane_asambuddhau(p: &mut Prakriya, i_anga: usize, i: usize) ->
     let anga = p.get(i_anga)?;
     if sarve_asam
         && sau
-        && (anga.has_antya('f') || anga.has_text_in(&["uSanas", "purudaMsas", "anehas"]))
+        && (anga.has_antya('f')
+            || anga.has_antya('x')
+            || anga.has_text_in(&["uSanas", "purudaMsas", "anehas"]))
     {
         p.run_at("7.1.94", i_anga, op::antya("an"));
     } else if sarve && (anga.has_text("catur") || anga.has_u("anaquh")) {
@@ -502,7 +506,7 @@ fn try_anga_adesha_before_vibhakti_changes(
             t.find_and_replace_text("tri", "tisf");
             t.find_and_replace_text("catur", "catasf");
         });
-    } else if anga.has_text("tri") && v.is(Sup::Am) {
+    } else if anga.has_text("tri") && v.has_text("nAm") {
         // trayARAm
         p.run_at("7.1.53", i_anga, op::text("traya"));
     }
@@ -666,14 +670,16 @@ fn try_pratipadika_guna(p: &mut Prakriya, i_anga: usize, i: usize) -> Option<()>
     let anga = p.get(i_anga)?;
     let next = p.get(i_anga + 1)?;
 
-    if anga.has_antya('f') && (next.is(Sup::Ni) || next.is_sarvanamasthana()) {
+    if (anga.has_antya('f') || anga.has_antya('x'))
+        && (next.is(Sup::Ni) || next.is_sarvanamasthana())
+    {
         // kartari
         let sub = al::to_guna(anga.antya()?)?;
         p.run_at("7.3.110", i_anga, op::antya(sub));
     } else {
         // `Ni` rules are an exception to 7.3.111.
         let anga = p.get(i_anga)?;
-        let sup = p.get(i)?;
+        let sup = p.get_if(i, |t| !t.is_lupta())?;
         if anga.has_tag(T::Ghi)
             && sup.has_tag(T::Nit)
             && (anga.has_antya('i') || anga.has_antya('u'))
@@ -690,13 +696,13 @@ fn try_pratipadika_guna(p: &mut Prakriya, i_anga: usize, i: usize) -> Option<()>
 fn try_add_nit_agamas(p: &mut Prakriya, i_anga: usize) -> Option<()> {
     let i_sup = p.find_next_where(i_anga, |t| t.is_sup())?;
     let anga = p.get(i_anga)?;
-    let sup = p.get(i_sup)?;
+    let sup = p.get_if(i_sup, |t| !t.is_lupta())?;
 
     let niti = sup.has_tag(T::Nit);
     let is_aap = anga.is_aap_pratyaya();
 
     if anga.has_tag(T::Nadi) && niti {
-        op::insert_before("7.3.112", p, i_sup, A::Aw);
+        op::add_agama("7.3.112", p, i_sup, A::Aw);
     } else if is_aap && niti {
         if i_anga > 0 && p.has(i_anga - 1, |t| t.is_sarvanama()) {
             // tasyE
@@ -707,7 +713,7 @@ fn try_add_nit_agamas(p: &mut Prakriya, i_anga: usize) -> Option<()> {
             it_samjna::run(p, i_sup).ok()?;
         } else {
             // senAyE
-            op::insert_before("7.3.113", p, i_sup, A::yAw);
+            op::add_agama("7.3.113", p, i_sup, A::yAw);
         }
     }
 
@@ -717,10 +723,16 @@ fn try_add_nit_agamas(p: &mut Prakriya, i_anga: usize) -> Option<()> {
 /// Tries adesha rules for `Ni` (saptamI-ekavacana).
 fn try_ni_adesha(p: &mut Prakriya, i_anga: usize, i: usize) -> Option<()> {
     let anga = p.get(i_anga)?;
-    let sup = p.get(i)?;
+    let sup = p.get_if(i, |t| !t.is_lupta())?;
     if sup.is(Sup::Ni) {
-        let nadi_nyap =
-            anga.has_tag_in(&[T::Nadi, T::StriNyap]) || p.has(i_anga + 1, |t| t.is(S::wAp));
+        // The `Ap` pratyaya (wAp, qAp, cAp) directly before `Ni`, such as the `qAp` of `sImA`
+        // (`sI + man + qAp`), where `i_anga` names an earlier term.
+        let after_aap = p
+            .prev_not_empty(i)
+            .is_some_and(|j| p.has(j, |t| t.is_aap_pratyaya()));
+        let nadi_nyap = anga.has_tag_in(&[T::Nadi, T::StriNyap])
+            || p.has(i_anga + 1, |t| t.is(S::wAp))
+            || after_aap;
         let it_ut = anga.has_antya('i') || anga.has_antya('u');
         if it_ut {
             if anga.has_tag(T::Nadi) {
@@ -749,7 +761,7 @@ fn try_ni_adesha(p: &mut Prakriya, i_anga: usize, i: usize) -> Option<()> {
 /// Tries adesha of the trtiya-ekavacana pratyaya `wA`.
 fn try_taa_adesha(p: &mut Prakriya, i_anga: usize, i: usize) -> Option<()> {
     let anga = p.get(i_anga)?;
-    let sup = p.get(i)?;
+    let sup = p.get_if(i, |t| !t.is_lupta())?;
     if anga.has_tag(T::Ghi) && !p.has_tag(PT::Stri) && sup.is(Sup::wA) {
         op::adesha("7.3.120", p, i, "nA");
     }
@@ -760,12 +772,79 @@ fn try_taa_adesha(p: &mut Prakriya, i_anga: usize, i: usize) -> Option<()> {
 /// Applies various rules before appending a strI-pratyaya.
 /// - Drop su~ (for adas)
 /// - Modify sarvanAma bases (to allow wAp-pratyaya).
+/// Adds `suw` or `nuw` before the `Am` that an aluk-samasa keeps after a member (devAnAMpriya), and
+/// lengthens the member's vowel by 6.4.3 and 6.4.7.
+///
+/// The rules in `run_before_stritva` and `try_dirgha_adesha_after_num_agama` handle only the sup of
+/// the last member, so a member that keeps its sup needs this separate pass. We go from the end so
+/// that the indices stay valid after an insertion.
+fn try_agamas_for_aluk_members(p: &mut Prakriya) -> Option<()> {
+    let i_last = p.find_last_where(|t| t.is_pratipadika_or_nyapu())?;
+
+    // A tyadAdi member that keeps its sup takes its `a` before that sup (adas -> ada), so that
+    // 7.1.12 can later make `Nas` into `sya` (amuzyaputra).
+    for i_anga in 0..i_last {
+        let i_sup = i_anga + 1;
+        let keeps_sup = p.has(i_anga, |t| {
+            t.is_pratipadika_or_nyapu() && t.is_any_phit(gana::TYAD_ADI)
+        }) && p.has(i_sup, |t| t.is_sup() && t.has_tag(T::Aluk));
+        if keeps_sup {
+            try_anga_adesha_before_vibhakti_changes(p, i_anga, i_sup);
+        }
+    }
+
+    for i_anga in (0..i_last).rev() {
+        let i_sup = i_anga + 1;
+        let is_am = p.has(i_anga, |t| t.is_pratipadika_or_nyapu())
+            && p.has(i_sup, |t| {
+                t.is_sup() && t.has_tag(T::Aluk) && t.has_text("Am") && t.has_tag(T::Bahuvacana)
+            });
+        if !is_am {
+            continue;
+        }
+
+        let anga = p.nyapu_pratipadika(i_anga)?;
+        let is_sarvanama = ends_in_sarvanama(&anga);
+        let is_hrasva_etc =
+            anga.is_hrasva() || anga.has_tag(T::Nadi) || anga.last().is_aap_pratyaya();
+        let is_zat = anga.has_tag(T::zaw) || anga.has_u_in(&["tri", "catur"]);
+
+        if is_sarvanama {
+            op::add_agama("7.1.52", p, i_sup, A::suw);
+        } else if is_hrasva_etc || is_zat {
+            let rule = if is_hrasva_etc { "7.1.54" } else { "7.1.55" };
+            op::add_agama(rule, p, i_sup, A::nuw);
+
+            let anga = p.get(i_anga)?;
+            if anga.has_antya('n') {
+                let sub = al::to_dirgha(anga.upadha()?)?;
+                p.run_at("6.4.7", i_anga, |t| t.set_upadha_char(sub));
+            } else if anga.has_antya(AC) {
+                let sub = al::to_dirgha(anga.antya()?)?;
+                p.run_at("6.4.3", i_anga, |t| t.set_antya_char(sub));
+            }
+        }
+    }
+    Some(())
+}
+
+/// Returns whether the stem `anga` ends in a sarvanama, perhaps followed by a stri pratyaya
+/// (sarvAsAm). An earlier member of a compound does not count (sarvagatAnAm).
+fn ends_in_sarvanama(anga: &TermView) -> bool {
+    anga.slice()
+        .iter()
+        .rfind(|t| !t.is_stri_pratyaya())
+        .is_some_and(|t| t.is_sarvanama())
+}
+
 pub fn run_before_stritva(p: &mut Prakriya) -> Option<()> {
+    try_agamas_for_aluk_members(p);
+
     let i_anga = p.find_last_where(|t| t.is_pratipadika_or_nyapu())?;
     // The term *vibhakti* also applies to taddhita-pratyayas (5.3.1), which are in scope for the
     // rules in `try_anga_adesha_before_vibhakti_changes`. This is why we can't simply check
     // `is_sup` instead.
-    let mut i_v = p.find_next_where(i_anga, |t| t.is_vibhakti())?;
+    let i_v = p.find_next_where(i_anga, |t| t.is_vibhakti())?;
 
     // napumsaka su/am adesha
     {
@@ -815,18 +894,15 @@ pub fn run_before_stritva(p: &mut Prakriya) -> Option<()> {
 
         // Check for `Bahuvacana` explicitly to exclude the `Am`-adesha for mAlAyAm, etc.
         if sup.has_text("Am") && sup.has_tag(T::Bahuvacana) {
-            if anga.first().is_sarvanama() {
+            if ends_in_sarvanama(&anga) {
                 // sarvezAm, ...
-                op::insert_before("7.1.52", p, i_v, A::suw);
-                i_v += 1;
+                op::add_agama("7.1.52", p, i_v, A::suw);
             } else if anga.is_hrasva() || anga.has_tag(T::Nadi) || anga.last().is_aap_pratyaya() {
                 // vfkzARAm, ...
-                op::insert_before("7.1.54", p, i_v, A::nuw);
-                i_v += 1;
+                op::add_agama("7.1.54", p, i_v, A::nuw);
             } else if anga.has_tag(T::zaw) || anga.has_u_in(&["tri", "catur"]) {
                 // zaRRAm, ...
-                op::insert_before("7.1.55", p, i_v, A::nuw);
-                i_v += 1;
+                op::add_agama("7.1.55", p, i_v, A::nuw);
             }
         }
     }
@@ -877,6 +953,19 @@ fn run_before_bhasya(p: &mut Prakriya) -> Option<()> {
 
 /// (7.1.19 - 7.1.32)
 fn run_after_bhasya(p: &mut Prakriya) -> Option<()> {
+    // A member of an aluk-samasa keeps its sup, so a nadI member takes `Aw` before an `N`-it sup
+    // (dAsyAHputra). Go from the end so that the indices stay valid after an insertion.
+    let i_last = p.find_last_where(|t| t.is_pratipadika_or_nyapu())?;
+    for i_member in (0..i_last).rev() {
+        let is_nadi = p.has(i_member, |t| {
+            t.is_pratipadika_or_nyapu() && t.has_tag(T::Nadi)
+        });
+        let has_aluk_sup = p.has_next_non_empty(i_member, |t| t.is_sup() && t.has_tag(T::Aluk));
+        if is_nadi && has_aluk_sup {
+            try_add_nit_agamas(p, i_member);
+        }
+    }
+
     let i_anga = p.find_last_with_tag(T::Pratipadika)?;
     let i_sup = p.find_next_where(i_anga, |t| t.is_sup())?;
 
@@ -884,6 +973,15 @@ fn run_after_bhasya(p: &mut Prakriya) -> Option<()> {
     try_dirgha_adesha_before_num_agama(p);
     try_add_num_agama_to_anga(p, i_anga);
     try_ni_adesha(p, i_anga, i_sup);
+    // A samasa that ends in a nadI takes its `Am` from its own last stem (`trilokyAm`), not
+    // from an earlier member that `i_anga` may name.
+    if let Some(i_last) = p.find_last_where(|t| t.is_pratipadika_or_nyapu()) {
+        if i_last != i_anga && p.has(i_last, |t| t.has_tag(T::Nadi)) {
+            if let Some(i_last_sup) = p.find_next_where(i_last, |t| t.is_sup()) {
+                try_ni_adesha(p, i_last, i_last_sup);
+            }
+        }
+    }
     try_pratipadika_guna(p, i_anga, i_sup);
     try_dirgha_adesha_after_num_agama(p);
 

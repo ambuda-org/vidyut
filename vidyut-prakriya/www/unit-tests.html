@@ -59,6 +59,38 @@ QUnit.module('dhatus', (hooks) => {
     assert.equal(ret[0].text, expected);
   });
 
+  QUnit.test.each('namadhatus', [
+    // [pratipadika, namaSanadi, expected dhatu text]
+    ["putra", Sanadi.kyac, "putrIya"],
+    ["putra", Sanadi.kAmyac, "putrakAmya"],
+    ["lohita", undefined, "lohitAya"],
+  ], function(assert, input) {
+    const [stem, namaSanadi, expected] = input;
+    const v = new Vidyut();
+    let ret = v.deriveDhatus({
+      pratipadika: { basic: stem },
+      namaSanadi,
+    });
+    assert.equal(ret[0].text, expected);
+  });
+
+  QUnit.test('namadhatu tinantas', (assert) => {
+    const v = new Vidyut();
+    const lat = (dhatu) => v.deriveTinantas({
+      dhatu,
+      lakara: Lakara.Lat,
+      prayoga: Prayoga.Kartari,
+      purusha: Purusha.Prathama,
+      vacana: Vacana.Eka,
+    }).map((x) => x.text).sort();
+
+    assert.deepEqual(lat({ pratipadika: { basic: "putra" }, namaSanadi: Sanadi.kyac }), ["putrIyati"]);
+    // The rules in 3.1 choose the sanadi (here, Ric by 3.1.21).
+    assert.deepEqual(lat({ pratipadika: { basic: "muRqa" } }), ["muRqayate", "muRqayati"]);
+    assert.ok(lat({ pratipadika: { basic: "bahu" }, namaSanadi: Sanadi.Ric, prefixes: ["pra"] })
+      .includes("praBUyayati"));
+  });
+
   QUnit.test('prefixes', (assert) => {
     const v = new Vidyut();
     let ret = v.deriveDhatus({

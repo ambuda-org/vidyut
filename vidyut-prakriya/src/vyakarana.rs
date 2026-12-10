@@ -4,7 +4,10 @@
 //! how words are derived in the system.
 //!
 //! For more detailed control over in constructing `Vyakarana`, see `VyakaranaBuilder`.
-use crate::args::{Dhatu, Krdanta, Pada, Pratipadika, Samasa, Subanta, Taddhitanta, Tinanta};
+use crate::args::{
+    Dhatu, Krdanta, Linga, Pada, Pratipadika, Samasa, Stryanta, Subanta, Taddhitanta, Tinanta,
+    VigrahaStep,
+};
 use crate::ashtadhyayi;
 use crate::core::prakriya_stack::PrakriyaStack;
 use crate::core::PrakriyaTag as PT;
@@ -429,6 +432,7 @@ impl Vyakarana {
             Pratipadika::Krdanta(k) => ashtadhyayi::derive_krdanta(p, k),
             Pratipadika::Taddhitanta(t) => ashtadhyayi::derive_taddhitanta(p, t),
             Pratipadika::Samasa(s) => ashtadhyayi::derive_samasa(p, s),
+            Pratipadika::Stryanta(b) => ashtadhyayi::derive_stryanta(p, b),
         });
         stack.prakriyas()
     }
@@ -447,9 +451,10 @@ impl Vyakarana {
     /// let prakriyas = v.derive_stryantas(&pratipadika);
     /// # Ok::<(), Error>(())
     /// ```
-    pub fn derive_stryantas(&self, pratipadika: &Pratipadika) -> Vec<Prakriya> {
+    pub fn derive_stryantas(&self, spec: impl Into<Stryanta>) -> Vec<Prakriya> {
         let mut stack = self.create_prakriya_stack();
-        stack.find_all(|p| ashtadhyayi::derive_stryanta(p, pratipadika));
+        let stryanta: Stryanta = spec.into();
+        stack.find_all(|p| ashtadhyayi::derive_stryanta(p, &stryanta));
         stack.prakriyas()
     }
 
@@ -484,6 +489,111 @@ impl Vyakarana {
         stack.prakriyas()
     }
 
+    /// (Experimental) Returns the *vigraha-vākya* (the analytical paraphrase) of `samasa`, such as
+    /// `rAjYaH puruzaH` for `rAjapuruza`, or `None` if the samasa's type does not have one yet.
+    ///
+    /// The vigraha is written from the padas of `samasa` in the vibhakti and vacana that they were
+    /// given with. A pada with several forms is written once, in parentheses with its forms joined by ` / `
+    /// (`( yasmAd / yasmAt )`), so the result has one vigraha unless the type has several ways to explain
+    /// the samasa.
+    ///
+    /// Supported so far: tatpurusha, kevala, karmadharaya, bahuvrihi, dvandva, samahara dvigu, and
+    /// avyayibhava (for the avyayas that the Kashika lists on 2.1.6 and 2.1.9).
+    ///
+    /// ### Example
+    ///
+    /// ```
+    /// # use vidyut_prakriya::*;
+    /// # use vidyut_prakriya::args::*;
+    /// let v = Vyakarana::new();
+    /// let rajan = Pratipadika::basic(Slp1String::from("rAjan")?);
+    /// let purusha = Pratipadika::basic(Slp1String::from("puruza")?);
+    /// let samasa = Samasa::builder()
+    ///     .padas(vec![
+    ///         Subanta::new(rajan, Linga::Pum, Vibhakti::Sasthi, Vacana::Eka),
+    ///         Subanta::new(purusha, Linga::Pum, Vibhakti::Prathama, Vacana::Eka),
+    ///     ])
+    ///     .samasa_type(SamasaType::Tatpurusha)
+    ///     .build()
+    ///     .unwrap();
+    /// assert_eq!(v.derive_vigrahas(&samasa), Some(vec!["rAjYaH puruzaH".to_string()]));
+    /// # Ok::<(), Error>(())
+    /// ```
+    pub fn derive_vigrahas(&self, samasa: &Samasa) -> Option<Vec<String>> {
+        crate::vigraha::derive_vigrahas(self, samasa)
+    }
+
+    /// (Experimental) Returns the *vigraha-vākya* of `samasa` and of each samasa that is one of its
+    /// padas, one `VigrahaStep` for each, or `None` if the type of `samasa` has no vigraha yet.
+    ///
+    /// In the first step, a pada that is a samasa is written as its compound. A later step breaks
+    /// that compound down. A nested samasa whose type has no vigraha yet has no step.
+    ///
+    /// ### Example
+    ///
+    /// ```
+    /// # use vidyut_prakriya::*;
+    /// # use vidyut_prakriya::args::*;
+    /// let v = Vyakarana::new();
+    /// let na = Subanta::avyaya(Pratipadika::basic(Slp1String::from("na")?));
+    /// let eka = Pratipadika::basic(Slp1String::from("eka")?);
+    /// let naika = Samasa::builder()
+    ///     .padas(vec![
+    ///         na,
+    ///         Subanta::new(eka, Linga::Pum, Vibhakti::Prathama, Vacana::Eka),
+    ///     ])
+    ///     .samasa_type(SamasaType::Kevala)
+    ///     .build()
+    ///     .unwrap();
+    /// let maya = Pratipadika::basic(Slp1String::from("mAya")?);
+    /// let samasa = Samasa::builder()
+    ///     .padas(vec![
+    ///         Subanta::new(Pratipadika::Samasa(Box::new(naika)), Linga::Pum, Vibhakti::Prathama, Vacana::Eka),
+    ///         Subanta::new(maya, Linga::Pum, Vibhakti::Prathama, Vacana::Eka),
+    ///     ])
+    ///     .samasa_type(SamasaType::Bahuvrihi)
+    ///     .build()
+    ///     .unwrap();
+    ///
+    /// let steps = v.derive_vigraha_steps(&samasa).unwrap();
+    /// assert_eq!(steps.len(), 2);
+    /// assert_eq!(steps[0].vigrahas, vec!["nEkaH mAyaH yasya saH".to_string()]);
+    /// assert_eq!(steps[1].samasa, vec!["nEka".to_string()]);
+    /// assert_eq!(steps[1].vigrahas, vec!["na ekaH".to_string()]);
+    ///
+    /// // The padas gave the linga of the nested samasa. The outer samasa was given none.
+    /// assert_eq!(steps[0].linga, None);
+    /// assert_eq!(steps[1].linga, Some(Linga::Pum));
+    /// # Ok::<(), Error>(())
+    /// ```
+    pub fn derive_vigraha_steps(&self, samasa: &Samasa) -> Option<Vec<VigrahaStep>> {
+        crate::vigraha::derive_vigraha_steps(self, samasa, None)
+    }
+
+    /// (Experimental) Returns the *vigraha-vākya* of a krdanta that compounds with its upapada
+    /// (2.2.19), or `None` if `krdanta` has no such vigraha yet.
+    ///
+    /// The vigraha is the upapada in its vibhakti and the tinanta of the dhatu in laT (`kumBaM
+    /// karoti`). An ubhayapadi dhatu gives one vigraha for each pada. A krdanta with no upapada,
+    /// an avyaya upapada or krt, or a prayoga other than kartari has none. The exception is a
+    /// `Kal` krdanta with an upapada of 3.3.126, such as `sukara`: `akfcCraM kartum`.
+    pub fn derive_krdanta_vigraha_step(&self, krdanta: &Krdanta) -> Option<VigrahaStep> {
+        crate::vigraha::derive_krdanta_vigraha_step(self, krdanta)
+    }
+
+    /// (Experimental) Like `derive_vigraha_steps`, for a samasa that was given with `linga`.
+    ///
+    /// The first step has that linga unless the sutras for the samasa decide it (as for a dvigu),
+    /// and a nested samasa has the linga of the pada that it is in. `derive_vigraha_steps` has the
+    /// linga of the first step only if a sutra decides it.
+    pub fn derive_vigraha_steps_with_linga(
+        &self,
+        samasa: &Samasa,
+        linga: Linga,
+    ) -> Option<Vec<VigrahaStep>> {
+        crate::vigraha::derive_vigraha_steps(self, samasa, Some(linga))
+    }
+
     /// (Experimental) Returns all possible sandhi results that follow from the given initial
     /// conditions.
     ///
@@ -497,9 +607,43 @@ impl Vyakarana {
     /// let v = Vyakarana::new();
     /// # Ok::<(), Error>(())
     pub fn derive_vakyas(&self, padas: &[Pada]) -> Vec<Prakriya> {
-        let mut stack = self.create_prakriya_stack();
-        stack.find_all(|p| ashtadhyayi::derive_vakya(p, padas));
-        stack.prakriyas()
+        // Derive the forms of each pada on its own. A pada with several forms (because of an
+        // optional rule) gives one vakya per form.
+        let new_stack = || {
+            PrakriyaStack::new(
+                self.log_steps,
+                self.is_chandasi,
+                self.use_svaras,
+                true,
+                Vec::new(),
+            )
+        };
+        let forms: Vec<_> = padas
+            .iter()
+            .map(|pada| ashtadhyayi::derive_vakya_pada_forms(pada, &new_stack))
+            .collect();
+
+        let mut combinations = vec![Vec::new()];
+        for pada_forms in &forms {
+            combinations = combinations
+                .into_iter()
+                .flat_map(|prefix| {
+                    pada_forms.iter().map(move |form| {
+                        let mut next = prefix.clone();
+                        next.push(form.clone());
+                        next
+                    })
+                })
+                .collect();
+        }
+
+        let mut ret = Vec::new();
+        for combination in &combinations {
+            let mut stack = self.create_prakriya_stack();
+            stack.find_all(|p| ashtadhyayi::derive_vakya(p, combination));
+            ret.extend(stack.prakriyas());
+        }
+        ret
     }
 
     /// Creates a prakriya stack that generates prakriyas according to our derivation options.

@@ -18,9 +18,11 @@ use crate::dhatu_gana;
 use crate::ganapatha;
 use crate::sounds as al;
 use crate::sounds::{map, s, Map, Set, AC, HAL, IK, JHAL};
+use crate::tripadi::do_ru_adesha;
 
 const YAN: Set = s(&["yaR"]);
 const CU: Set = s(&["cu~"]);
+const KU: Set = s(&["ku~"]);
 const JHAZ: Set = s(&["Jaz"]);
 const BASH: Set = s(&["baS"]);
 const JHAL_TO_JASH_EXCEPTIONS: Set = Set::from("cSsh");
@@ -30,29 +32,26 @@ static BASH_TO_BHAZ: OnceLock<Map> = OnceLock::new();
 static JHAL_TO_JASH: OnceLock<Map> = OnceLock::new();
 static CU_TO_KU: OnceLock<Map> = OnceLock::new();
 
-fn do_ru_adesha(rule: impl Into<Rule>, p: &mut Prakriya, i: usize) {
-    p.run_at(rule, i, |t| {
-        t.set_antya("ru~");
-        t.add_tag(T::Ru);
-    });
-    // Delete nasal vowel of "ru~".
-    p.run_at("1.3.2", i, |t| {
-        t.set_antya("");
-        t.set_antya("");
-    });
-}
-
 /// Runs rules for lopa of the final `n` of a prAtipadika.
 /// Example: rAjan + Bis -> rAjaBis.
 ///
 /// (8.2.7 - 8.2.8)
-fn try_na_lopa(p: &mut Prakriya) -> Option<()> {
+pub(crate) fn try_na_lopa(p: &mut Prakriya) -> Option<()> {
     for i_prati in 0..p.terms().len() {
         let prati = p.get(i_prati)?;
         let is_pada = || p.is_pada(i_prati);
 
         let is_kvip_prati = prati.is_dhatu() && p.has(i_prati + 1, |t| t.is_krt() && t.is_empty());
-        if (prati.is_pratipadika() || is_kvip_prati) && prati.has_antya('n') && is_pada() {
+        // A final `n` that is left over after an ac-sandhi with the next pada (na + eka -> nEka)
+        // is not the final `n` of a prAtipadika.
+        let after_ac_sandhi = prati.has_tag(T::FlagAntyaAcSandhi);
+        if (prati.is_pratipadika() || is_kvip_prati)
+            && prati.has_antya('n')
+            && !after_ac_sandhi
+            // A finished pada of a vakya keeps the `n` that is inside it.
+            && !p.is_inside_derived_pada(i_prati, true)
+            && is_pada()
+        {
             if prati.has_u("ahan") {
                 // Special exception for ahan
                 if p.has(i_prati + 1, |t| t.is_empty()) {
@@ -142,9 +141,9 @@ fn try_change_r_to_l(p: &mut Prakriya) {
                 if let Some(t) = p.get_mut(i) {
                     do_ra_la(t);
                 }
-                if i > 0 && p.has(i - 1, |t| t.has_text("rI")) {
+                if i > 0 && p.has(i - 1, |t| t.has_text("carI")) {
                     // For calIkxpyate
-                    p.set(i - 1, |t| t.set_text("lI"));
+                    p.set(i - 1, |t| t.set_text("calI"));
                 }
             });
         } else if y.has_u("aya~\\") {
@@ -295,8 +294,22 @@ fn try_lopa_of_samyoganta_and_s(p: &mut Prakriya) {
             false
         };
 
-        let is_ante =
-            || ip.is_term_end(&i_y) && ip.p.is_pada(i_y.i_term) && !(y == 'y' || y == 'v');
+        // If a vowel of the next samasa member has been joined to this member by sandhi (for
+        // example `Sis + ta + izta` -> `Sis + t + ez + tA` by 6.1.87), then `y` is no longer
+        // pada-final, and 8.3.60 should still be able to turn `s` into `z` first.
+        let followed_by_vowel = || {
+            ip.p.next_not_empty(i_y.i_term).is_some_and(|i_next| {
+                ip.p.get(i_next)
+                    .and_then(|t| t.adi())
+                    .is_some_and(|c| AC.contains(c))
+            })
+        };
+        let is_ante = || {
+            ip.is_term_end(&i_y)
+                && ip.p.is_pada(i_y.i_term)
+                && !(y == 'y' || y == 'v')
+                && !followed_by_vowel()
+        };
 
         if !(is_jhali(&i_y) || is_ante()) {
             return Some(i_y);
@@ -328,22 +341,32 @@ fn try_lopa_of_samyoganta_and_s(p: &mut Prakriya) {
                 let has_yan_or_yan_luk = p.terms()[..=i]
                     .iter()
                     .any(|t| t.is(S::yaN) || t.is_yan_luk());
-                if p.has_tag(PT::Sambodhana) && p.has_tag(PT::Ekavacana) && !has_yan_or_yan_luk {
-                    if ends_with_mat || ends_with_hat {
-                        // mAmat -> mAman, mAmahat -> mAmahan (vocative singular)
-                        p.run_at("8.2.23", i, |t| {
-                            if t.has_text("at") {
-                                t.set_text("an");
-                            } else if ends_with_mat {
-                                t.find_and_replace_text("mat", "man");
-                            }
-                        });
-                    }
+                if p.has_tag(PT::Sambodhana)
+                    && p.has_tag(PT::Ekavacana)
+                    && !has_yan_or_yan_luk
+                    && (ends_with_mat || ends_with_hat)
+                {
+                    // mAmat -> mAman, mAmahat -> mAmahan (vocative singular)
+                    p.run_at("8.2.23", i, |t| {
+                        if t.has_text("at") {
+                            t.set_text("an");
+                        } else if ends_with_mat {
+                            t.find_and_replace_text("mat", "man");
+                        }
+                    });
                 }
                 let view = p.view(0, i)?;
-                if view
-                    .last()
-                    .has_tag_in(&[T::FlagAntyaAcSandhi, T::FlagPratipadikaTiLopa])
+                // An ekAdeza of this term's final vowel with the next term's initial vowel (6.1.87)
+                // empties the vowel's term, which comes after this one. The ekAdeza is part of
+                // this pada (6.1.85 antAdivacca), so this term does not end in a consonant.
+                let lost_final_vowel = p.terms()[i + 1..]
+                    .iter()
+                    .take_while(|t| t.is_empty())
+                    .any(|t| t.has_tag(T::FlagAntyaAcSandhi));
+                if lost_final_vowel
+                    || view
+                        .last()
+                        .has_tag_in(&[T::FlagAntyaAcSandhi, T::FlagPratipadikaTiLopa])
                 {
                     // This term doesn't actually end in a final consonant, so it is not in scope.
                     break;
@@ -399,7 +422,12 @@ fn try_ha_adesha(p: &mut Prakriya) -> Option<()> {
                 } else if dhatu.has_text("Ah") {
                     p.run_at("8.2.35", i, op::antya("T"));
                 } else if dhatu.has_adi('d') {
-                    p.run_at("8.2.32", i, op::antya("G"));
+                    if !(dhatu.has_u_in(&["dfha~", "dfhi~"]) && p.get(maybe_j?)?.is_nistha()) {
+                        p.run_at("8.2.32", i, op::antya("G"));
+                    } else {
+                        // 7.2.20 nipatana for "dfha~", "dfhi~" if nistha pratyaya is present
+                        p.step(Rule::Anyatra("nipAtana-vivakzA, dAderDAtorGaH 8.2.32 ❌, https://ashtadhyayi.com/sutraani/7.2.20"));
+                    }
                 }
             }
             // If no change was made, use the default.
@@ -507,6 +535,20 @@ fn for_each(p: &mut Prakriya, func: impl Fn(&mut Prakriya, usize) -> Option<()>)
     }
 }
 
+/// Returns the index of the baS that begins the last ekAc part of `text`, if any.
+///
+/// This part runs from the baS to the end of `text` and has exactly one vowel, and the baS comes
+/// after the vowel before it. For example, the part is `daB` in `gardaB` and the whole of `buD`.
+fn ekac_part_start(text: &str) -> Option<usize> {
+    let bytes = text.as_bytes();
+    let i_vowel = bytes.iter().rposition(|c| AC.contains(*c as char))?;
+    let i_prev = bytes[..i_vowel]
+        .iter()
+        .rposition(|c| AC.contains(*c as char));
+    let from = i_prev.map_or(0, |i| i + 1);
+    (from..i_vowel).find(|&i| BASH.contains(bytes[i] as char))
+}
+
 fn per_term_1b(p: &mut Prakriya) -> Option<()> {
     for i in 0..p.terms().len() {
         let x = p.get(i)?;
@@ -519,11 +561,14 @@ fn per_term_1b(p: &mut Prakriya) -> Option<()> {
             None => p.is_pada(i),
         };
 
-        if x.has_adi(BASH) && x.has_antya(JHAZ) && x.is_ekac() && x.is_dhatu() && if_y {
-            let sub = BASH_TO_BHAZ
-                .get_or_init(|| map("baS", "Baz"))
-                .get(x.adi()?)?;
-            p.run_at("8.2.37", i, |t| t.set_adi_char(sub));
+        // The baS is the first sound of an ekAc part of the dhatu that ends the dhatu
+        // (`daB` in `gardaB`, which gives `garDap`). Exception for draQa (nipata by 7.2.20).
+        if x.has_antya(JHAZ) && x.is_dhatu() && !x.has_text("draQ") && if_y {
+            if let Some(i_char) = ekac_part_start(x.text.as_str()) {
+                let c = x.text.as_bytes()[i_char] as char;
+                let sub = BASH_TO_BHAZ.get_or_init(|| map("baS", "Baz")).get(c)?;
+                p.run_at("8.2.37", i, |t| t.set_at(i_char, &sub.to_string()));
+            }
         }
     }
 
@@ -539,13 +584,16 @@ fn per_term_1b(p: &mut Prakriya) -> Option<()> {
 
         // HACK to exclude erroneous sandhi on (upa -> up -> ub)
         let is_pada = p.is_pada(i) && !(t.is_upasarga() && !t.is(U::ud));
-        let has_exception = t.has_antya(JHAL_TO_JASH_EXCEPTIONS) || is_sa_sajush(p, i);
+        // The term is not pada-final if the vowel term after it merged into the next member by
+        // ac-sandhi (`vfz + a + udara` -> `vfz + odara`).
+        let is_before_merged_vowel = p.terms()[i + 1..]
+            .iter()
+            .take_while(|t| t.is_empty())
+            .any(|t| t.has_tag(T::FlagAntyaAcSandhi));
+        let has_exception =
+            t.has_antya(JHAL_TO_JASH_EXCEPTIONS) || is_sa_sajush(p, i) || is_before_merged_vowel;
 
-        if t.has_antya(JHAL)
-            && !has_exception
-            && is_pada
-            && !t.has_tag_in(&[T::FlagAntyaAcSandhi, T::FlagPratipadikaTiLopa])
-        {
+        if t.has_antya(JHAL) && !has_exception && is_pada && !t.has_tag(T::FlagAntyaAcSandhi) {
             let key = t.antya()?;
             let sub = JHAL_TO_JASH.get_or_init(|| map("Jal", "jaS")).get(key)?;
             p.run_at("8.2.39", i, |t| t.set_antya_char(sub));
@@ -579,8 +627,16 @@ fn per_term_1b(p: &mut Prakriya) -> Option<()> {
 
 /// Runs rules that affect the "t" of a `Nistha` pratyaya.
 /// (8.2.42 - 8.2.61)
-fn run_rules_for_nistha_t(p: &mut Prakriya) -> Option<()> {
-    let i_d = p.find_last_with_tag(T::Dhatu)?;
+fn run_rules_for_nistha_t(p: &mut Prakriya) {
+    // An upapada can be a krdanta of its own (avacCinna + BU), so there can be several dhatus.
+    for i_d in 0..p.terms().len() {
+        if p.has(i_d, |t| t.has_tag(T::Dhatu)) {
+            run_rules_for_nistha_t_at(p, i_d);
+        }
+    }
+}
+
+fn run_rules_for_nistha_t_at(p: &mut Prakriya, i_d: usize) -> Option<()> {
     let i_k = i_d + 1;
 
     let k = p.pratyaya(i_k)?;
@@ -714,12 +770,15 @@ fn run_misc_rules_2(p: &mut Prakriya) -> Option<()> {
         let t = p.get(i)?;
         if p.is_pada(i) && t.is_dhatu() {
             if p.has(i + 1, |t| t.is(K::kvin)) {
+                // The final sound might already be a ku by an earlier rule. For example, 8.2.30
+                // makes the `j` of `sraj + vin` a `g`, so 8.2.62 has nothing left to replace.
+                if t.has_antya(KU) {
+                    continue;
+                }
                 // Gftaspfk, ...
-                let sub = if t.has_antya('n') || t.has_antya('Y') {
-                    "N"
-                } else {
-                    "k"
-                };
+                // it: `q` (the jaS that 8.2.39 makes) becomes `g`, not `k`. Then 8.4.56 makes the
+                // optional `k`, so the result is `dfg` or `dfk`.
+                let sub = al::to_ku(t.antya()?)?;
                 p.run_at("8.2.62", i, |t| t.set_antya(sub));
             } else if t.has_u("Ra\\Sa~") && p.has(i + 1, |t| t.is(K::kvip)) {
                 // nak, naw
@@ -756,7 +815,7 @@ fn try_change_final_s_and_others(p: &mut Prakriya) -> Option<()> {
         let t = p.get(i)?;
 
         let is_pada = p.is_pada(i);
-        let is_tinanta = p.terms().last().map_or(false, |t| t.is_tin());
+        let is_tinanta = p.terms().last().is_some_and(|t| t.is_tin());
         if is_pada && t.is_dhatu() && is_tinanta {
             let dhatu = t;
             let tin = p.terms().last()?;
@@ -786,7 +845,10 @@ fn try_change_final_s_and_others(p: &mut Prakriya) -> Option<()> {
             {
                 // vidvadByAm, uKAsradByAm, ...
                 p.run_at("8.2.72", i, |t| t.set_antya("d"));
-            } else if is_sa_sajush && !(p.nlp_mode() && p.next_not_empty(i).is_none()) {
+            } else if is_sa_sajush
+                && !t.has_tag(T::FlagNoRutva)
+                && !(p.nlp_mode() && p.next_not_empty(i).is_none())
+            {
                 // agnir atra, sajUr ftuBiH, ...
                 do_ru_adesha("8.2.66", p, i);
             }
@@ -794,6 +856,22 @@ fn try_change_final_s_and_others(p: &mut Prakriya) -> Option<()> {
     }
 
     Some(())
+}
+
+/// If the term at `i` is a lone `ru` and the previous term ends in `a`, returns the index of the
+/// previous term.
+///
+/// Example: `rAma + ru~ + gacCati` (after 8.2.66).
+pub(crate) fn i_prev_a_before_ru(p: &Prakriya, i: usize) -> Option<usize> {
+    if !p.has(i, |t| t.has_text("r") && t.has_tag(T::Ru)) {
+        return None;
+    }
+    let i_prev = p.find_prev_where(i, |t| !t.is_empty())?;
+    if p.has(i_prev, |t| t.has_antya('a')) {
+        Some(i_prev)
+    } else {
+        None
+    }
 }
 
 fn try_change_final_r(p: &mut Prakriya) -> Option<()> {
@@ -810,6 +888,22 @@ fn try_change_final_r(p: &mut Prakriya) -> Option<()> {
                 });
                 p.set(i_y, |t| t.set_adi(""));
             });
+            ip.p.mark_avagraha(i_y);
+        } else if let Some(i_prev) = i_prev_a_before_ru(ip.p, i_x) {
+            // `ru` is a term of its own (rAmaH -> rAma + ru~), so the `a` is in the previous term.
+            if y.has_adi('a') {
+                ip.p.run("6.1.113", |p| {
+                    p.set(i_prev, |t| t.set_antya("o"));
+                    p.set(i_x, |t| t.set_antya(""));
+                    p.set(i_y, |t| t.set_adi(""));
+                });
+                ip.p.mark_avagraha(i_y);
+            } else if y.has_adi(HASH) {
+                ip.p.run("6.1.114", |p| {
+                    p.set(i_prev, |t| t.set_antya("o"));
+                    p.set(i_x, |t| t.set_antya(""));
+                });
+            }
         }
 
         Some(i_y)
@@ -888,9 +982,22 @@ fn try_lengthen_dhatu_vowel(p: &mut Prakriya) {
 
 /// (8.2.80)
 fn try_rules_for_adas(p: &mut Prakriya) -> Option<()> {
-    let i = p.find_last_with_tag(T::Pratipadika)?;
+    let i_last = p.find_last_with_tag(T::Pratipadika)?;
+    // A member that keeps its sup in an aluk-samasa (amuzyaputra) is followed by that sup.
+    for i in 0..i_last {
+        if p.has(i, |t| t.is_pratipadika() && t.has_u("adas"))
+            && p.has(i + 1, |t| t.is_sup() && t.has_tag(T::Aluk))
+        {
+            try_rules_for_adas_at(p, i, i + 1);
+        }
+    }
+    let sup_index = p.terms().len().checked_sub(1)?;
+    try_rules_for_adas_at(p, i_last, sup_index)
+}
+
+fn try_rules_for_adas_at(p: &mut Prakriya, i: usize, i_sup: usize) -> Option<()> {
     let adas = p.get_if(i, |t| t.has_u("adas"))?;
-    let sup = p.terms().last()?;
+    let sup = p.get(i_sup)?;
 
     // "s" might become "ru~" above, so check for "r" as well as final "s".
     if !adas.has_antya('r') && !adas.has_antya('s') {

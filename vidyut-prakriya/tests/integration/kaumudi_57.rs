@@ -90,7 +90,6 @@ fn sk_2664() {
     assert_has_tip(&[], &kyac(p("kuwI")), Lat, &["kuwIyati"]);
 }
 
-#[ignore]
 #[test]
 fn sk_2665() {
     assert_has_ta(&[], &kyan(p("kfzRa")), Lat, &["kfzRAyate"]);

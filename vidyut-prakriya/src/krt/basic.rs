@@ -44,7 +44,7 @@ We focus on (1), not only because we expect this case to be more common but also
 importantly -- because some of these rules have additional side effects beyond merely adding a
 pratyaya. For example, 3.1.108 "hanas ta ca", which adds the pratyaya *kyap* while also changing
 the last letter of the dhatu to *t*. Therefore, we cannot simply focus on (2) and return a list of
-rules and pratyayas: with such an approach, modeling side effects is more cumbersome and less local.
+rules and pratyayas: with such an approach, modeling of side effects is more cumbersome and less local.
 
 
 ### Internal API
@@ -65,7 +65,7 @@ use crate::args::{BaseKrt, Gana, Lakara, Taddhita};
 use crate::core::operators as op;
 use crate::core::{Prakriya, PrakriyaTag as PT, Rule, Tag as T, Term};
 use crate::it_samjna;
-use crate::krt::utils::KrtPrakriya;
+use crate::krt::utils::{first_dhatu, KrtPrakriya};
 use crate::sounds::{s, Set, AC, HAL, IK};
 use crate::stem_gana::TYAD_ADI;
 use crate::Rule::Varttika;
@@ -280,7 +280,7 @@ fn try_add_various_pratyayas(kp: &mut KrtPrakriya) {
             // "ju" is sOthra only
             kp.try_add("3.2.177", kvip);
             kp.p.run_at("3.2.177", i_dhatu, |t| {
-                let _result = t.mutate_last_vowel(|c| sounds::to_dirgha(c).unwrap());
+                t.mutate_last_vowel(|c| sounds::to_dirgha(c).unwrap_or(c));
             });
         } else if has_upasarga_and_u(U::vi, "dyuta~\\") {
             kp.try_add("3.2.177", kvip);
@@ -473,10 +473,8 @@ fn try_add_various_pratyayas(kp: &mut KrtPrakriya) {
                 // hava
                 kp.try_add_with("3.3.75", ap, |p| p.set(i_dhatu, op::text("hu")));
             }
-        } else if dhatu.is_u(Au::hana) {
-            if !upasarge {
-                kp.try_add_with("3.3.76", ap, |p| p.set(i_dhatu, op::text("vaD")));
-            }
+        } else if dhatu.is_u(Au::hana) && !upasarge {
+            kp.try_add_with("3.3.76", ap, |p| p.set(i_dhatu, op::text("vaD")));
         }
 
         // Base cases
@@ -492,6 +490,12 @@ fn try_add_various_pratyayas(kp: &mut KrtPrakriya) {
             kp.try_add("3.3.18", GaY);
         }
     });
+
+    // Rac has only the sense of karmavyatihara. Check the request, since a match would block
+    // other rules.
+    if kp.krt == BaseKrt::Rac {
+        kp.try_add("3.3.43", BaseKrt::Rac);
+    }
 
     let i_dhatu = kp.i_dhatu;
     let dhatu = kp.dhatu_end();
@@ -569,18 +573,27 @@ fn try_add_upapada_krt(kp: &mut KrtPrakriya) -> Option<bool> {
         "kim", "lipi", "libi", "bali", "Bakti", "kartf", "citra", "kzetra", "jaNGA", "bAhu",
         "ahas", "yat", "tat", "Danus", "arus",
     ];
+    // Words for a jAti, which 3.2.98 (a-jAtau) excludes.
+    const JATI: &[&str] = &["brAhmaRa", "kzatriya", "vEzya"];
+    const UPASARGAS: &[&str] = &[
+        "pra", "parA", "apa", "sam", "anu", "ava", "nis", "nir", "dus", "dur", "vi", "ni", "A",
+        "ati", "api", "su", "ut", "aBi", "prati", "pari", "upa",
+    ];
     const ADHYA_ADI: &[&str] = &[
         "AQya", "suBaga", "sTUla", "palita", "nagna", "anDa", "priya",
     ];
 
-    let i_dhatu = kp.p.find_first_where(|t| t.is_dhatu())?;
+    let i_dhatu = first_dhatu(kp.p)?;
     let dhatu = kp.dhatu_end();
 
-    let upapada = match kp.p.get_if(0, |t| t.has_tag(T::Pratipadika)) {
+    // The upapada is the last member if it is a samasa, and an upasarga may come between it and
+    // the dhatu, so use the last pratipadika before the dhatu rather than the first term.
+    let i_upapada = kp.p.find_prev_where(i_dhatu, |t| t.has_tag(T::Pratipadika));
+    let upapada = match i_upapada.and_then(|i| kp.p.get(i)) {
         Some(t) => t,
-        None => &EMPTY_TERM.get_or_init(|| Term::make_text("")),
+        None => EMPTY_TERM.get_or_init(|| Term::make_text("")),
     };
-    let upapade = kp.p.has(0, |t| t.has_tag(T::Pratipadika));
+    let upapade = i_upapada.is_some();
 
     let nau = kp.p.has(i_dhatu + 1, |t| t.is(S::Ric));
     let upasarge = kp.p.has_prev_non_empty(i_dhatu, |t| t.is_upasarga());
@@ -644,7 +657,7 @@ fn try_add_upapada_krt(kp: &mut KrtPrakriya) -> Option<bool> {
             } else if upapada.has_text_in(&["stamba", "karRa"])
                 && dhatu.has_u_in(&["ra\\ma~\\", "japa~"])
             {
-                let i_upapada = kp.i_upapada().unwrap();
+                let i_upapada = kp.i_upapada()?;
                 kp.try_add_with("3.2.13", ac, |p| {
                     p.set(i_upapada, |t| {
                         t.set_antya("e");
@@ -828,9 +841,36 @@ fn try_add_upapada_krt(kp: &mut KrtPrakriya) -> Option<bool> {
                     kp.try_add("3.2.49", krt);
                 }
             } else if dhatu.has_u("janI~\\") {
-                // TODO: upapada
-                kp.try_add("3.2.97", krt);
+                // The upapada is followed by its (empty) sup, which carries the vibhakti.
+                let has_vibhakti = |kp: &KrtPrakriya, tag| {
+                    i_upapada.is_some_and(|i| kp.p.has(i + 1, |t| t.has_tag(tag)))
+                };
+                if kp.p.has_prev_non_empty(i_dhatu, |t| t.has_text("anu")) {
+                    // TODO: restrict the upapada to a karman such as `pums` or `strI`.
+                    kp.try_add("3.2.100", krt);
+                } else if has_vibhakti(kp, T::V7) {
+                    kp.try_add("3.2.97", krt);
+                } else if has_vibhakti(kp, T::V5) && !upapada.has_text_in(JATI) {
+                    kp.try_add("3.2.98", krt);
+                } else if upapada.has_text_in(JATI) {
+                    // 3.2.101 anyezvapi dfSyate. Attested use: brAhmaRaja (3.2.98 excludes jAti).
+                    kp.try_add("3.2.101", krt);
+                } else if upapada.has_text_in(UPASARGAS) {
+                    kp.with_context(Samjna, |kp| {
+                        kp.try_add("3.2.99", krt);
+                    });
+                } else if upapada.has_text_in(&["na", "dvi"]) || upapada.has_u("naY") {
+                    // 3.2.101 anyezvapi dfSyate. Attested uses: aja, dvija.
+                    kp.try_add("3.2.101", krt);
+                }
             }
+        }
+
+        // 3.2.99 upasarge ca saMjYAyAm, with the upasarga as a prefix of the dhatu (`pra` + `jan`).
+        qa if !upapade && upasarge && dhatu.has_u("janI~\\") => {
+            kp.with_context(Samjna, |kp| {
+                kp.try_add("3.2.99", krt);
+            });
         }
 
         Rini if upapade => {
@@ -876,19 +916,19 @@ fn try_add_upapada_krt(kp: &mut KrtPrakriya) -> Option<bool> {
                     if upapada.has_text("ftu") && dhatu.has_u("ya\\ja~^") {
                         kp.do_nipatana(code, "ftvij");
                     } else if dhatu.has_u("YiDfzA~") {
-                        kp.do_nipatana(code, "daDfz");
+                        kp.do_nipatana_dhatu(code, "daDfz");
                     } else if dhatu.has_u("sf\\ja~") {
-                        kp.do_nipatana(code, "sraj");
+                        kp.do_nipatana_dhatu(code, "sraj");
                     } else if dhatu.has_u("di\\Sa~^") {
-                        kp.do_nipatana(code, "diS");
+                        kp.do_nipatana_dhatu(code, "diS");
                     } else if kp.has_upasarga(U::ud) && dhatu.has_u("zRi\\ha~") {
                         kp.do_nipatana(code, "uzRih");
                     } else if dhatu.has_u("ancu~") {
                         kp.try_add(code, kvin);
                     } else if dhatu.has_u("yu\\ji~^r") {
-                        kp.do_nipatana(code, "yuj");
+                        kp.do_nipatana_dhatu(code, "yuj");
                     } else if dhatu.has_u("krunca~") {
-                        kp.do_nipatana(code, "kruYc");
+                        kp.do_nipatana_dhatu(code, "kruYc");
                     }
                 }
             }
@@ -931,7 +971,7 @@ fn try_add_upapada_krt(kp: &mut KrtPrakriya) -> Option<bool> {
             {
                 // Note: स्तुत् is used for अग्निष्टुत् ग्रावस्तुत् etc. but आयतस्तू
                 kp.p.run_at(Varttika("3.2.178.1"), i_dhatu, |t| {
-                    t.mutate_last_vowel(|c| sounds::to_dirgha(c).unwrap())
+                    t.mutate_last_vowel(|c| sounds::to_dirgha(c).unwrap_or(c))
                 });
             } else if dhatu.has_u_in(&["va\\ca~", "pra\\Ca~", "SriY", "brUY"]) {
                 if dhatu.has_u("brUY") {
@@ -942,7 +982,7 @@ fn try_add_upapada_krt(kp: &mut KrtPrakriya) -> Option<bool> {
                     op::adesha("2.4.53", kp.p, i_dhatu, "va\\ci~");
                 }
                 kp.p.run_at(Varttika("3.2.178.1"), i_dhatu, |t| {
-                    let _result = t.mutate_last_vowel(|c| sounds::to_dirgha(c).unwrap());
+                    t.mutate_last_vowel(|c| sounds::to_dirgha(c).unwrap_or(c));
                     t.add_tag(T::FlagNoSamprasarana)
                 });
             } else if dhatu.has_u_in(&["dyuta~\\"]) && kp.has_upasarga(U::vi) {
@@ -955,8 +995,8 @@ fn try_add_upapada_krt(kp: &mut KrtPrakriya) -> Option<bool> {
                     t.add_tags(&[T::FlagIttva, T::FlagForceDvittva])
                 });
             } else if dhatu.has_u_in(&["dF"]) {
-                kp.p.run_at(Varttika("3.2.178.3"), i_dhatu, |t| {
-                    let _result = t.mutate_last_vowel(|c| sounds::to_hrasva(c).unwrap());
+                kp.p.run_at(Varttika("3.2.178.5"), i_dhatu, |t| {
+                    t.mutate_last_vowel(|c| sounds::to_hrasva(c).unwrap_or(c));
                     t.add_tags(&[T::FlagIttva, T::FlagForceDvittva])
                 });
             } else if dhatu.has_u_in(&["DyE\\"]) {
@@ -997,7 +1037,7 @@ fn try_add_upapada_krt(kp: &mut KrtPrakriya) -> Option<bool> {
         let dhatu = kp.dhatu_end();
         if dhatu.has_u("hu\\") {
             kp.p.run_at(Varttika("3.2.178.3"), i_dhatu, |t| {
-                t.mutate_last_vowel(|c| sounds::to_dirgha(c).unwrap())
+                t.mutate_last_vowel(|c| sounds::to_dirgha(c).unwrap_or(c))
             });
         }
     }
@@ -1132,7 +1172,7 @@ fn try_add_krt(kp: &mut KrtPrakriya) -> Option<bool> {
                 kp.try_add_with("3.1.108", K::kyap, |p| {
                     p.set(i_dhatu, |t| t.set_antya("t"));
                 });
-            } else if dhatu.has_u_in(&["i\\R", "zwu\\Y", "SAsu~", "vfY", "df", "juzI~\\"]) {
+            } else if dhatu.has_u_in(&["i\\R", "zwu\\Y", "SAsu~", "vfY", "df\\N", "juzI~\\"]) {
                 if dhatu.has_u("i\\R") {
                     // Optional so we can apply 3.3.99 later.
                     let ok = kp.optional_try_add("3.1.109", K::kyap);
@@ -1141,6 +1181,8 @@ fn try_add_krt(kp: &mut KrtPrakriya) -> Option<bool> {
                     kp.try_add("3.1.109", K::kyap);
                     avashyaka_blocked = true;
                 }
+            } else if dhatu.has_u_in(&["Sansu~", "du\\ha~^", "guhU~^"]) {
+                kp.optional_try_add(Varttika("3.1.109.1"), K::kyap);
             } else if dhatu.has_upadha('f') && !dhatu.has_text_in(&["kfp", "cft"]) && !skip_3_1_110
             {
                 kp.try_add("3.1.110", K::kyap);
@@ -1196,6 +1238,9 @@ fn try_add_krt(kp: &mut KrtPrakriya) -> Option<bool> {
         K::ac | K::Sa | K::ka | K::Ra => {
             // These are all bhvAdi dhAtus, so also check for `Bhvadi` to avoid other dhatus.
             const PA_GHRA: &[&str] = &["pA\\", "GrA\\", "DmA\\", "De\\w", "df\\Si~r"];
+            // These end in `E` here and become `A` only later (6.1.45), so `has_antya('A')` alone
+            // would miss them in 3.1.136 below.
+            const GLA_MLA: &[&str] = &["glE\\", "mlE\\"];
             const JVAL_ADI: &[&str] = &[
                 "jvala~",
                 "cala~",
@@ -1259,7 +1304,10 @@ fn try_add_krt(kp: &mut KrtPrakriya) -> Option<bool> {
             {
                 // limpa, vinda, DAraya, pAraya, vedaya, udejaya, cetaya, sAtaya, sAhaya
                 kp.try_add("3.1.138", K::Sa);
-            } else if upasarge && dhatu.has_antya('A') {
+            } else if upasarge
+                && (dhatu.has_antya('A')
+                    || (dhatu.has_u_in(GLA_MLA) && dhatu.has_gana(Gana::Bhvadi)))
+            {
                 // prasTa, sugla, sumla
                 kp.try_add("3.1.136", K::ka);
             } else if dhatu.has_u_in(&["jYA\\", "prI\\Y", "kF"]) {
@@ -1282,24 +1330,31 @@ fn try_add_krt(kp: &mut KrtPrakriya) -> Option<bool> {
             } else if krt == K::ac {
                 // ajvidhiḥ sarvadhātubhyaḥ paṭhyante ca pacādayaḥ।
                 // aṇbādhanārtham eva syāt sidhyanti śvapacādayaḥ।
-                kp.try_add(Rule::Varttika("3.1.134.1"), K::ac);
+                kp.try_add(Varttika("3.1.134.1"), K::ac);
             }
         }
 
         K::zvun | K::vun => {
             if dhatu.has_text_in(&["nft", "Kan", "ranj"]) {
-                kp.try_add_with("3.1.145", K::zvun, |p| {
-                    if p.has(i_dhatu, |t| t.has_text("ranj")) {
-                        // per kashika
-                        p.set(i_dhatu, |t| t.set_upadha(""));
-                    }
+                // Silpini zvun
+                kp.with_context(Shilpa, |kp| {
+                    kp.try_add_with("3.1.145", K::zvun, |p| {
+                        if p.has(i_dhatu, |t| t.has_text("ranj")) {
+                            // per kashika
+                            p.set(i_dhatu, |t| t.set_upadha(""));
+                        }
+                    });
                 });
             } else if dhatu.has_text_in(&["pru", "sf", "lU"]) {
                 kp.try_add("3.1.149", K::vun);
             }
 
-            // Allowed for all dhatus in the sense of ASIH.
-            kp.try_add("3.1.150", K::vun);
+            // Allowed for all dhatus in the sense of ASIH. In the feminine, 7.3.44 is blocked by
+            // the vArttika *ASizi vunaS ca na* (jIvakA, not *jIvikA).
+            kp.try_add_with("3.1.150", K::vun, |p| {
+                let i_last = p.terms().len() - 1;
+                p.set(i_last, |t| t.add_tag(T::FlagNoIttva));
+            });
         }
 
         K::Takan => {
@@ -1362,17 +1417,30 @@ fn try_add_krt(kp: &mut KrtPrakriya) -> Option<bool> {
                 // viSvapA, ...
                 kp.try_add("3.2.74", krt);
             } else {
+                // The Kashika gives only examples, so this list is closed to them. A general rule
+                // gives odd output for `ay`, `av`, etc.
                 let code = "3.2.75";
-                if krt == K::manin && dhatu.has_text("Bas") {
+                let has_upapada_text = |text: &str| kp.upapada().is_some_and(|t| t.has_text(text));
+                // The dhatu `gaRa` of the curAdi gana. The last dhatu is its Nic, so we check the first.
+                let is_gana = kp.dhatu_start().has_u("gaRa");
+                let is_match = is_gana
+                    || match krt {
+                        // BasmA, suSarmA
+                        K::manin => {
+                            dhatu.has_text("Bas") || (dhatu.has_u("SF") && has_upapada_text("su"))
+                        }
+                        // rez
+                        K::vic => dhatu.has_text("riz"),
+                        // prAtaritvan
+                        // dhIvA and pIvA are from unadi 4.114 (DyE, pyE\N) and from 3.2.74.
+                        K::kvanip => dhatu.has_u("i\\R") && has_upapada_text("prAtar"),
+                        // vijAvA
+                        // TODO: agregAvA (gam gives agregaRvan here).
+                        K::vanip => dhatu.has_u("janI~\\") && kp.has_upasarga(U::vi),
+                        _ => false,
+                    };
+                if is_match {
                     kp.try_add(code, krt);
-                } else if krt == K::vic && dhatu.has_text("riz") {
-                    kp.try_add(code, krt);
-                } else if dhatu.has_text_in(&["pA"]) {
-                    /*
-                    // suSarmA, prAtaritvan, vijAvA, rez, ...
-                    // Exclude 'ay' and 'av' because they produce weird output.
-                    kp.try_add("3.2.75", krt);
-                    */
                 }
             }
         }
@@ -1499,6 +1567,11 @@ fn try_add_krt(kp: &mut KrtPrakriya) -> Option<bool> {
         K::qu => {
             if kp.has_upasarga_in(&[U::vi, U::pra, U::sam]) && dhatu.has_text("BU") {
                 kp.try_add("3.2.180", krt);
+            } else if (kp.has_upapada("Sam") && dhatu.has_text("BU"))
+                || (kp.has_upapada_in(&["mita", "Sata"]) && dhatu.has_u("dru\\"))
+            {
+                // SamBu, mitadru, Satadru
+                kp.try_add(Varttika("3.2.180.1"), krt);
             }
         }
 
@@ -1532,8 +1605,13 @@ fn try_add_krt(kp: &mut KrtPrakriya) -> Option<bool> {
             if dhatu.has_text_in(&["f", "lU", "DU", "sU", "Kan", "sah", "car"]) {
                 kp.try_add("3.2.184", krt);
             } else if dhatu.has_text("pU") {
-                // Also allowed by 3.2.186.
-                kp.try_add("3.2.185", krt);
+                kp.with_context(Samjna, |kp| {
+                    kp.try_add("3.2.185", krt);
+                });
+                // TODO: also require that the agent is a rishi or a devata.
+                kp.with_context(Karta, |kp| {
+                    kp.try_add("3.2.186", krt);
+                });
             }
         }
 
@@ -1542,14 +1620,12 @@ fn try_add_krt(kp: &mut KrtPrakriya) -> Option<bool> {
         }
 
         K::ktri => {
-            if dhatu.has_tag(T::qvit) {
-                if kp.try_add("3.3.88", krt) {
-                    // TODO: put this somewhere else?
-                    kp.p.run("4.4.20", |p| {
-                        p.push(Taddhita::map.into());
-                    });
-                    it_samjna::run(kp.p, i_end + 2).expect("should never fail");
-                }
+            if dhatu.has_tag(T::qvit) && kp.try_add("3.3.88", krt) {
+                // TODO: put this somewhere else?
+                kp.p.run("4.4.20", |p| {
+                    p.push(Taddhita::map.into());
+                });
+                it_samjna::run(kp.p, i_end + 2).expect("should never fail");
             }
         }
 
@@ -1582,11 +1658,20 @@ fn try_add_krt(kp: &mut KrtPrakriya) -> Option<bool> {
         K::ani => {}
 
         K::lyuw => {
-            kp.try_add("3.3.115", krt);
+            kp.with_context(Bhava, |kp| {
+                kp.try_add("3.3.115", krt);
+            });
+            // TODO: also allow the sense of location (adhikaraRa).
+            kp.with_context(Karana, |kp| {
+                kp.try_add("3.3.117", krt);
+            });
         }
 
         K::Ga => {
-            kp.try_add("3.3.118", krt);
+            // TODO: also require the masculine and a limited set of dhatus (`prAyeRa`).
+            kp.with_context(Samjna, |kp| {
+                kp.try_add("3.3.118", krt);
+            });
         }
 
         K::Kal => {
@@ -1630,10 +1715,10 @@ fn try_add_strilinga_pratyayas(kp: &mut KrtPrakriya) -> Option<bool> {
     let i_upasarga = kp.p.find_prev_where(i_start, |t| t.is_upasarga());
     let upasarge = i_upasarga.is_some();
 
-    if dhatu.has_u_in(&["zwA\\", "gE\\", "pA\\", "qupa\\ca~^z"]) {
+    if dhatu.has_u_in(&["zWA\\", "gE\\", "pA\\", "qupa\\ca~^z"]) {
         // prasTiti, udgIti, ...
         // BAve
-        kp.optional_try_add_with("3.3.95", ktin, |p| p.add_tag(PT::Stri));
+        kp.try_add_with("3.3.95", ktin, |p| p.add_tag(PT::Stri));
     } else if dhatu.has_u_in(&["vraja~", "ya\\ja~^"]) {
         // vrajyA, ijyA
         // BAve
@@ -1705,9 +1790,6 @@ fn try_add_strilinga_pratyayas(kp: &mut KrtPrakriya) -> Option<bool> {
     } else if kp.has_upasarga(U::sam) && dhatu.has_u("pa\\da~\\") {
         // sampat, sampatti, vipat, vipatti
         kp.try_add_with(Varttika("3.3.94.5"), kvip, |p| p.add_tag(PT::Stri));
-    } else if dhatu.has_u_in(&["zWA\\", "gE\\", "pA\\", "qupa\\ca~^z"]) {
-        // prasTiti, ...
-        kp.try_add_with(Varttika("3.3.96"), ktin, |p| p.add_tag(PT::Stri));
     } else if let Some(sub) = map_uti_yuti(kp.dhatu_start()) {
         let i_dhatu_start = kp.i_dhatu;
         let matches = (i_dhatu_start == i_dhatu_end)
@@ -1736,9 +1818,6 @@ fn try_add_strilinga_pratyayas(kp: &mut KrtPrakriya) -> Option<bool> {
     } else if dhatu.is_guru() && dhatu.has_antya(HAL) {
         // kuRqA, huRqA, ...
         kp.try_add_with("3.3.103", a, |p| p.add_tag(PT::Stri));
-    } else if dhatu.has_tag(T::zit) {
-        // TODO: bhid-Adi
-        kp.try_add_with("3.3.104", aN, |p| p.add_tag(PT::Stri));
     } else if dhatu.has_antya('A') {
         let ok = if kp.has_upapada_in(&["Srad", "antar"]) {
             // SradDA, antarDA
@@ -1751,6 +1830,39 @@ fn try_add_strilinga_pratyayas(kp: &mut KrtPrakriya) -> Option<bool> {
             // pradA, upadA, ...
             kp.try_add_with("3.3.106", aN, |p| p.add_tag(PT::Stri));
         }
+    }
+
+    let dhatu = kp.dhatu_end();
+    // cUqA (from `cula~`)
+    let dhatu_has_modifications: [(&str, &str,&str); 2] = [
+        (
+            "cula~",
+            "cUq",
+            "nyAsa,colayaterqatvAdeSo nipAtyate; upaDAyA dIrGaSca,https://ashtadhyayi.com/nyaas/12?scroll=nyaas-33104#:~:text=%E0%A4%9A%E0%A5%8B%E0%A4%A6%E0%A4%AF%E0%A4%A4%E0%A5%87%E0%A4%B0%E0%A5%8D%E0%A4%A1%E0%A4%A4%E0%A5%8D%E0%A4%B5%E0%A4%BE%E0%A4%A6%E0%A5%87%E0%A4%B6%E0%A5%8B%20%E0%A4%A8%E0%A4%BF%E0%A4%AA%E0%A4%BE%E0%A4%A4%E0%A5%8D%E0%A4%AF%E0%A4%A4%E0%A5%87%2C%20%E0%A4%89%E0%A4%AA%E0%A4%A7%E0%A4%BE%E0%A4%AF%E0%A4%BE%20%E0%A4%A6%E0%A5%80%E0%A4%B0%E0%A5%8D%E0%A4%98%E0%A4%B6%E0%A5%8D%E0%A4%9A",
+        ),
+        (
+            "krapa~\\",
+            "kfp",
+            "gaRapAWa,krapeH saMprasAraRaM ca,https://ashtadhyayi.com/ganapath?scroll=ganapath-42&search=#:~:text=%E0%A4%95%E0%A5%8D%E0%A4%B0%E0%A4%AA%E0%A5%87%E0%A4%83%20%E0%A4%B8%E0%A4%82%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%B8%E0%A4%BE%E0%A4%B0%E0%A4%A3%E0%A4%82%20%E0%A4%9A%20%E0%A5%A4%20%E0%A4%95%E0%A5%83%E0%A4%AA%E0%A4%BE%20%E0%A5%A5",
+        ),
+    ];
+    let dhatus_list: Vec<&str> = dhatu_has_modifications
+        .iter()
+        .map(|(dhatu, _, _)| *dhatu)
+        .collect();
+    let has_dhatu_modifications = kp.dhatu_start().has_u_in(dhatus_list.as_slice());
+    if has_dhatu_modifications && kp.krt == aN && !kp.has_krt {
+        let i = kp.i_dhatu;
+        let dhatu_modification = dhatu_has_modifications
+            .iter()
+            .find(|(dhatu, _, _)| kp.dhatu_start().has_u(dhatu))?;
+        kp.try_add_with("3.3.104", aN, |p| p.add_tag(PT::Stri));
+        kp.p.run_at(Rule::Anyatra(dhatu_modification.2), i, |t| {
+            t.set_text(dhatu_modification.1)
+        });
+    } else if dhatu.has_tag(T::zit) || dhatu.has_u_in(gana::BHID_ADI) {
+        // BidA, CidA, ...
+        kp.try_add_with("3.3.104", aN, |p| p.add_tag(PT::Stri));
     }
 
     // kfti, citi, mati, ...

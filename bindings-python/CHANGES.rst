@@ -4,6 +4,22 @@ releases. That is, versions 0.x.a and 0.x.b will be able to use the same data.
 .. _`Semantic Versioning`: https://semver.org/
 
 
+Unreleased
+----------
+
+vidyut.prakriya:
+- Add `Krt.Rac` (3.3.43).
+- Add the `Taddhita` variants `qAc`, `urac`, `va` and `zac`, and the `Agama`
+  variants `kuk`, `wuk`, `Nuw`, `Ruw`, `Duk` and `guk`.
+- Add the `Taddhita` variants `qa` and `tamaw`, and the `Agama` variants
+  `tiTuk` and `iTuk` (5.2.45 - 5.2.58).
+- Rename `Unadi.sTan` to `Unadi.Tan`.
+- `Krt.kvip` is labelled `kvp` by the engine, so `str(Krt.kvip)` is now `"kvp"`
+  and `Krt.from_string("kvp")` replaces `Krt.from_string("kvi~p")`.
+- Add a test that fails if `Krt`, `Unadi`, `Taddhita` or `Agama` lacks a
+  variant that `vidyut-prakriya` has.
+
+
 0.4.0
 -----
 

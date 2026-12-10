@@ -160,8 +160,8 @@ fn babhuva() {
     assert_matches_prakriya(
         p,
         &[
-            (A("7.4.73"), vec!["Ba", "BU", "v", "a"]),
-            (A("8.4.54"), vec!["ba", "BU", "v", "a"]),
+            (A("7.4.73"), vec!["Ba", "BUv", "a"]),
+            (A("8.4.54"), vec!["ba", "BUv", "a"]),
         ],
     );
 }

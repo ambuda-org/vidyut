@@ -1,8 +1,8 @@
-use crate::args::{BasicPratipadika, Stri, Upasarga};
+use crate::args::{BasicPratipadika, Krdanta, Stri, Upasarga};
 use crate::core::operators as op;
 use crate::core::Prakriya;
 use crate::core::{Morph, PrakriyaTag as PT, Tag as T, Term};
-use crate::sounds as al;
+use crate::{ashtadhyayi, sounds as al};
 
 /// FOO
 pub fn add_basic(p: &mut Prakriya, basic: &BasicPratipadika) {
@@ -42,15 +42,45 @@ pub fn add_basic(p: &mut Prakriya, basic: &BasicPratipadika) {
     }
 }
 
+pub fn add_krdanta(p0: &mut Prakriya, p1: &Box<Krdanta>) {
+    let result = ashtadhyayi::derive_krdanta(p0.clone(), p1).expect("krdanta should derive");
+    p0.push(Term::make_pratipadika(result.text().as_str()));
+    p0.history_extend(result.history());
+    p0.debug("=== Use derived Krdanta as Pratipadika (prakriya merge) ----")
+}
+
 /// Runs rurles specific to napumsaka-pratipadikas.
 pub fn run_napumsaka_rules(p: &mut Prakriya) -> Option<()> {
     if p.has_tag(PT::Napumsaka) {
         let i_last_not_empty = p.find_last_where(|t| !t.is_empty() && !t.is_sup())?;
-        let t = p.get_if(i_last_not_empty, |t| !t.is_avyaya())?;
+        // An avyayibhava marks all of its members as avyaya (2.4.17), but its last member is
+        // still shortened (aDinadi). Other avyayas are not.
+        let is_avyayibhava = p.is_avyayibhava();
+        let t = p.get_if(i_last_not_empty, |t| is_avyayibhava || !t.is_avyaya())?;
         let sub = al::to_hrasva(t.antya()?)?;
         if !t.has_antya(sub) {
             p.run_at("1.2.47", i_last_not_empty, op::antya_char(&sub));
         }
+    }
+    None
+}
+
+/// Runs 1.2.48 *gostriyor upasarjanasya* for a bahuvrihi, whose members are all upasarjana.
+///
+/// The rule shortens a final `go` or a final feminine vowel (citragu, ...). It runs before the
+/// samasanta rules so that a samasanta pratyaya such as `kap` sees the shortened ending.
+pub fn run_gostriyor_upasarjanasya(p: &mut Prakriya) -> Option<()> {
+    if !p.has_tag(PT::Bahuvrihi) {
+        return None;
+    }
+    let i_last = p.find_last_where(|t| !t.is_empty() && !t.is_sup())?;
+    let t = p.get(i_last)?;
+    let is_go = t.has_text("go");
+    let is_stri =
+        t.has_tag(T::StriNyap) && (t.has_antya('A') || t.has_antya('I') || t.has_antya('U'));
+    if is_go || is_stri {
+        let sub = al::to_hrasva(t.antya()?)?;
+        p.run_at("1.2.48", i_last, op::antya_char(&sub));
     }
     None
 }

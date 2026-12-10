@@ -1,5 +1,7 @@
 extern crate test_utils;
 use test_utils::*;
+use vidyut_prakriya::args::BaseKrt as Krt;
+use vidyut_prakriya::args::Gana::Tudadi;
 use vidyut_prakriya::args::Linga::*;
 use vidyut_prakriya::args::Taddhita as T;
 use vidyut_prakriya::args::TaddhitaArtha;
@@ -73,7 +75,6 @@ fn sutra_5_2_8() {
     assert_has_artha_taddhita("Aprapada", Prapnoti, T::Ka, &["AprapadIna"]);
 }
 
-#[ignore]
 #[test]
 fn sutra_5_2_9() {
     assert_has_taddhita("anupada", T::Ka, &["anupadIna"]);
@@ -289,17 +290,59 @@ fn sutra_5_2_47() {
     assert_has_artha_taddhita("catur", Nimana, T::mayaw, &["caturmaya"]);
 }
 
-#[ignore]
 #[test]
-fn sutra_5_2_48() {
-    assert_has_artha_taddhita("ekadaSan", Purana, T::qaw, &["ekadaSa"]);
-    assert_has_artha_taddhita("ekadaSan", Purana, T::qaw, &["ekadaSa"]);
+fn sutra_5_2_45() {
+    let artha = Adhika;
+    assert_has_artha_taddhita("ekAdaSan", artha, T::qa, &["ekAdaSa"]);
+    assert_has_artha_taddhita("dvAdaSan", artha, T::qa, &["dvAdaSa"]);
 }
 
-#[ignore]
+#[test]
+fn sutra_5_2_46() {
+    let artha = Adhika;
+    assert_has_artha_taddhita("triMSat", artha, T::qa, &["triMSa"]);
+    assert_has_artha_taddhita("catvAriMSat", artha, T::qa, &["catvAriMSa"]);
+    assert_has_artha_taddhita("viMSati", artha, T::qa, &["viMSa"]);
+}
+
+#[test]
+fn sutra_5_2_48() {
+    assert_has_artha_taddhita("ekAdaSan", Purana, T::qaw, &["ekAdaSa"]);
+    assert_has_artha_taddhita("dvAdaSan", Purana, T::qaw, &["dvAdaSa"]);
+}
+
 #[test]
 fn sutra_5_2_49() {
     assert_has_artha_taddhita("paYcan", Purana, T::qaw, &["paYcama"]);
+    assert_has_artha_taddhita("saptan", Purana, T::qaw, &["saptama"]);
+}
+
+#[test]
+fn sutra_5_2_49_is_blocked_for_a_sankhyadi() {
+    assert_has_artha_taddhita("daSan", Purana, T::qaw, &["daSama"]);
+    assert_has_artha_taddhita("ekAdaSan", Purana, T::qaw, &["ekAdaSa"]);
+}
+
+#[test]
+fn sutra_5_2_51() {
+    assert_has_artha_taddhita("zaz", Purana, T::qaw, &["zazWa"]);
+    assert_has_artha_taddhita("kati", Purana, T::qaw, &["katiTa"]);
+    assert_has_artha_taddhita("katipaya", Purana, T::qaw, &["katipayaTa"]);
+    assert_has_artha_taddhita("catur", Purana, T::qaw, &["caturTa"]);
+}
+
+#[test]
+fn sutra_5_2_52() {
+    assert_has_artha_taddhita("bahu", Purana, T::qaw, &["bahutiTa"]);
+    assert_has_artha_taddhita("pUga", Purana, T::qaw, &["pUgatiTa"]);
+    assert_has_artha_taddhita("gaRa", Purana, T::qaw, &["gaRatiTa"]);
+    assert_has_artha_taddhita("saMGa", Purana, T::qaw, &["saNGatiTa"]);
+}
+
+#[test]
+fn sutra_5_2_53() {
+    assert_has_artha_taddhita("tAvat", Purana, T::qaw, &["tAvatiTa"]);
+    assert_has_artha_taddhita("yAvat", Purana, T::qaw, &["yAvatiTa"]);
 }
 
 #[test]
@@ -310,6 +353,29 @@ fn sutra_5_2_54() {
 #[test]
 fn sutra_5_2_55() {
     assert_has_artha_taddhita("tri", Purana, T::tIya, &["tftIya"]);
+}
+
+#[test]
+fn sutra_5_2_56() {
+    // `viMSa` (5.2.48) is the other option.
+    assert_has_artha_taddhita("viMSati", Purana, T::tamaw, &["viMSatitama"]);
+    assert_has_artha_taddhita("triMSat", Purana, T::tamaw, &["triMSattama"]);
+    assert_has_artha_taddhita("viMSati", Purana, T::qaw, &["viMSa"]);
+}
+
+#[test]
+fn sutra_5_2_57() {
+    assert_has_artha_taddhita("Sata", Purana, T::tamaw, &["Satatama"]);
+    assert_has_artha_taddhita("sahasra", Purana, T::tamaw, &["sahasratama"]);
+    assert_has_artha_taddhita("mAsa", Purana, T::tamaw, &["mAsatama"]);
+    assert_has_artha_taddhita("saMvatsara", Purana, T::tamaw, &["saMvatsaratama"]);
+}
+
+#[test]
+fn sutra_5_2_58() {
+    assert_has_artha_taddhita("zazwi", Purana, T::tamaw, &["zazwitama"]);
+    assert_has_artha_taddhita("saptati", Purana, T::tamaw, &["saptatitama"]);
+    assert_has_artha_taddhita("navati", Purana, T::tamaw, &["navatitama"]);
 }
 
 #[test]
@@ -379,6 +445,18 @@ fn sutra_5_2_75() {
 }
 
 #[test]
+fn sutra_5_2_80() {
+    let utsu = krdanta(&["ud"], &d("zU", Tudadi), Krt::kvip);
+    assert_has_taddhita(utsu, T::kan, &["utsuka"]);
+    assert_has_artha_taddhita("utsU", Unmanah, T::kan, &["utsuka"]);
+}
+
+#[test]
+fn sutra_5_2_91() {
+    assert_has_artha_taddhita("sAkzAt", Drashtari, T::ini, &["sAkzin"]);
+}
+
+#[test]
 fn sutra_5_2_94() {
     assert_has_taddhita("go", T::matup, &["gomat"]);
     assert_has_taddhita("vfkza", T::matup, &["vfkzavat"]);
@@ -422,6 +500,109 @@ fn sutra_5_2_100() {
     assert_has_taddhita("picCa", T::matup, &["picCavat"]);
     assert_has_taddhita("uras", T::ilac, &["urasila"]);
     assert_has_taddhita("uras", T::matup, &["urasvat"]);
+}
+
+#[test]
+fn sutra_5_2_101() {
+    let artha = TadAsyaAstiAsmin;
+    assert_has_artha_taddhita("prajYA", artha, T::Ra, &["prAjYa"]);
+    assert_has_artha_taddhita("SradDA", artha, T::Ra, &["SrAdDa"]);
+    assert_has_artha_taddhita("arcA", artha, T::Ra, &["Arca"]);
+    assert_has_artha_taddhita("prajYA", artha, T::matup, &["prajYAvat"]);
+    assert_has_artha_taddhita("SradDA", artha, T::matup, &["SradDAvat"]);
+    assert_has_artha_taddhita("arcA", artha, T::matup, &["arcAvat"]);
+}
+
+#[test]
+fn sutra_5_2_102() {
+    let artha = TadAsyaAstiAsmin;
+    assert_has_artha_taddhita("tapas", artha, T::vini, &["tapasvin"]);
+    assert_has_artha_taddhita("sahasra", artha, T::ini, &["sahasrin"]);
+    assert_has_artha_taddhita("tapas", artha, T::matup, &["tapasvat"]);
+    assert_has_artha_taddhita("sahasra", artha, T::matup, &["sahasravat"]);
+}
+
+#[test]
+fn sutra_5_2_103() {
+    let artha = TadAsyaAstiAsmin;
+    assert_has_artha_taddhita("tapas", artha, T::aR, &["tApasa"]);
+    assert_has_artha_taddhita("sahasra", artha, T::aR, &["sAhasra"]);
+}
+
+#[test]
+fn sutra_5_2_103_v1() {
+    let artha = TadAsyaAstiAsmin;
+    assert_has_artha_taddhita("jyotsnA", artha, T::aR, &["jyOtsna"]);
+    assert_has_artha_taddhita("tamisnA", artha, T::aR, &["tAmisna"]);
+    assert_has_artha_taddhita("kuRqala", artha, T::aR, &["kORqala"]);
+    assert_has_artha_taddhita("kutapa", artha, T::aR, &["kOtapa"]);
+    assert_has_artha_taddhita("visarpa", artha, T::aR, &["vEsarpa"]);
+    assert_has_artha_taddhita("vipAdikA", artha, T::aR, &["vEpAdika"]);
+}
+
+#[test]
+fn sutra_5_2_104() {
+    let artha = TadAsyaAstiAsmin;
+    // `sikatA` and `SarkarA` are from lup (5.2.105).
+    assert_has_artha_taddhita("sikatA", artha, T::aR, &["sEkata", "sikatA"]);
+    assert_has_artha_taddhita("SarkarA", artha, T::aR, &["SArkara", "SarkarA"]);
+}
+
+#[test]
+fn sutra_5_2_105() {
+    let artha = TadAsyaAstiAsmin;
+    // lup
+    assert_has_artha_taddhita("sikatA", artha, T::aR, &["sEkata", "sikatA"]);
+    assert_has_artha_taddhita("SarkarA", artha, T::aR, &["SArkara", "SarkarA"]);
+    assert_has_artha_taddhita("sikatA", artha, T::matup, &["sikatAvat", "sikatA"]);
+    assert_has_artha_taddhita("SarkarA", artha, T::matup, &["SarkarAvat", "SarkarA"]);
+    // ilac
+    assert_has_artha_taddhita("sikatA", artha, T::ilac, &["sikatila", "sikatA"]);
+    assert_has_artha_taddhita("SarkarA", artha, T::ilac, &["Sarkarila", "SarkarA"]);
+}
+
+#[test]
+fn sutra_5_2_106() {
+    let artha = TadAsyaAstiAsmin;
+    assert_has_artha_taddhita("danta", artha, T::urac, &["dantura"]);
+}
+
+#[test]
+fn sutra_5_2_107() {
+    let artha = TadAsyaAstiAsmin;
+    assert_has_artha_taddhita("Uza", artha, T::ra, &["Uzara"]);
+    assert_has_artha_taddhita("suzi", artha, T::ra, &["suzira"]);
+    assert_has_artha_taddhita("muzka", artha, T::ra, &["muzkara"]);
+    assert_has_artha_taddhita("maDu", artha, T::ra, &["maDura"]);
+    assert_has_artha_taddhita("Uza", artha, T::matup, &["Uzavat"]);
+    assert_has_artha_taddhita("suzi", artha, T::matup, &["suzimat"]);
+    assert_has_artha_taddhita("muzka", artha, T::matup, &["muzkavat"]);
+    assert_has_artha_taddhita("maDu", artha, T::matup, &["maDumat"]);
+}
+
+#[test]
+fn sutra_5_2_108() {
+    let artha = TadAsyaAstiAsmin;
+    assert_has_artha_taddhita("dyu", artha, T::ma, &["dyuma"]);
+    assert_has_artha_taddhita("dru", artha, T::ma, &["druma"]);
+    assert_has_artha_taddhita("dyu", artha, T::matup, &["dyumat"]);
+    assert_has_artha_taddhita("dru", artha, T::matup, &["drumat"]);
+}
+
+#[test]
+fn sutra_5_2_109() {
+    let artha = TadAsyaAstiAsmin;
+    assert_has_artha_taddhita("keSa", artha, T::va, &["keSava"]);
+    assert_has_artha_taddhita("keSa", artha, T::matup, &["keSavat"]);
+    assert_has_artha_taddhita("keSa", artha, T::ini, &["keSin"]);
+    assert_has_artha_taddhita("keSa", artha, T::Wan, &["keSika"]);
+}
+
+#[test]
+fn sutra_5_2_110() {
+    let artha = TadAsyaAstiAsmin;
+    assert_has_artha_taddhita("gARqI", artha, T::va, &["gARqIva"]);
+    assert_has_artha_taddhita("ajaga", artha, T::va, &["ajagava"]);
 }
 
 #[test]

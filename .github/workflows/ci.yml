@@ -19,10 +19,13 @@ jobs:
           toolchain: stable
           override: true
 
+      # A bare `cargo check` only covers the root package, so check the workspace. The Python
+      # bindings are built and tested by Python.yml.
       - name: Run `cargo check`
         uses: actions-rs/cargo@v1
         with:
           command: check
+          args: --workspace --exclude vidyut-python --all-targets
 
   test:
     name: Test Suite
@@ -38,10 +41,22 @@ jobs:
           toolchain: stable
           override: true
 
+      # A bare `cargo test` only tests the root package, which has no tests. Test every crate,
+      # and keep going after a failure so that one failing crate does not hide the others.
+      # The Python bindings are tested by Python.yml.
       - name: Run `cargo test`
         uses: actions-rs/cargo@v1
         with:
           command: test
+          args: --workspace --exclude vidyut-python --no-fail-fast
+
+      # The tests in `vidyut-prakriya/examples` (the `vidyut_cli` tests) are not run by the step
+      # above.
+      - name: Run `cargo test` for the examples
+        uses: actions-rs/cargo@v1
+        with:
+          command: test
+          args: -p vidyut-prakriya --examples
 
   lints:
     name: Lints

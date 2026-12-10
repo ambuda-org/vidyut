@@ -262,6 +262,22 @@ pub fn to_vrddhi(s: Sound) -> Option<&'static str> {
     Some(res)
 }
 
+/// Converts the sound to its ku version (1.1.50)
+// Gftaspfk, ...
+//
+// By 1.1.50, the ku that replaces the final sound is the one that is closest to
+// it:
+pub fn to_ku(s: Sound) -> Option<&'static str> {
+    let res = match s {
+        'n' | 'Y' => "N",
+        'g' | 'j' | 'q' | 'd' | 'b' => "g",
+        'G' | 'J' | 'Q' | 'D' | 'B' => "G",
+        'K' | 'C' | 'W' | 'T' | 'P' => "K",
+        'S' | 'z' | 's' => "K",
+        _ => "k",
+    };
+    Some(res)
+}
 /// Converts the sound to its hrasva (short) replacement.
 ///
 /// 1.1.48 UkAlojjhrasvadIrghaplutaH
@@ -289,7 +305,7 @@ pub const fn to_dirgha(s: Sound) -> Option<Sound> {
         'i' | 'I' => 'I',
         'u' | 'U' => 'U',
         'f' | 'F' => 'F',
-        'x' | 'X' => 'X',
+        'x' => 'F', // x has no dIrgha only pluta
         'e' => 'e',
         'E' => 'E',
         'o' => 'o',
@@ -396,7 +412,7 @@ const fn pratyahara(s: &str) -> Set {
 /// `s` is an abbrevation for "sound_set." Since this function is so frequent in the codebase, we
 /// have shortened its name for brevity.
 pub const fn s(terms: &[&str]) -> Set {
-    const AK: Set = Set::from("aAiIuUfFxX");
+    const AK: Set = Set::from("aAiIuUfFx");
     let mut ret = Set::new();
 
     let mut t = 0;
@@ -561,7 +577,7 @@ pub const fn savarna(c: Sound) -> Set {
 pub(crate) fn map(keys: &str, values: &str) -> Map {
     let keys = s_old(keys);
     let values = s_old(values);
-    let sound_props = SOUND_PROPS.get_or_init(|| create_sound_props());
+    let sound_props = SOUND_PROPS.get_or_init(create_sound_props);
 
     let mut map = Map::new();
     for key in keys.to_string().chars() {
@@ -591,10 +607,10 @@ mod tests {
     #[test]
     fn test_s2() {
         let tests = vec![
-            ("ac", "aAiIuUfFxXeEoO"),
+            ("ac", "aAiIuUfFxeEoO"),
             ("ec", "eEoO"),
             ("iR", "iIuU"),
-            ("iR2", "iIuUfFxXeEoOyrlvh"),
+            ("iR2", "iIuUfFxeEoOyrlvh"),
             ("yaR", "yrlv"),
             ("hal", "kKgGNcCjJYwWqQRtTdDnpPbBmyrlvSzsh"),
             ("Yam", "NYRnm"),

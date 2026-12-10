@@ -1,19 +1,19 @@
-/// Runs rules that perform `dvitva` (doubling) on the dhAtu.
-///
-/// TODO: the code here is repetitive and can be consolidated with a bit more thought.
-use crate::ac_sandhi;
 use crate::angasya::try_cani_rules;
 use crate::args::Agama as A;
 use crate::args::Lakara::*;
 use crate::args::Sanadi as S;
 use crate::args::Vikarana as V;
 use crate::core::operators as op;
+use crate::core::Prakriya;
 use crate::core::PrakriyaTag as PT;
-use crate::core::Rule::{Kashika, Varttika};
+use crate::core::Rule::{Ashtadhyayi, Kashika, Varttika};
 use crate::core::Tag as T;
 use crate::core::Term;
-use crate::core::{Code, Prakriya};
 use crate::sounds::{Set, AC, HAL, YAN};
+/// Runs rules that perform `dvitva` (doubling) on the dhAtu.
+///
+/// TODO: the code here is repetitive and can be consolidated with a bit more thought.
+use crate::{ac_sandhi, Rule};
 
 const NDR: Set = Set::from("ndr");
 
@@ -61,7 +61,7 @@ fn mark_abhyasta(p: &mut Prakriya, i_start: usize, i_end: usize) {
 }
 
 /// Tries dvitva on the base ending at index `i`.
-fn try_dvitva(rule: Code, p: &mut Prakriya, i_dhatu: usize) -> Option<()> {
+fn try_dvitva(rule: Rule, p: &mut Prakriya, i_dhatu: usize) -> Option<()> {
     // First, run ac-sandhi (for div -> dudyUzati, etc.)
     ac_sandhi::run_antaranga(p);
 
@@ -199,10 +199,24 @@ fn try_dvitva(rule: Code, p: &mut Prakriya, i_dhatu: usize) -> Option<()> {
     } else if dhatu.is_ekac() || HAL.contains(dhatu.adi()?) {
         // Case 2: halAdi dhatu
         let mut abhyasa = Term::make_abhyasa("");
-        abhyasa.set_text(dhatu.sthanivat());
+        let mut abhyasa_text = if dhatu.has_tag(T::FlagAgamaMerged) {
+            // Use the text if it has already been merged
+            dhatu.text.to_string()
+        } else {
+            dhatu.sthanivat().to_string()
+        };
+        // A kit-Agama that was added to the dhatu ( yuk of `pA`, puk of `dA`) is the last
+        // part of the dhatu (1.1.46), so the part that is doubled includes it.
+        if let Some(agama) = p
+            .get(i_dhatu + 1)
+            .filter(|t| t.is(A::vuk) || t.is(A::yuk) || t.is(A::puk))
+        {
+            abhyasa_text.push_str(&agama.text);
+        }
+        abhyasa.set_text(&abhyasa_text);
 
         // For now, hard-code an exception for sPAr so we can derive *apusPurat*.
-        if abhyasa.has_text("sPAr") && rule == "6.1.11" {
+        if abhyasa.has_text("sPAr") && rule == Ashtadhyayi("6.1.11") {
             abhyasa.set_text("sPur");
         }
 
@@ -212,13 +226,13 @@ fn try_dvitva(rule: Code, p: &mut Prakriya, i_dhatu: usize) -> Option<()> {
         }
 
         // For natva with upasarga, the original FlagNaAdeshadi needs to be carried
-        // over to the abhyasa. For eg. if "ni" is carried over when the upadesha avastha
-        // is "RIY", then "pra" + "ni" (abhyasa) + "ni" (dhatu)  will not become "praRi".
+        // over to the abhyasa. For e.g., if "ni" is carried over when the upadesha avastha
+        // is "RIY", then "pra" + "ni" (abhyasa) + "ni" (dhatu) will not become "praRi".
         //
-        // What is the argument for doing this ?
+        // What is the argument for doing this?
         // 8.4.14 commentary doesn't seem to explicitly state this case on abhyasa (dvittva).
         // Implementor's opinion here is that abhyasa is based on the dhatu and
-        // hence  "R" upadesha in 8.4.14 applies to the abhyasa *also*.
+        // hence "R" upadesha in 8.4.14 applies to the abhyasa *also*.
         if dhatu.has_tag(T::FlagNaAdeshadi) {
             abhyasa.add_tag(T::FlagNaAdeshadi);
         }
@@ -287,19 +301,34 @@ fn try_dvitva(rule: Code, p: &mut Prakriya, i_dhatu: usize) -> Option<()> {
 ///
 /// - `i` should point to a dhatu.
 fn run_at_index(p: &mut Prakriya, i: usize) -> Option<()> {
+    let is_kvasu = p.find_next_where(i, |t| t.has_u("kvasu~")).is_some();
     let dhatu = p.get_mut(i)?;
     debug_assert!(dhatu.is_dhatu());
 
     // This Dvittva is needed for 3.2.178.2 vartika
     if dhatu.has_tag(T::FlagForceDvittva) {
         dhatu.remove_tag(T::FlagForceDvittva);
-        try_dvitva("3.2.178", p, i);
+        try_dvitva(Varttika("3.2.178.99"), p, i);
+        return Some(());
+    }
+    let dasha_adi = &["dASf~^", "zaha~\\", "mi\\ha~"];
+    if dhatu.has_u_in(dasha_adi) && is_kvasu {
+        if dhatu.has_u("mi\\ha~") {
+            p.run_at("6.1.12", i, op::text("mIQ"));
+        } else if dhatu.has_u("zaha~\\") {
+            p.run_at("6.1.12", i, op::text("sAh"));
+        } else {
+            p.step("6.1.12");
+        }
         return Some(());
     }
     let jaksh_adi = &[
         "jakza~", "jAgf", "daridrA", "cakAsf~", "SAsu~", "dIDIN", "vevIN",
     ];
-    if p.has(i, |t| t.has_dhatu_u_in(jaksh_adi)) {
+    // Skip if already tagged: dvitva is tried more than once, and the step would repeat.
+    if p.has(i, |t| {
+        t.has_dhatu_u_in(jaksh_adi) && !t.has_tag(T::Abhyasta)
+    }) {
         // These are termed abhyasta, but they can still undergo dvitva because
         // the rules below are conditioned specifically on "anabhyAsasya" ("not having an abhyasa")
         // from 6.1.8.
@@ -320,18 +349,18 @@ fn run_at_index(p: &mut Prakriya, i: usize) -> Option<()> {
         if dhatu.has_u("de\\N") {
             p.run_at("7.4.9", i, op::text("digi"));
         } else {
-            try_dvitva("6.1.8", p, i);
+            try_dvitva(Ashtadhyayi("6.1.8"), p, i);
         }
     } else if p
         .find_next_where(i, |t| (t.is_san() || t.is_yan()) && !t.is_unadi())
         .is_some()
     {
-        try_dvitva("6.1.9", p, i);
+        try_dvitva(Ashtadhyayi("6.1.9"), p, i);
     } else if n.has_tag(T::Slu) {
-        try_dvitva("6.1.10", p, i);
+        try_dvitva(Ashtadhyayi("6.1.10"), p, i);
     } else if p.find_next_where(i, |t| t.is(V::caN)).is_some() {
         // `last()` to avoid `it`.
-        try_dvitva("6.1.11", p, i);
+        try_dvitva(Ashtadhyayi("6.1.11"), p, i);
     }
 
     Some(())
@@ -374,7 +403,7 @@ pub fn try_dvirvacane_aci(p: &mut Prakriya) -> Option<()> {
                 num_loops,
                 p.get(i)?.text
             ));
-            if !(p.get(i)?.text == "BU") {
+            if p.get(i)?.text != "BU" {
                 run_at_index(p, i);
             } else {
                 // Impl. HACK: Don't try for regular "BU" on the first loop as it results

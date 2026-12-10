@@ -73,12 +73,16 @@ fn sk_300() {
     assert_has_sup_7p("tri", Stri, &["tisfzu"]);
 
     // TODO: more priyatri variants
-    let priyatri = bahuvrihi("priya", "tri");
-    assert_has_sup_1s(&priyatri, Stri, &["priyatisA"]);
-    assert_has_sup_1d(&priyatri, Stri, &["priyatisrO"]);
-    assert_has_sup_1p(&priyatri, Stri, &["priyatisraH"]);
-    assert_has_sup_2s(&priyatri, Stri, &["priyatisram"]);
-    assert_has_sup_1s(&priyatri, Napumsaka, &["priyatri"]);
+    let priyatri = bahuvrihi("priya", "tri", false);
+    // The "trika" forms are derived by the optional 5.4.154. At the time of the samasanta rules
+    // the uttarapada is still `tri` (the `tisf` substitution comes later), so it is not an
+    // f-ending or nadI uttarapada and 5.4.153 does not apply. These forms are only derived due to
+    // the rules and are not actually seen in literature.
+    assert_has_sup_1s(&priyatri, Stri, &["priyatisA", "priyatrikA"]);
+    assert_has_sup_1d(&priyatri, Stri, &["priyatisrO", "priyatrike"]);
+    assert_has_sup_1p(&priyatri, Stri, &["priyatisraH", "priyatrikAH"]);
+    assert_has_sup_2s(&priyatri, Stri, &["priyatisram", "priyatrikAm"]);
+    assert_has_sup_1s(&priyatri, Napumsaka, &["priyatri", "priyatrikam"]);
 
     assert_has_sup_1s("gOra", Stri, &["gOrI"]);
     assert_has_sup_1d("gOra", Stri, &["gOryO"]);
@@ -129,12 +133,15 @@ fn sk_306() {
     assert_has_sup_1s("BU", Stri, &["BUH"]);
 
     let subhru = create_bahuvrihi("suBrU", "su", "BrU");
-    assert_has_sup_ss(&subhru, Stri, &["suBrUH"]);
+    // "suBrUke" is derived by the optional 5.4.154 (`BrU` is not nadI by 1.4.4, so 5.4.153 does
+    // not apply and kap is optional). It is not actually seen in literature even though it can be
+    // derived.
+    assert_has_sup_ss(&subhru, Stri, &["suBrUH", "suBrUke"]);
     // See commentary for "suBru" in the Bhattikavya.
 
     assert_has_sup_1s("KalapU", Stri, &["KalapUH"]);
 
-    let punarbhu = create_bahuvrihi("punarBU", "punar", "BU");
+    let punarbhu = create_upapada_krdanta("punarBU", "punar", &[], &d("BU", Bhvadi), Krt::kvip);
     assert_has_sup_1s(&punarbhu, Stri, &["punarBUH"]);
 
     assert_has_sup_ss(&punarbhu, Stri, &["punarBu"]);

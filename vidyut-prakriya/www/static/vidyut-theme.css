@@ -1,0 +1,324 @@
+/*
+ * The colors of the demo page and of the embeddable widget (vidyut-widget.js), in one place.
+ *
+ * Every color is a custom property named `--vt-*`. The widget reads them as `var(--vt-x, fallback)`,
+ * where the fallback is the light value below, so it also works without this file. The demo page
+ * names them to Tailwind (see the `tailwind.config` script of index.html), so a class such as
+ * `bg-vt-para-bg` follows this file.
+ *
+ * Light and dark
+ * --------------
+ * The first block holds the light values and is the default. The dark values (a warm dark that
+ * matches the tan theme) apply:
+ *
+ * - on the page, when `<html data-theme="dark">` is set, or when it has no `data-theme` and the
+ *   browser's setting is dark (the third block). `data-theme="light"` keeps the page light under a
+ *   dark browser. The page's button sets this attribute and remembers the choice.
+ * - on a widget, which has its own `data-theme` on its `.vw` element. The widget sets it from its
+ *   `scheme` option: `auto` (default) follows the closest `data-theme` of the page around it, and
+ *   then the browser's setting; `light` and `dark` force one.
+ *
+ * The second and third blocks must have the same values (a test checks this).
+ *
+ * To re-theme, change a value here, or override it on a page that embeds the widget:
+ *
+ *     html .vw[data-theme] { --vt-head-bg: #fef3c7; }
+ */
+
+:root,
+.vw[data-theme="light"] {
+  color-scheme: light;
+  /* Page */
+  --vt-page-bg: #fbf7ea;
+  --vt-surface: #ffffff;
+  --vt-header-bg: #f3ead0;
+  --vt-line: #e2e8f0;
+  --vt-border: #cbd5e1;
+  --vt-muted: #64748b;
+  --vt-radius: .5rem;
+  --vt-shadow: 0 1px 2px rgba(15, 23, 42, .06);
+
+  /* Tables */
+  --vt-head-bg: #f1f5f9;
+  --vt-head-fg: #334155;
+  --vt-rowlabel-bg: #f8fafc;
+  --vt-rowlabel-fg: #334155;
+  --vt-zebra: rgba(255, 255, 255, .6);
+  --vt-zebra-plain: #f8fafc;
+  --vt-paradigm-bg: #ffffff;
+  /* The title bar of a table card, and the sticky header of the dhatu tab (warm tan) */
+  --vt-card-head-bg: #e6d9b8;
+  --vt-card-head-fg: #3b2f14;
+  --vt-cell-bg: #f8fafc;
+  /* The thin line on top of the card of each pada, the only color that tells the two apart */
+  --vt-pada-para-accent: #7aa7cf;
+  --vt-pada-atma-accent: #82b58f;
+
+  /* Links */
+  --vt-link: #2563eb;
+  --vt-form-link: #1e293b;
+  --vt-form-link-hover: #0369a1;
+  --vt-number-link: #3b82f6;
+  --vt-number-link-hover: #1e3a8a;
+
+  /* Pills (closed lakaras) */
+  --vt-pill-bg: #f6eed6;
+  --vt-pill-hover: #efe3bf;
+  --vt-pill-line: #e2d3a6;
+  --vt-pill-fg: #5b4a22;
+  --vt-pill-fg-open: #3b2f14;
+  --vt-pill-marker: #b8975a;
+  /* Buttons and tabs: a bronze main button, a cream secondary one, a hover tan for the tabs */
+  --vt-btn-bg: #7a5a24;
+  --vt-btn-hover: #5f4519;
+  --vt-btn-fg: #ffffff;
+  --vt-btn-ring: #d8c693;
+  --vt-btn-alt-bg: #fffdf6;
+  --vt-btn-alt-fg: #7a5a24;
+  --vt-btn-alt-line: #d8c693;
+  --vt-btn-alt-hover: #f3ead0;
+  --vt-tab-hover: #f1e8cc;
+
+  /* Tables of parasmaipada, Atmanepada and mA-yoga */
+  --vt-para-bg: #f0f9ff;
+  --vt-para-line: #bae6fd;
+  --vt-atma-bg: #ecfdf5;
+  --vt-atma-line: #a7f3d0;
+  --vt-amber-bg: #fbe9e1; /* a soft terracotta: the lakaras of mA-yoga stand out from the cream pills */
+  --vt-amber-line: #f0cdbd;
+  --vt-amber-line-strong: #e8b9a3;
+  --vt-amber-hover: #f6dccf;
+
+  /* Prakriya */
+  --vt-changed: #b91c1c;
+  --vt-faint: #9ca3af;
+  --vt-artha: #f97316;
+  --vt-step-hover: #f6efd9;
+  /* The wording of a samjna sutra (1.2.46, ...) and of a reversible one (7.2.67) */
+  --vt-samjna-text: #2f7d32;
+  --vt-reversible-text: #b5472a;
+  /* The 3px bar on the left of that cell */
+  --vt-samjna-rail: #8fb573;
+  --vt-reversible-rail: #e8b9a3;
+  --vt-dhatu-row: #f8fafc;
+  --vt-break-row: #dfe8d2;
+  --vt-break-fg: #3d4a2f;
+  --vt-src-green: #22c55e;
+  --vt-src-orange: #f97316;
+  --vt-samjna-toggle: #2563eb;
+  --vt-samjna-old: #6b7280;
+
+  /* Controls and messages */
+  --vt-back-bg: #475569;
+  --vt-back-hover: #1e293b;
+  --vt-back-fg: #ffffff;
+  --vt-error-bg: #fef2f2;
+  --vt-error-fg: #991b1b;
+  --vt-error-line: #fca5a5;
+  --vt-loading: #64748b;
+
+  /* Text */
+  --vt-fg: #000000;
+  --vt-fg-soft: #334155;
+  --vt-prose-link: #7a5a24;
+
+  /* Messages, highlights and the editor of the Advanced tab */
+  --vt-warn-bg: #fefce8;
+  --vt-warn-line: #fde047;
+  --vt-warn-fg: #854d0e;
+  --vt-artha-row: #fef3c7;
+  --vt-info: #1e40af;
+  --vt-syn-command: #7e22ce;
+  --vt-match-bg: #bae6fd;
+  --vt-match-line: #0ea5e9;
+  --vt-unmatched-bg: #fecaca;
+  --vt-unmatched-line: #ef4444;
+
+  /* The history chart of the About tab */
+  --vt-chart-a: #2563eb;
+  --vt-chart-b: #059669;
+  --vt-chart-c: #dc2626;
+}
+
+/* Dark: chosen with `data-theme="dark"` */
+:root[data-theme="dark"],
+.vw[data-theme="dark"] {
+  color-scheme: dark;
+  --vt-page-bg: #1c1810;
+  --vt-surface: #231e14;
+  --vt-header-bg: #2a2418;
+  --vt-line: #4a4128;
+  --vt-border: #5a4e2c;
+  --vt-muted: #b3a77f;
+  --vt-shadow: 0 1px 2px rgba(0, 0, 0, .4);
+  --vt-head-bg: #2f2916;
+  --vt-head-fg: #ece3c8;
+  --vt-rowlabel-bg: #231e14;
+  --vt-rowlabel-fg: #d9cfb0;
+  --vt-zebra: rgba(255, 255, 255, .03);
+  --vt-zebra-plain: #1f1a11;
+  --vt-paradigm-bg: #231e14;
+  --vt-card-head-bg: #3f3620;
+  --vt-card-head-fg: #f3ead0;
+  --vt-cell-bg: #1f1a11;
+  --vt-pada-para-accent: #5b87ad;
+  --vt-pada-atma-accent: #5f9a6d;
+  --vt-link: #93c5fd;
+  --vt-form-link: #ece3c8;
+  --vt-form-link-hover: #e0c58a;
+  --vt-number-link: #7fb0ec;
+  --vt-number-link-hover: #bcd6f5;
+  --vt-pill-bg: #2f2916;
+  --vt-pill-hover: #3a331b;
+  --vt-pill-line: #4a4128;
+  --vt-pill-fg: #e0c58a;
+  --vt-pill-fg-open: #f3ead0;
+  --vt-pill-marker: #b8975a;
+  --vt-btn-bg: #c9a25a;
+  --vt-btn-hover: #d8b36d;
+  --vt-btn-fg: #1c1810;
+  --vt-btn-ring: #6b5a2d;
+  --vt-btn-alt-bg: #2a2418;
+  --vt-btn-alt-fg: #e0c58a;
+  --vt-btn-alt-line: #5a4e2c;
+  --vt-btn-alt-hover: #3a331b;
+  --vt-tab-hover: #2f2916;
+  --vt-para-bg: #1e2a35;
+  --vt-para-line: #35506b;
+  --vt-atma-bg: #1f2e24;
+  --vt-atma-line: #3a5a44;
+  --vt-amber-bg: #3a2418;
+  --vt-amber-line: #5a3a2c;
+  --vt-amber-line-strong: #7a5240;
+  --vt-amber-hover: #4a2e20;
+  --vt-changed: #fca5a5;
+  --vt-faint: #9a8f6e;
+  --vt-artha: #fb923c;
+  --vt-step-hover: #2c261a;
+  --vt-samjna-text: #a9d98c;
+  --vt-reversible-text: #f0b49e;
+  --vt-samjna-rail: #5f9a6d;
+  --vt-reversible-rail: #a86a52;
+  --vt-dhatu-row: #2a2418;
+  --vt-break-row: #2f3d2a;
+  --vt-break-fg: #dbe6cf;
+  --vt-src-green: #4ade80;
+  --vt-src-orange: #fb923c;
+  --vt-samjna-toggle: #93c5fd;
+  --vt-samjna-old: #a39a7e;
+  --vt-back-bg: #4a4128;
+  --vt-back-hover: #5a4e2c;
+  --vt-back-fg: #f3ead0;
+  --vt-error-bg: #450a0a;
+  --vt-error-fg: #fecaca;
+  --vt-error-line: #7f1d1d;
+  --vt-loading: #b3a77f;
+  --vt-fg: #ece3c8;
+  --vt-fg-soft: #d9cfb0;
+  --vt-prose-link: #e0c58a;
+  --vt-warn-bg: #3a3314;
+  --vt-warn-line: #6a5a22;
+  --vt-warn-fg: #f0dd9a;
+  --vt-artha-row: #4a3b12;
+  --vt-info: #93c5fd;
+  --vt-syn-command: #d8b4fe;
+  --vt-match-bg: #4a4020;
+  --vt-match-line: #c9a25a;
+  --vt-unmatched-bg: #5a2a24;
+  --vt-unmatched-line: #ef8a7a;
+  --vt-chart-a: #7fb0ec;
+  --vt-chart-b: #4ade80;
+  --vt-chart-c: #f87171;
+}
+
+/* Dark: the browser's setting, when the page has not chosen */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --vt-page-bg: #1c1810;
+    --vt-surface: #231e14;
+    --vt-header-bg: #2a2418;
+    --vt-line: #4a4128;
+    --vt-border: #5a4e2c;
+    --vt-muted: #b3a77f;
+    --vt-shadow: 0 1px 2px rgba(0, 0, 0, .4);
+    --vt-head-bg: #2f2916;
+    --vt-head-fg: #ece3c8;
+    --vt-rowlabel-bg: #231e14;
+    --vt-rowlabel-fg: #d9cfb0;
+    --vt-zebra: rgba(255, 255, 255, .03);
+    --vt-zebra-plain: #1f1a11;
+    --vt-paradigm-bg: #231e14;
+    --vt-card-head-bg: #3f3620;
+    --vt-card-head-fg: #f3ead0;
+    --vt-cell-bg: #1f1a11;
+    --vt-pada-para-accent: #5b87ad;
+    --vt-pada-atma-accent: #5f9a6d;
+    --vt-link: #93c5fd;
+    --vt-form-link: #ece3c8;
+    --vt-form-link-hover: #e0c58a;
+    --vt-number-link: #7fb0ec;
+    --vt-number-link-hover: #bcd6f5;
+    --vt-pill-bg: #2f2916;
+    --vt-pill-hover: #3a331b;
+    --vt-pill-line: #4a4128;
+    --vt-pill-fg: #e0c58a;
+    --vt-pill-fg-open: #f3ead0;
+    --vt-pill-marker: #b8975a;
+    --vt-btn-bg: #c9a25a;
+    --vt-btn-hover: #d8b36d;
+    --vt-btn-fg: #1c1810;
+    --vt-btn-ring: #6b5a2d;
+    --vt-btn-alt-bg: #2a2418;
+    --vt-btn-alt-fg: #e0c58a;
+    --vt-btn-alt-line: #5a4e2c;
+    --vt-btn-alt-hover: #3a331b;
+    --vt-tab-hover: #2f2916;
+    --vt-para-bg: #1e2a35;
+    --vt-para-line: #35506b;
+    --vt-atma-bg: #1f2e24;
+    --vt-atma-line: #3a5a44;
+    --vt-amber-bg: #3a2418;
+    --vt-amber-line: #5a3a2c;
+    --vt-amber-line-strong: #7a5240;
+    --vt-amber-hover: #4a2e20;
+    --vt-changed: #fca5a5;
+    --vt-faint: #9a8f6e;
+    --vt-artha: #fb923c;
+    --vt-step-hover: #2c261a;
+    --vt-samjna-text: #a9d98c;
+    --vt-reversible-text: #f0b49e;
+    --vt-samjna-rail: #5f9a6d;
+    --vt-reversible-rail: #a86a52;
+    --vt-dhatu-row: #2a2418;
+    --vt-break-row: #2f3d2a;
+    --vt-break-fg: #dbe6cf;
+    --vt-src-green: #4ade80;
+    --vt-src-orange: #fb923c;
+    --vt-samjna-toggle: #93c5fd;
+    --vt-samjna-old: #a39a7e;
+    --vt-back-bg: #4a4128;
+    --vt-back-hover: #5a4e2c;
+    --vt-back-fg: #f3ead0;
+    --vt-error-bg: #450a0a;
+    --vt-error-fg: #fecaca;
+    --vt-error-line: #7f1d1d;
+    --vt-loading: #b3a77f;
+    --vt-fg: #ece3c8;
+    --vt-fg-soft: #d9cfb0;
+    --vt-prose-link: #e0c58a;
+    --vt-warn-bg: #3a3314;
+    --vt-warn-line: #6a5a22;
+    --vt-warn-fg: #f0dd9a;
+    --vt-artha-row: #4a3b12;
+    --vt-info: #93c5fd;
+    --vt-syn-command: #d8b4fe;
+    --vt-match-bg: #4a4020;
+    --vt-match-line: #c9a25a;
+    --vt-unmatched-bg: #5a2a24;
+    --vt-unmatched-line: #ef8a7a;
+    --vt-chart-a: #7fb0ec;
+    --vt-chart-b: #4ade80;
+    --vt-chart-c: #f87171;
+  }
+}

@@ -88,14 +88,9 @@ fn run_before_it_agama_at_index(p: &mut Prakriya, i: usize) -> Option<()> {
     } else if cur.has_text_in(&["BU", "inD"]) && n_is_lit && apit {
         // baBUva
         ap.add_kit("1.2.6", i_n);
-    } else if n_is_lit && cur.has_text_in(&["SranT", "granT", "danB", "svanj"]) {
-        if apit {
-            // Optional per Siddhanta-kaumudi.
-            ap.optional_add_kit(Varttika("1.2.6.1"), i_n);
-        }
-        // TODO: sudhAkara in SK 2559 describes an option for SaSrATa, etc. but the derivation
-        // seems hazy, e.g. how do we do vrddhi with kit? Is it that "ata upadhAyAH" can't be
-        // blocked by knit?
+    } else if n_is_lit && cur.has_text_in(&["SranT", "granT", "danB", "svanj"]) && apit {
+        // Optional per Siddhanta-kaumudi.
+        ap.optional_add_kit(Varttika("1.2.6.1"), i_n);
     }
 
     Some(())

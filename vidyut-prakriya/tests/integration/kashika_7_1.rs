@@ -368,7 +368,6 @@ fn sutra_7_1_36() {
     assert_has_krdanta(&[], &vid, Krt::Satf, &["vidat", "vidvas"]);
 }
 
-#[ignore]
 #[test]
 fn sutra_7_1_37() {
     use Krt::ktvA;
@@ -384,7 +383,12 @@ fn sutra_7_1_37() {
     assert_has_krdanta(&[], &kf, ktvA, &["kftvA"]);
     assert_has_krdanta(&[], &hf, ktvA, &["hftvA"]);
 
-    // TODO: others
+    // Test the naY case
+    let krtva = krdanta(&[], &kf, ktvA);
+    assert_has_avyaya_tatpurusha("naY", &krtva, &["akftvA"]);
+
+    // samAse case
+    assert_has_avyaya_tatpurusha("nAnA", &krtva, &["nAnAkftya"]);
 }
 
 // 7.1.38 - 7.1.50 are chAndasa.
@@ -723,6 +727,36 @@ fn sutra_7_1_73() {
 }
 
 #[test]
+fn sutra_7_1_74() {
+    use Vacana::*;
+    use Vibhakti::*;
+    let check = |text: &str, vibhakti, vacana, flag, expected: &[&str]| {
+        assert_has_bhashita_pumska_subantas(text, Napumsaka, vibhakti, vacana, flag, expected);
+    };
+
+    // Kashika: grAmaRi, Suci. The neuter is treated like a masculine after the instrumental.
+    check("Suci", Caturthi, Eka, true, &["Sucaye", "Sucine"]);
+    check("Suci", Panchami, Eka, true, &["SuceH", "SucinaH"]);
+    check("Suci", Sasthi, Eka, true, &["SuceH", "SucinaH"]);
+    check("Suci", Sasthi, Dvi, true, &["SucyoH", "SucinoH"]);
+    check("Suci", Saptami, Eka, true, &["SucO", "Sucini"]);
+    check("Suci", Saptami, Dvi, true, &["SucyoH", "SucinoH"]);
+    // A long stem is shortened by 1.2.47 in the neuter but not in the masculine.
+    check("praDI", Trtiya, Eka, true, &["praDinA", "praDyA"]);
+    check("praDI", Caturthi, Eka, true, &["praDine", "praDye"]);
+    check("praDI", Sasthi, Bahu, true, &["praDInAm", "praDyAm"]);
+
+    // The default is off (and so is `tftIyAdizu` only, so not the nominative or accusative).
+    check("Suci", Caturthi, Eka, false, &["Sucine"]);
+    check("Suci", Prathama, Dvi, true, &["SucinI"]);
+    check("Suci", Prathama, Eka, true, &["Suci"]);
+
+    // Not BAzitapuMska: trapuRe, jatune.
+    check("trapu", Caturthi, Eka, false, &["trapuRe"]);
+    check("jatu", Caturthi, Eka, false, &["jatune"]);
+}
+
+#[test]
 fn sutra_7_1_75() {
     assert_has_sup_3s("asTi", Pum, &["asTnA"]);
     assert_has_sup_4s("asTi", Pum, &["asTne"]);
@@ -973,24 +1007,28 @@ fn sutra_7_1_98() {
     assert_has_sup_2s("anaquh", Pum, &["anaqvAham"]);
 
     // tadantaviDiratra izyate
+    // The "kap" forms (priyacatuzka..., priyAnaqutka...) are derived by the optional 5.4.154, but
+    // they are not seen in literature.
     let priyacatur = create_bahuvrihi("priyacatur", "priya", "catur");
-    assert_has_sup_1s(&priyacatur, Pum, &["priyacatvAH"]);
-    assert_has_sup_1d(&priyacatur, Pum, &["priyacatvArO"]);
-    assert_has_sup_1p(&priyacatur, Pum, &["priyacatvAraH"]);
+    assert_has_sup_1s(&priyacatur, Pum, &["priyacatvAH", "priyacatuzkaH"]);
+    assert_has_sup_1d(&priyacatur, Pum, &["priyacatvArO", "priyacatuzkO"]);
+    assert_has_sup_1p(&priyacatur, Pum, &["priyacatvAraH", "priyacatuzkAH"]);
 
     let priyanaduh = create_bahuvrihi("priyAnaquh", "priya", "anaquh");
-    assert_has_sup_1s(&priyanaduh, Pum, &["priyAnaqvAn"]);
-    assert_has_sup_1d(&priyanaduh, Pum, &["priyAnaqvAhO"]);
-    assert_has_sup_1p(&priyanaduh, Pum, &["priyAnaqvAhaH"]);
+    assert_has_sup_1s(&priyanaduh, Pum, &["priyAnaqvAn", "priyAnaqutkaH"]);
+    assert_has_sup_1d(&priyanaduh, Pum, &["priyAnaqvAhO", "priyAnaqutkO"]);
+    assert_has_sup_1p(&priyanaduh, Pum, &["priyAnaqvAhaH", "priyAnaqutkAH"]);
 }
 
 #[test]
 fn sutra_7_1_99() {
+    // The "kap" forms (priyacatuzka..., priyAnaqutka...) are derived by the optional 5.4.154, but
+    // they are not seen in literature.
     let priyacatur = create_bahuvrihi("priyacatur", "priya", "catur");
-    assert_has_sup_ss(&priyacatur, Pum, &["priyacatvaH"]);
+    assert_has_sup_ss(&priyacatur, Pum, &["priyacatvaH", "priyacatuzka"]);
 
     let priyanaduh = create_bahuvrihi("priyAnaquh", "priya", "anaquh");
-    assert_has_sup_ss(&priyanaduh, Pum, &["priyAnaqvan"]);
+    assert_has_sup_ss(&priyanaduh, Pum, &["priyAnaqvan", "priyAnaqutka"]);
 }
 
 #[test]

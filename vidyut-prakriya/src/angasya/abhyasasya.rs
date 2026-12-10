@@ -52,6 +52,19 @@ fn try_haladi(text: &str) -> TermString {
     ret
 }
 
+/// Simplifies the abhyasa at index `i` per 7.4.60, if it needs it.
+///
+/// Rules that apply to the abhyasa before 7.4.60 in the normal order (such as 7.4.4) use this to
+/// work on the reduced abhyasa (`pA` and not `pAy`).
+pub(crate) fn run_haladi_shesha(p: &mut Prakriya, i: usize) {
+    if let Some(abhyasa) = p.get(i) {
+        let res = try_haladi(&abhyasa.text);
+        if res != abhyasa.text {
+            p.run_at("7.4.60", i, |t| t.set_text(&res));
+        }
+    }
+}
+
 /// Simplifies the abhyasa per 7.4.61.
 fn try_shar_purva(text: &str) -> TermString {
     let mut ret = TermString::from("");
@@ -151,13 +164,15 @@ fn run_for_sani_or_cani_at_index(p: &mut Prakriya, i: usize) -> Option<()> {
     // quick HACK for jAgr
     let is_laghuni = anga.is_laghu() && !anga.starts_with("jA");
     let has_at_lopa = p.has(i_abhyasta, |t| t.has_tag(T::FlagAtLopa));
+    // An `ak` vowel was deleted (e.g. by ti-lopa before Ric), so the anga is aglopin (7.4.93).
+    let has_ak_lopa = p.has(i_abhyasta, |t| t.has_tag(T::FlagAkLopa));
     let is_ni = p
         .find_next_where(i_abhyasta, |t| t.is_ni_pratyaya())
         .is_some();
     let is_cani = p
         .find_next_where(i_abhyasta + 1, |t| t.is(V::caN))
         .is_some();
-    let is_laghu_cani = is_ni && is_laghuni && is_cani && !has_at_lopa;
+    let is_laghu_cani = is_ni && is_laghuni && is_cani && !has_at_lopa && !has_ak_lopa;
 
     let is_sanvat = is_laghu_cani || p.find_next_where(i, |t| t.is_san()).is_some();
     const SRU_ADI: &[&str] = &["sru\\", "Sru\\", "dru\\", "pru\\N", "plu\\N", "cyu\\N"];
@@ -188,11 +203,9 @@ fn run_for_sani_or_cani_at_index(p: &mut Prakriya, i: usize) -> Option<()> {
                 p.optional_run_at("7.4.97", i, op::antya("I"));
             } else if dhatu.has_text_in(&["vezw", "cezw"]) {
                 p.optional_run_at("7.4.96", i, op::antya("a"));
-            } else if is_laghu_cani {
-                if !dhatu.is_samyogadi() {
-                    if let Some(sub) = al::to_dirgha(abhyasa.antya()?) {
-                        p.run_at("7.4.94", i, op::antya_char(&sub));
-                    }
+            } else if is_laghu_cani && !dhatu.is_samyogadi() {
+                if let Some(sub) = al::to_dirgha(abhyasa.antya()?) {
+                    p.run_at("7.4.94", i, op::antya_char(&sub));
                 }
             }
         }
@@ -334,10 +347,6 @@ fn try_rules_for_lit(p: &mut Prakriya, i: usize) -> Option<()> {
     let i_n = p.find_next_where(i_dhatu, |t| t.is_pratyaya())?;
     let next = p.get(i_n)?;
 
-    fn add_nut_agama(rule: impl Into<Rule>, p: &mut Prakriya, i: usize) {
-        op::insert_before(rule.into(), p, i, A::nuw);
-    }
-
     if !next.has_lakara(Lit) {
         return None;
     }
@@ -352,20 +361,19 @@ fn try_rules_for_lit(p: &mut Prakriya, i: usize) -> Option<()> {
         //
         let dhatu = p.get(i_dhatu)?;
         if dhatu.has_antya(HAL) && dhatu.has_upadha(F_HAL) {
-            // 'A' acepted only by some grammarians
+            // 'A' accepted only by some grammarians
             if dhatu.has_adi('A') {
                 p.optionally(Rule::Kashika("7.4.71"), |rule, p| {
-                    add_nut_agama(rule, p, i_dhatu);
+                    op::add_agama(rule, p, i_dhatu, A::nuw);
                 });
             } else {
-                add_nut_agama("7.4.71", p, i_dhatu);
+                op::add_agama("7.4.71", p, i_dhatu, A::nuw);
             }
         } else if dhatu.has_text("aS") && dhatu.has_gana(Gana::Svadi) {
             // For aSnoti only, not aSnAti
-            add_nut_agama("7.4.72", p, i_dhatu);
+            op::add_agama("7.4.72", p, i_dhatu, A::nuw);
         }
-    } else if dhatu.has_text("BU") && (dhatu.has_gana(Gana::Bhvadi) || dhatu.has_gana(Gana::Adadi))
-    {
+    } else if dhatu.has_u("BU") && (dhatu.has_gana(Gana::Bhvadi) || dhatu.has_gana(Gana::Adadi)) {
         // baBUva
         //
         // We check gana 1 for `BU` and gana 2 for `as` replaced by `BU`. This check excludes BU
@@ -463,12 +471,13 @@ fn try_rules_for_yan(p: &mut Prakriya, i_abhyasa: usize) -> Option<()> {
     ];
 
     if dhatu.has_u_in(VANCU_SRANSU) {
-        op::insert_before("7.4.84", p, i_dhatu, A::nIk);
+        op::add_agama("7.4.84", p, i_abhyasa, A::nIk);
     } else if abhyasa.has_antya('a') && dhatu.has_antya(ANUNASIKA) && !dhatu.has_upadha('A') {
         // Per commentaries, this rule applies only if the abhyasa ended with "A" before being shortened by 7.4.59. Here, we check for that condition by seeing if the dhatu has an A.
 
         // Should treat as anusvAra per commentaries, otherwise we can't derive yaMyamyate.
-        op::insert_before("7.4.85", p, i_dhatu, A::Muk);
+        op::add_agama("7.4.85", p, i_abhyasa, A::Muk);
+        p.run_at(Varttika("7.4.85.1"), i_abhyasa, |t| t.add_tag(T::Pada));
     } else if dhatu.has_u_in(JAPA_JABHA) {
         if dhatu.has_u("da\\nSa~") {
             // > daśīti daśa iti daṃśiḥ ayaṃ nakāralopārtham eva nirdiṣṭaḥ। tena yaṅlukyapi
@@ -478,12 +487,12 @@ fn try_rules_for_yan(p: &mut Prakriya, i_abhyasa: usize) -> Option<()> {
             // TODO: not sure where to put this.
             p.set(i_dhatu, |t| t.set_text("daS"));
         }
-        op::insert_before("7.4.86", p, i_dhatu, A::Muk);
+        op::add_agama("7.4.86", p, i_abhyasa, A::Muk);
+        p.run_at(Varttika("7.4.85.1"), i_abhyasa, |t| t.add_tag(T::Pada));
     } else if dhatu.has_u_in(&["cara~", "Pala~", "YiPalA~"]) {
-        op::insert_before("7.4.87", p, i_dhatu, A::Muk);
+        op::add_agama("7.4.87", p, i_abhyasa, A::Muk);
+        p.run_at(Varttika("7.4.85.1"), i_abhyasa, |t| t.add_tag(T::Pada));
 
-        // Use `i_dhatu + 1` because 7.4.87 above shifted the index.
-        let i_dhatu = i_dhatu + 1;
         let dhatu = p.get(i_dhatu)?;
         if dhatu.has_upadha('a') {
             p.run_at("7.4.88", i_dhatu, |t| {
@@ -527,18 +536,14 @@ fn try_rules_for_yan(p: &mut Prakriya, i_abhyasa: usize) -> Option<()> {
                 let dhatu = p.get(i_dhatu)?;
                 if dhatu.has_upadha('f') {
                     // varIvftyate, varIvftIti, ...
-                    op::insert_before("7.4.90", p, i_dhatu, A::rIk);
+                    op::add_agama("7.4.90", p, i_abhyasa, A::rIk);
                 } else {
-                    op::insert_before(Varttika("7.4.90.1"), p, i_dhatu, A::rIk);
+                    op::add_agama(Varttika("7.4.90.1"), p, i_abhyasa, A::rIk);
                 }
             }
         }
     } else if abhyasa.has_antya('a') {
         p.run_at("7.4.83", i_abhyasa, op::antya("A"));
-    }
-
-    if p.has(i_abhyasa + 1, |t| t.is(A::Muk)) {
-        p.run_at(Varttika("7.4.85.1"), i_abhyasa + 1, |t| t.add_tag(T::Pada));
     }
 
     Some(())

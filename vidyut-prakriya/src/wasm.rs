@@ -18,11 +18,15 @@ Useful links:
 use crate::args::*;
 use crate::core::Error;
 use crate::core::Rule;
-use crate::core::{Prakriya, Step, StepTerm};
+use crate::core::{history_samjnas, Prakriya, Step, StepTerm, TermSamjnas};
 use serde::{Deserialize, Serialize};
 extern crate console_error_panic_hook;
 
+use crate::vyakarana_lisp_codec as codec;
+use crate::vyakarana_lisp_wrap as lisp;
+use crate::Dhatupatha;
 use crate::Vyakarana;
+use std::cell::RefCell;
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
@@ -56,24 +60,72 @@ pub struct WebStepTerm {
     text: String,
     /// Whether or not this term was changed from the previous step.
     wasChanged: bool,
+    /// The samjnas and it-markers of the term, in SLP1. Left out if empty.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    samjnas: Vec<&'static str>,
+    /// The names in `samjnas` that this step added.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    addedSamjnas: Vec<&'static str>,
+    /// The names that the term lost in this step.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    removedSamjnas: Vec<&'static str>,
+    /// If this step elided the term, the text that it had before.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    elidedText: Option<String>,
 }
 
-impl From<&StepTerm> for WebStepTerm {
-    fn from(x: &StepTerm) -> Self {
+/// An elided term of a step, with its place among the terms of `result`.
+#[allow(non_snake_case)]
+#[derive(Serialize)]
+pub struct WebElidedTerm {
+    /// The number of terms in `result` that come before this one.
+    position: usize,
+    samjnas: Vec<&'static str>,
+    addedSamjnas: Vec<&'static str>,
+    removedSamjnas: Vec<&'static str>,
+    /// If this step elided the term, the text that it had before.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    elidedText: Option<String>,
+}
+
+impl WebStepTerm {
+    fn new(x: &StepTerm, s: TermSamjnas) -> Self {
         Self {
             text: x.text().to_string(),
             wasChanged: x.was_changed(),
+            samjnas: s.samjnas,
+            addedSamjnas: s.added,
+            removedSamjnas: s.removed,
+            elidedText: s.elided_text,
         }
     }
 }
 
 /// A lightweight `Step` that exposes fewer private fields than the native `Step` struct.
+#[allow(non_snake_case)]
 #[derive(Serialize)]
 pub struct WebStep {
     /// The rule that created this step.
     rule: WebRule,
     /// The result of applying the given rule.
     result: Vec<WebStepTerm>,
+    /// The elided terms that gained a samjna and are not in `result`. Only the Lisp evaluator uses
+    /// this, since other histories keep their empty terms in `result`. Left out if empty.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    elided: Vec<WebElidedTerm>,
+    /// Whether any term of the result was changed, including one that the rule elided.
+    anyChanged: bool,
+    /// Whether this step applied an optional rule that the derivation accepted.
+    isChoice: bool,
+    /// Whether this step is the first after a fragment that was derived on its own (a krdanta, a
+    /// taddhitanta or a samasa). A display can show a break before it.
+    fragmentStart: bool,
+    /// If this step is the first after a samasa that was derived on its own, the text of that
+    /// samasa.
+    finishedBase: Option<String>,
+    /// If this step added a taddhita by a sutra or varttika that applies in a particular sense, the label of
+    /// that sense.
+    taddhitaArtha: Option<String>,
 }
 
 /// A lightweight `Prakriya` that exposes fewer private fields than the native `Prakriya` struct.
@@ -107,12 +159,24 @@ impl Rule {
 fn to_web_history(history: &[Step]) -> Vec<WebStep> {
     history
         .iter()
-        .map(|step| WebStep {
+        .zip(history_samjnas(history))
+        .map(|(step, samjnas)| WebStep {
             rule: WebRule {
                 source: step.rule().source().to_string(),
                 code: step.rule().code().to_string(),
             },
-            result: step.result().iter().map(|t| t.into()).collect(),
+            result: step
+                .result()
+                .iter()
+                .zip(samjnas)
+                .map(|(t, s)| WebStepTerm::new(t, s))
+                .collect(),
+            elided: Vec::new(),
+            anyChanged: step.result().iter().any(|t| t.was_changed()),
+            isChoice: false,
+            fragmentStart: false,
+            finishedBase: None,
+            taddhitaArtha: None,
         })
         .collect()
 }
@@ -128,14 +192,292 @@ fn to_web_prakriyas(prakriyas: &[Prakriya]) -> Vec<WebPrakriya> {
         .collect()
 }
 
+/// A table of forms.
+#[allow(non_snake_case)]
+#[derive(Serialize)]
+pub struct WebTable {
+    /// The label of each row.
+    rowLabels: Vec<String>,
+    /// The label of each column.
+    colLabels: Vec<String>,
+    /// `cells[row][col]` is the distinct forms in that cell.
+    cells: Vec<Vec<Vec<String>>>,
+    /// `derivations[row][col][k]` is the derivation of `cells[row][col][k]`.
+    derivations: Vec<Vec<Vec<WebDerivation>>>,
+}
+
+/// A derived form with its history and, the derivations of its bases.
+#[derive(Serialize)]
+pub struct WebDerivation {
+    /// The final text.
+    text: String,
+    /// The steps that produced `text`, in the same format as `WebPrakriya::history`.
+    history: Vec<WebStep>,
+    /// The derivations of the stems that this derivation is built on, in the order that they enter
+    /// the word.
+    bases: Vec<WebDerivation>,
+    /// The dhatus that this derivation starts from, with their arthas.
+    dhatus: Vec<WebDhatu>,
+}
+
+/// A dhatu that a derivation starts from.
+#[derive(Serialize)]
+pub struct WebDhatu {
+    /// The dhatu's aupadeshika form.
+    upadesha: String,
+    /// The dhatu's artha in the dhatupatha, or an empty string if it has none.
+    artha: String,
+}
+
+/// The result of `encodeLisp` or `decodeLisp`.
+#[derive(Serialize)]
+pub struct WebCodecResult {
+    /// The result, if there is no error.
+    value: Option<String>,
+    /// The reason that there is no result.
+    error: Option<String>,
+}
+
+impl WebCodecResult {
+    fn new(result: std::result::Result<String, codec::CodecError>) -> Self {
+        match result {
+            Ok(value) => Self {
+                value: Some(value),
+                error: None,
+            },
+            Err(e) => Self {
+                value: None,
+                error: Some(e.to_string()),
+            },
+        }
+    }
+}
+
+/// One section of a block: either a table or a list of derivations.
+#[derive(Serialize)]
+pub struct WebSection {
+    /// A heading (such as the pada), if the block has more than one section.
+    heading: Option<String>,
+    /// Either `"table"` or `"derivations"`.
+    kind: &'static str,
+    /// Set if `kind` is `"table"`.
+    table: Option<WebTable>,
+    /// Set if `kind` is `"derivations"`.
+    derivations: Vec<WebDerivation>,
+}
+
+/// The output for one base.
+#[derive(Serialize)]
+pub struct WebBlock {
+    /// A title, if there is more than one block.
+    title: Option<String>,
+    /// The sections of this block.
+    sections: Vec<WebSection>,
+}
+
+/// The values that a Lisp expression accepts in its enum-valued slots. See
+/// `vyakarana_lisp_wrap::completions`.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WebCompletions {
+    krts: Vec<String>,
+    taddhitas: Vec<String>,
+    lakaras: Vec<String>,
+    prayogas: Vec<String>,
+    purushas: Vec<String>,
+    vacanas: Vec<String>,
+    vibhaktis: Vec<String>,
+    lingas: Vec<String>,
+    ganas: Vec<String>,
+    antaganas: Vec<String>,
+    sanadis: Vec<String>,
+    nama_sanadis: Vec<String>,
+    samasa_types: Vec<String>,
+    krt_arthas: Vec<String>,
+    taddhita_arthas: Vec<String>,
+    dhatu_arthas: Vec<String>,
+    stri_arthas: Vec<String>,
+    samasa_arthas: Vec<String>,
+    gati_padas: Vec<WebWordSutra>,
+    qac_kr_words: Vec<WebWordSutra>,
+    taddhita_artha_sutras: Vec<WebWordSutra>,
+}
+
+/// A word that an expression takes, with the sutra that names it.
+#[derive(Serialize)]
+pub struct WebWordSutra {
+    /// The word, such as `antar`.
+    word: String,
+    /// The sutra that names it.
+    sutra: String,
+}
+
+/// The result of evaluating a Lisp expression.
+#[derive(Serialize)]
+pub struct WebEvaluation {
+    /// An error message, if the expression could not be evaluated.
+    error: Option<String>,
+    /// Warnings, such as "no forms were derived".
+    warnings: Vec<String>,
+    /// The output.
+    blocks: Vec<WebBlock>,
+    /// The vigraha-vakya of a samasa, one step for the samasa and one for each samasa in it. It is
+    /// empty for any other expression.
+    vigraha: Vec<WebVigrahaStep>,
+}
+
+/// One level of the vigraha-vakya of a samasa.
+#[derive(Serialize)]
+pub struct WebVigrahaStep {
+    /// The forms of the samasa that this step breaks down.
+    samasa: Vec<String>,
+    /// The vigraha-vakyas of the samasa.
+    vigrahas: Vec<String>,
+    /// The linga of the samasa (`puM`, `strI` or `napuMsaka`), or an empty string if it is not
+    /// known.
+    linga: String,
+}
+
+impl WebEvaluation {
+    fn from_error(error: String) -> Self {
+        Self {
+            error: Some(error),
+            warnings: Vec::new(),
+            blocks: Vec::new(),
+            vigraha: Vec::new(),
+        }
+    }
+}
+
+fn to_web_derivation(d: &lisp::Derivation) -> WebDerivation {
+    WebDerivation {
+        text: d.text.clone(),
+        history: d
+            .steps
+            .iter()
+            .map(|step| WebStep {
+                rule: WebRule {
+                    source: step.source.clone(),
+                    code: step.code.clone(),
+                },
+                result: step
+                    .terms
+                    .iter()
+                    .zip(&step.changed)
+                    .zip(&step.samjnas)
+                    .map(|((text, changed), s)| WebStepTerm {
+                        text: text.clone(),
+                        wasChanged: *changed,
+                        samjnas: s.samjnas.clone(),
+                        addedSamjnas: s.added.clone(),
+                        removedSamjnas: s.removed.clone(),
+                        elidedText: s.elided_text.clone(),
+                    })
+                    .collect(),
+                elided: step
+                    .elided
+                    .iter()
+                    .map(|e| WebElidedTerm {
+                        position: e.position,
+                        samjnas: e.samjnas.samjnas.clone(),
+                        addedSamjnas: e.samjnas.added.clone(),
+                        removedSamjnas: e.samjnas.removed.clone(),
+                        elidedText: e.samjnas.elided_text.clone(),
+                    })
+                    .collect(),
+                anyChanged: step.any_changed,
+                isChoice: step.is_choice,
+                fragmentStart: step.fragment_start,
+                finishedBase: step.finished_base.clone(),
+                taddhitaArtha: step.taddhita_artha.clone(),
+            })
+            .collect(),
+        bases: d.bases.iter().map(to_web_derivation).collect(),
+        dhatus: d
+            .dhatus
+            .iter()
+            .map(|x| WebDhatu {
+                upadesha: x.upadesha.clone(),
+                artha: x.artha.clone(),
+            })
+            .collect(),
+    }
+}
+
+fn to_web_evaluation(e: lisp::Evaluation) -> WebEvaluation {
+    let blocks = e
+        .blocks
+        .iter()
+        .map(|block| WebBlock {
+            title: block.title.clone(),
+            sections: block
+                .sections
+                .iter()
+                .map(|section| match &section.body {
+                    lisp::SectionBody::Table(t) => WebSection {
+                        heading: section.heading.clone(),
+                        kind: "table",
+                        table: Some(WebTable {
+                            rowLabels: t.row_labels.clone(),
+                            colLabels: t.col_labels.clone(),
+                            cells: t.cells.clone(),
+                            derivations: t
+                                .derivations
+                                .iter()
+                                .map(|row| {
+                                    row.iter()
+                                        .map(|cell| cell.iter().map(to_web_derivation).collect())
+                                        .collect()
+                                })
+                                .collect(),
+                        }),
+                        derivations: Vec::new(),
+                    },
+                    lisp::SectionBody::Derivations(ds) => WebSection {
+                        heading: section.heading.clone(),
+                        kind: "derivations",
+                        table: None,
+                        derivations: ds.iter().map(to_web_derivation).collect(),
+                    },
+                })
+                .collect(),
+        })
+        .collect();
+    let vigraha = e
+        .vigraha
+        .into_iter()
+        .map(|step| WebVigrahaStep {
+            samasa: step.samasa,
+            vigrahas: step.vigrahas,
+            linga: step
+                .linga
+                .map(|x| x.as_str().to_string())
+                .unwrap_or_default(),
+        })
+        .collect();
+    WebEvaluation {
+        error: None,
+        warnings: e.warnings,
+        blocks,
+        vigraha,
+    }
+}
+
 // For now, mula-dhatus only.
 #[derive(Serialize, Deserialize)]
 struct DhatuArgs {
-    aupadeshika: String,
-    gana: Gana,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    aupadeshika: Option<String>,
+    gana: Option<Gana>,
     antargana: Option<Antargana>,
     sanadi: Vec<Sanadi>,
     prefixes: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pratipadika: Option<Box<PratipadikaArgs>>,
+    /// For nama-dhatus only: the *sanadi pratyaya* that follows the pratipadika directly (e.g.
+    /// `kyac`, `kyaN`, `kAmyac`, `Ric`). If `None`, the rules in 3.1 choose it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    nama_sanadi: Option<Sanadi>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -205,12 +547,54 @@ pub type Result<T> = std::result::Result<T, Error>;
 
 impl DhatuArgs {
     fn into_rust(self) -> Result<Dhatu> {
-        let aupadeshika = Slp1String::from(self.aupadeshika)?;
-        let mut dhatu = match self.antargana {
-            Some(antargana) => Dhatu::mula_with_antargana(aupadeshika, self.gana, antargana),
-            None => Dhatu::mula(aupadeshika, self.gana),
-        };
+        let mut dhatu: Dhatu;
+        if let Some(aupadeshika) = self.aupadeshika {
+            let aupadeshika_slp = Slp1String::from(aupadeshika)?;
+            let Some(gana) = self.gana else {
+                error("[vidyut] Missing gana");
+                return Err(Error::missing_required_field("gana"));
+            };
+            dhatu = match self.antargana {
+                Some(antargana) => Dhatu::mula_with_antargana(aupadeshika_slp, gana, antargana),
+                None => Dhatu::mula(aupadeshika_slp, gana),
+            }
+        } else if let Some(pratipadikaargs) = self.pratipadika {
+            // debug(&format!("[vidyut] Debugging 001"));
+            let pratipadika = match *pratipadikaargs {
+                PratipadikaArgs {
+                    basic: Some(basic),
+                    nyap: None,
+                    krdanta: None,
+                    taddhitanta: None,
+                } => Pratipadika::basic(Slp1String::from(basic)?),
+                PratipadikaArgs {
+                    basic: None,
+                    nyap: Some(nyap),
+                    krdanta: None,
+                    taddhitanta: None,
+                } => Pratipadika::nyap(Slp1String::from(nyap).expect("ok")),
+                PratipadikaArgs {
+                    basic: None,
+                    nyap: None,
+                    krdanta: Some(krt),
+                    taddhitanta: None,
+                } => Pratipadika::Krdanta(Box::new(krt.into_rust()?)),
+                _ => {
+                    error("[vidyut] Error: invalid pratipadika for nama-dhatu");
+                    return Err(Error::missing_required_field(
+                        "pratipadika (exactly one of basic, nyap, krdanta)",
+                    ));
+                }
+            };
 
+            dhatu = Dhatu::nama(pratipadika, self.nama_sanadi);
+        } else {
+            error("[vidyut] Error: pratipadika or aupadeshika required");
+            return Err(Error::missing_required_field(
+                "pratipadika or aupadeshika required",
+            ));
+        }
+        // debug(&format!("[vidyut] Debugging: dhatu --> {:?}", dhatu));
         dhatu = dhatu
             .with_prefixes(&self.prefixes)
             .with_sanadi(&self.sanadi);
@@ -237,19 +621,19 @@ impl KrdantaArgs {
         }
         if let Some(upapada) = self.upapada {
             if let Some(stem_val) = upapada.stem {
+                let (Some(linga), Some(vibhakti), Some(vacana)) =
+                    (upapada.linga, upapada.vibhakti, upapada.vacana)
+                else {
+                    error("[vidyut] Missing upapada linga, vibhakti or vacana");
+                    return Err(Error::missing_required_field("upapada"));
+                };
                 debug(&format!(
                     "[vidyut debug] upapada:v={}, l={}",
-                    upapada.vibhakti.unwrap(),
-                    upapada.linga.unwrap()
+                    vibhakti, linga
                 ));
                 let pratipadika = Pratipadika::basic(Slp1String::from(stem_val)?);
 
-                let subanta = Subanta::new(
-                    pratipadika,
-                    upapada.linga.unwrap(),
-                    upapada.vibhakti.unwrap(),
-                    upapada.vacana.unwrap(),
-                );
+                let subanta = Subanta::new(pratipadika, linga, vibhakti, vacana);
                 builder = builder.upapada(subanta);
             }
         }
@@ -347,7 +731,10 @@ impl TaddhitantaArgs {
 /// Within reason, we have tried to mimic a native JavaScript API. At some point, we wish to
 /// support optional arguments, perhaps by using `Reflect`.
 #[wasm_bindgen]
-pub struct Vidyut {}
+pub struct Vidyut {
+    /// The dhatupatha used to resolve dhatus in Lisp expressions. See `loadDhatupatha`.
+    dhatupatha: RefCell<Option<Dhatupatha>>,
+}
 
 #[wasm_bindgen]
 impl Vidyut {
@@ -359,26 +746,162 @@ impl Vidyut {
         // Unreachable executed", which is not useful.
         console_error_panic_hook::set_once();
 
-        Self {}
+        Self {
+            dhatupatha: RefCell::new(None),
+        }
+    }
+
+    /// Loads the dhatupatha (the text of `dhatupatha.tsv`) that `evaluateLisp` uses to resolve a
+    /// dhatu whose svara markers were left out. Returns false if the text is not valid.
+    #[allow(non_snake_case)]
+    pub fn loadDhatupatha(&self, tsv: &str) -> bool {
+        match Dhatupatha::from_text(tsv) {
+            Ok(d) => {
+                *self.dhatupatha.borrow_mut() = Some(d);
+                true
+            }
+            Err(_) => false,
+        }
+    }
+
+    /// Returns the values that an expression accepts in its enum-valued slots (krts, taddhitas,
+    /// lakaras, ...), so that an editor can suggest them.
+    #[allow(non_snake_case)]
+    pub fn lispCompletions(&self) -> JsValue {
+        let c = lisp::completions();
+        let web = WebCompletions {
+            krts: c.krts,
+            taddhitas: c.taddhitas,
+            lakaras: c.lakaras,
+            prayogas: c.prayogas,
+            purushas: c.purushas,
+            vacanas: c.vacanas,
+            vibhaktis: c.vibhaktis,
+            lingas: c.lingas,
+            ganas: c.ganas,
+            antaganas: c.antaganas,
+            sanadis: c.sanadis,
+            nama_sanadis: c.nama_sanadis,
+            samasa_types: c.samasa_types,
+            krt_arthas: c.krt_arthas,
+            taddhita_arthas: c.taddhita_arthas,
+            dhatu_arthas: c.dhatu_arthas,
+            stri_arthas: c.stri_arthas,
+            samasa_arthas: c.samasa_arthas,
+            gati_padas: c
+                .gati_padas
+                .into_iter()
+                .map(|(word, sutra)| WebWordSutra { word, sutra })
+                .collect(),
+            taddhita_artha_sutras: c
+                .taddhita_artha_sutras
+                .into_iter()
+                .map(|(word, sutra)| WebWordSutra { word, sutra })
+                .collect(),
+            qac_kr_words: c
+                .qac_kr_words
+                .into_iter()
+                .map(|(word, sutra)| WebWordSutra { word, sutra })
+                .collect(),
+        };
+        serde_wasm_bindgen::to_value(&web).expect("wasm")
+    }
+
+    /// Evaluates a Lisp-style expression (see `vyakarana_lisp_wrap`) and returns a
+    /// `WebEvaluation`. Errors are returned in the `error` field.
+    #[allow(non_snake_case)]
+    pub fn evaluateLisp(&self, input: &str) -> JsValue {
+        let v = Vyakarana::new();
+        let borrowed = self.dhatupatha.borrow();
+        let empty;
+        let dhatupatha = match borrowed.as_ref() {
+            Some(d) => d,
+            None => {
+                empty = Dhatupatha::from_text("code\tdhatu\tartha").expect("valid header");
+                &empty
+            }
+        };
+        let evaluator = lisp::LispEvaluator::new(&v, dhatupatha);
+        let result = match evaluator.evaluate_str(input) {
+            Ok(e) => to_web_evaluation(e),
+            Err(e) => WebEvaluation::from_error(e),
+        };
+        serde_wasm_bindgen::to_value(&result).expect("wasm")
+    }
+
+    /// Encodes a Lisp expression (SLP1) as a short, tamper-evident string. Returns
+    /// `{ value, error }`: `value` is the string, or null if the expression cannot be encoded.
+    #[allow(non_snake_case)]
+    pub fn encodeLisp(&self, expression: &str) -> JsValue {
+        let result = WebCodecResult::new(codec::encode_expression(expression));
+        serde_wasm_bindgen::to_value(&result).expect("wasm")
+    }
+
+    /// Decodes a string made by `encodeLisp` into the canonical Lisp expression (SLP1). Returns
+    /// `{ value, error }`: `value` is the expression, or null (and `error` is set) if the string
+    /// is not valid or was changed.
+    #[allow(non_snake_case)]
+    pub fn decodeLisp(&self, encoded: &str) -> JsValue {
+        let result = WebCodecResult::new(codec::decode_expression(encoded));
+        serde_wasm_bindgen::to_value(&result).expect("wasm")
     }
 
     /// Wrapper for `Vyakarana::derive_krdantas`.
     #[allow(non_snake_case)]
     pub fn deriveKrdantas(&self, val: JsValue) -> JsValue {
-        let js_args: KrdantaArgs = serde_wasm_bindgen::from_value(val).unwrap();
+        let js_args: KrdantaArgs = serde_wasm_bindgen::from_value(val).expect("invalid arguments");
 
         match js_args.into_rust() {
             Ok(args) => {
                 let v = Vyakarana::new();
-                let prakriyas = v.derive_krdantas(&args);
+                let mut prakriyas = v.derive_krdantas(&args);
+                prakriyas.sort_by_key(|p| p.text());
+                prakriyas.dedup_by_key(|p| p.text());
 
                 let web_prakriyas = to_web_prakriyas(&prakriyas);
                 serde_wasm_bindgen::to_value(&web_prakriyas).expect("wasm")
             }
             Err(_) => {
-                error(&format!("[vidyut] Derivation error"));
+                error("[vidyut] Derivation error");
                 serde_wasm_bindgen::to_value(&Vec::<WebPrakriya>::new()).expect("wasm")
             }
+        }
+    }
+
+    /// Returns the names (`puM`, `strI`, `napuMsaka`) of the lingas in which the krdanta of `val`
+    /// (`KrdantaArgs`) is shown as a subanta. See `Krt::krdanta_lingas`.
+    #[allow(non_snake_case)]
+    pub fn krdantaLingas(&self, val: JsValue) -> JsValue {
+        let js_args: KrdantaArgs = serde_wasm_bindgen::from_value(val).expect("invalid arguments");
+        let lingas: Vec<String> = match js_args.into_rust() {
+            Ok(krdanta) => krdanta
+                .krt()
+                .krdanta_lingas()
+                .iter()
+                .map(|x| x.as_str().to_string())
+                .collect(),
+            Err(_) => Vec::new(),
+        };
+        serde_wasm_bindgen::to_value(&lingas).expect("wasm")
+    }
+
+    /// Returns the expression `(sup (:kft ...) LINGA)` for the krdanta of `val` (`KrdantaArgs`),
+    /// or `null` if it cannot be written. `linga` is `puM`, `strI` or `napuMsaka`.
+    #[allow(non_snake_case)]
+    pub fn krdantaSubantaLisp(&self, val: JsValue, linga: &str) -> JsValue {
+        let js_args: KrdantaArgs = serde_wasm_bindgen::from_value(val).expect("invalid arguments");
+        let Ok(krdanta) = js_args.into_rust() else {
+            return JsValue::NULL;
+        };
+        let Some(linga) = [Linga::Pum, Linga::Stri, Linga::Napumsaka]
+            .into_iter()
+            .find(|x| x.as_str() == linga)
+        else {
+            return JsValue::NULL;
+        };
+        match lisp::subanta_lisp(&krdanta, linga) {
+            Some(text) => JsValue::from_str(&text),
+            None => JsValue::NULL,
         }
     }
 
@@ -386,7 +909,7 @@ impl Vidyut {
     #[allow(non_snake_case)]
     pub fn deriveDhatus(&self, val: JsValue) -> JsValue {
         let v = Vyakarana::new();
-        let js_args: DhatuArgs = serde_wasm_bindgen::from_value(val).unwrap();
+        let js_args: DhatuArgs = serde_wasm_bindgen::from_value(val).expect("invalid arguments");
 
         match js_args.into_rust() {
             Ok(args) => {
@@ -395,7 +918,7 @@ impl Vidyut {
                 serde_wasm_bindgen::to_value(&web_prakriyas).expect("wasm")
             }
             Err(_) => {
-                error(&format!("[vidyut] Derivation error"));
+                error("[vidyut] Derivation error");
                 serde_wasm_bindgen::to_value(&Vec::<WebPrakriya>::new()).expect("wasm")
             }
         }
@@ -405,7 +928,7 @@ impl Vidyut {
     #[allow(non_snake_case)]
     pub fn deriveSubantas(&self, val: JsValue) -> JsValue {
         let v = Vyakarana::new();
-        let js_args: SubantaArgs = serde_wasm_bindgen::from_value(val).unwrap();
+        let js_args: SubantaArgs = serde_wasm_bindgen::from_value(val).expect("invalid arguments");
 
         match js_args.into_rust() {
             Ok(args) => {
@@ -414,7 +937,7 @@ impl Vidyut {
                 serde_wasm_bindgen::to_value(&web_prakriyas).expect("wasm")
             }
             Err(_) => {
-                error(&format!("[vidyut] Derivation error"));
+                error("[vidyut] Derivation error");
                 serde_wasm_bindgen::to_value(&Vec::<WebPrakriya>::new()).expect("wasm")
             }
         }
@@ -426,7 +949,7 @@ impl Vidyut {
     #[allow(non_snake_case)]
     pub fn deriveTinantas(&self, val: JsValue) -> JsValue {
         let v = Vyakarana::new();
-        let js_args: TinantaArgs = serde_wasm_bindgen::from_value(val).unwrap();
+        let js_args: TinantaArgs = serde_wasm_bindgen::from_value(val).expect("invalid arguments");
 
         match js_args.into_rust() {
             Ok(args) => {
@@ -435,7 +958,7 @@ impl Vidyut {
                 serde_wasm_bindgen::to_value(&web_prakriyas).expect("wasm")
             }
             Err(_) => {
-                error(&format!("[vidyut] Derivation error"));
+                error("[vidyut] Derivation error");
                 serde_wasm_bindgen::to_value(&Vec::<WebPrakriya>::new()).expect("wasm")
             }
         }
@@ -445,7 +968,8 @@ impl Vidyut {
     #[allow(non_snake_case)]
     pub fn deriveTaddhitantas(&self, val: JsValue) -> JsValue {
         let v = Vyakarana::new();
-        let js_args: TaddhitantaArgs = serde_wasm_bindgen::from_value(val).unwrap();
+        let js_args: TaddhitantaArgs =
+            serde_wasm_bindgen::from_value(val).expect("invalid arguments");
 
         match js_args.into_rust() {
             Ok(args) => {
@@ -454,7 +978,7 @@ impl Vidyut {
                 serde_wasm_bindgen::to_value(&web_prakriyas).expect("wasm")
             }
             Err(_) => {
-                error(&format!("[vidyut] Derivation error"));
+                error("[vidyut] Derivation error");
                 serde_wasm_bindgen::to_value(&Vec::<WebPrakriya>::new()).expect("wasm")
             }
         }
@@ -493,9 +1017,7 @@ impl Vidyut {
                 taddhitanta: None,
             } => match krt.into_rust() {
                 Ok(k) => {
-                    debug(&format!(
-                        "[vidyut] deriveStryantas krdanta conversion successful"
-                    ));
+                    debug("[vidyut] deriveStryantas krdanta conversion successful");
                     Pratipadika::Krdanta(Box::new(k))
                 }
                 Err(e) => {
