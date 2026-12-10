@@ -102,16 +102,14 @@
   </ul>
 
   <div class="flex items-center gap-3 text-sm">
+    <a href="https://ambuda-org.github.io/vidyut-lipi/" target="_blank" rel="noopener noreferrer"
+       class="text-vt-link hover:underline">SLP1 ↔ देवनगारी</a>
     <label class="flex items-center gap-1 cursor-pointer" title="Hide the sutras that only prepare or tidy a term">
       <input type="checkbox" x-model="skipCommonSutras"/> Main Sutras
     </label>
     <select x-model="script" class="p-1 bg-vt-surface border rounded" aria-label="Script">
       <option value="devanagari">Devanagari</option>
-      <option value="iast">IAST</option>
       <option value="slp1">SLP1</option>
-      <option value="itrans">ITRANS</option>
-      <option value="telugu">Telugu</option>
-      <option value="kannada">Kannada</option>
     </select>
     <span x-data="{ copied: false }">
       <button class="p-1 text-vt-fg-soft bg-vt-surface border border-vt-border rounded-md hover:bg-vt-step-hover focus:outline-none focus:ring-2 focus:ring-vt-btn-ring transition-colors"
