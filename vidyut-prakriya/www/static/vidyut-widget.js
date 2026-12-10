@@ -41,6 +41,9 @@
 //   the file beside this one, unless the page already links a stylesheet with a `data-vidyut-theme`
 //   attribute. A URL uses that file instead. `false` adds none, for a page that sets the colors
 //   itself or is happy with the light defaults. See "Theming" below.
+// - `scheme`: `auto` (default), `light` or `dark`. `auto` follows the closest `data-theme` (`light` or
+//   `dark`) of the page around the widget, such as `<html data-theme="dark">`, and then the
+//   browser's setting. The widget keeps up if either changes. See "Theming" below.
 // - `backTarget`: an element in which to put the button back to the table, in place of the top of the
 //   widget. A page uses it to line that button up with its own buttons. Not read from a URL.
 // - `onSelect`: a function that is called with `{ word, row, col }` (the row and column are
@@ -55,10 +58,13 @@ import { stepRows, termsToShow } from "./lisp-steps.js";
 // vidyut-theme.css defines them (and the dark values), so edit that file to re-theme the widget and
 // the demo page together, or override one value in the page that embeds the widget:
 //
-//     .vw { --vt-head-bg: #fef3c7; --vt-form-link-hover: #b45309; }
+//     html .vw[data-theme] { --vt-head-bg: #fef3c7; --vt-form-link-hover: #b45309; }
+//
+// Each `.vw` element has a `data-theme` of `light` or `dark`, which the `scheme` option decides.
 
 const VIEWS = ["table", "row", "cell", "derivation"];
 const RULES = ["number", "text", "both"];
+const SCHEMES = ["auto", "light", "dark"];
 const SCRIPTS = { deva: "devanagari", slp1: "slp1", iast: "iast", itrans: "itrans", telugu: "telugu", kannada: "kannada" };
 
 // ===================================================
@@ -106,7 +112,8 @@ export function parseOptions(raw) {
     const view = oneOf("view", VIEWS, "table");
     const rules = oneOf("rules", RULES, "both");
     const script = oneOf("script", Object.keys(SCRIPTS), "deva");
-    for (const v of [view, rules, script]) {
+    const scheme = oneOf("scheme", SCHEMES, "auto");
+    for (const v of [view, rules, script, scheme]) {
         if (v.error) return v;
     }
     const opts = {
@@ -120,6 +127,7 @@ export function parseOptions(raw) {
         ruleLinks: flag("ruleLinks", true),
         linkTarget: get("linkTarget") ?? "_blank",
         script,
+        scheme,
         dhatu: flag("dhatu", true),
         interactive: flag("interactive", true),
         mainRules: flag("mainRules", true),
@@ -519,6 +527,7 @@ const STYLE = `
 .vw .vw-vigraha table { table-layout: fixed; width: 100%; }
 .vw .vw-vigraha td { overflow-wrap: anywhere; }
 .vw .vw-vigraha td.vw-rowlabel { width: 33%; }
+.vw[data-theme="dark"] { color: var(--vt-fg); }
 .vw .vw-back { background: var(--vt-back-bg, #475569); color: var(--vt-back-fg, #ffffff); border: 0; border-radius: .25rem; padding: .5rem; cursor: pointer; margin: .5rem 0; }
 .vw .vw-back:hover { background: var(--vt-back-hover, #1e293b); }
 .vw .vw-error { border: 1px solid var(--vt-error-line, #fca5a5); background: var(--vt-error-bg, #fef2f2); color: var(--vt-error-fg, #991b1b); padding: .5em .7em; }
@@ -549,6 +558,65 @@ export function ensureTheme(doc, theme = true) {
     link.href = theme === true ? THEME_URL : theme;
     link.setAttribute("data-vidyut-theme", "");
     doc.head.appendChild(link);
+}
+
+// ===================================================
+// Light and dark
+// ===================================================
+
+// The `.vw` elements that follow their page (`scheme: auto`), to be updated when it changes.
+const following = new Set();
+const watching = new WeakSet();
+
+/**
+ * Returns `light` or `dark` for the widget element `el`. `scheme` is the option: `light` and `dark`
+ * are returned as they are, and `auto` is the closest `data-theme` of the page around `el`, or else
+ * the browser's setting.
+ */
+export function resolveScheme(el, scheme = "auto") {
+    if (scheme === "light" || scheme === "dark") return scheme;
+    const host = el.parentElement?.closest("[data-theme]")?.getAttribute("data-theme");
+    if (host === "light" || host === "dark") return host;
+    const view = el.ownerDocument.defaultView;
+    return view?.matchMedia?.("(prefers-color-scheme: dark)")?.matches ? "dark" : "light";
+}
+
+function setScheme(el, scheme) {
+    const next = resolveScheme(el, scheme);
+    // Setting an attribute to its own value is still a mutation, so do not do it.
+    if (el.getAttribute("data-theme") !== next) el.setAttribute("data-theme", next);
+}
+
+function syncSchemes() {
+    for (const el of following) {
+        if (el.isConnected) setScheme(el, "auto");
+        else following.delete(el);
+    }
+}
+
+function watchPage(doc) {
+    if (watching.has(doc)) return;
+    watching.add(doc);
+    const view = doc.defaultView;
+    if (view?.MutationObserver) {
+        new view.MutationObserver(syncSchemes).observe(doc.documentElement, { attributes: true, attributeFilter: ["data-theme"], subtree: true });
+    }
+    view?.matchMedia?.("(prefers-color-scheme: dark)")?.addEventListener?.("change", syncSchemes);
+}
+
+/**
+ * Gives `root` (if it is a `.vw`) and each `.vw` inside it a `data-theme`, and, for `auto`, keeps it
+ * in step with the page.
+ */
+export function trackScheme(root, scheme = "auto") {
+    const found = [...root.querySelectorAll(".vw")];
+    if (root.matches?.(".vw")) found.unshift(root);
+    for (const el of found) {
+        setScheme(el, scheme);
+        if (scheme === "auto") following.add(el);
+        else following.delete(el);
+    }
+    if (scheme === "auto" && found.length > 0) watchPage(root.ownerDocument);
 }
 
 function ensureStyle(doc) {
@@ -770,6 +838,7 @@ export function renderView(container, result, opts, engine, hooks = {}) {
     hooks.backTarget?.replaceChildren();
     const fail = (message) => {
         container.replaceChildren(el(doc, "div", { className: "vw vw-error", role: "alert", text: message }));
+        trackScheme(container, opts.scheme);
         return { error: message };
     };
 
@@ -804,12 +873,14 @@ export function renderView(container, result, opts, engine, hooks = {}) {
             if (hooks.backTarget) {
                 // `.vw` carries the colors of the theme.
                 hooks.backTarget.appendChild(el(doc, "span", { className: "vw" }, button));
+                trackScheme(hooks.backTarget, opts.scheme);
             } else {
                 content = el(doc, "div", {}, button, content);
             }
         }
     }
     container.replaceChildren(el(doc, opts.view === "cell" ? "span" : "div", { className: "vw" }, content));
+    trackScheme(container, opts.scheme);
     return {};
 }
 
@@ -854,9 +925,11 @@ export const VidyutWidget = {
             const opts = parseOptions(current._pos ? { ...current, view: "derivation" } : current);
             const failWith = (message) => {
                 container.replaceChildren(el(doc, "div", { className: "vw vw-error", role: "alert", text: message }));
+                trackScheme(container, opts.scheme);
             };
             if (opts.error) return failWith(opts.error);
             container.replaceChildren(el(doc, "div", { className: "vw vw-loading", text: "…" }));
+            trackScheme(container, opts.scheme);
             let engine;
             try {
                 engine = env.engine ?? (await loadEngine());

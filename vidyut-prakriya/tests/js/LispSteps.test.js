@@ -126,8 +126,8 @@ describe("isAlwaysShownStep", () => {
 describe("withArthaHighlight", () => {
   it("highlights and shows a step that added a taddhita in a sense", () => {
     const marked = step("4.1.92", ["upagu", "aR"], { taddhitaArtha: "tasya-apatyam" });
-    expect(withArthaHighlight(marked, ["hidden"])).toEqual(["bg-amber-100"]);
-    expect(withArthaHighlight(marked, ["bg-lime-200", "opacity-40"])).toEqual(["opacity-40", "bg-amber-100"]);
+    expect(withArthaHighlight(marked, ["hidden"])).toEqual(["bg-vt-artha-row"]);
+    expect(withArthaHighlight(marked, ["bg-lime-200", "opacity-40"])).toEqual(["opacity-40", "bg-vt-artha-row"]);
   });
 
   it("keeps the classes of other steps", () => {
@@ -167,7 +167,7 @@ describe("termsToShow", () => {
 describe("elidedHtml", () => {
   it("strikes through the text of a term that the step elided", () => {
     expect(elidedHtml({ elidedText: "v" }, t => t.toUpperCase()))
-      .toBe('<span class="text-red-700 line-through" title="Elided term">V</span>');
+      .toBe('<span class="text-vt-changed line-through" title="Elided term">V</span>');
     expect(termsToShow({ result: [{ text: "", elidedText: "v" }] })).toHaveLength(1);
   });
 
@@ -188,9 +188,9 @@ describe("samjnaHtml", () => {
     );
     expect(html).toContain('aria-expanded="false">2</button>');
     expect(html).toContain('class="samjna-list text-sm" hidden>');
-    expect(html).toContain('<span class="text-gray-500">PRATYAYA</span>');
-    expect(html).toContain('<span class="text-red-700">TIN</span>');
-    expect(html).toContain('<span class="text-red-700 line-through">BA</span>');
+    expect(html).toContain('<span class="text-vt-muted">PRATYAYA</span>');
+    expect(html).toContain('<span class="text-vt-changed">TIN</span>');
+    expect(html).toContain('<span class="text-vt-changed line-through">BA</span>');
   });
 
   it("opens and closes the list", () => {

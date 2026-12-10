@@ -10,6 +10,7 @@ import {
   firstTable,
   parseOptions,
   pickDerivation,
+  resolveScheme,
   ruleCells,
   isMinorRule,
   stepClass,
@@ -457,5 +458,99 @@ describe("render", () => {
     expect(handle.result).not.toBeNull();
     handle.destroy();
     expect(container.childElementCount).toBe(0);
+  });
+});
+
+describe("the light and dark look", () => {
+  const flush = () => new Promise((done) => setTimeout(done, 0));
+  const look = (container) => container.querySelector(".vw").getAttribute("data-theme");
+  const cleanUp = () => document.documentElement.removeAttribute("data-theme");
+
+  it("accepts auto, light and dark, and defaults to auto", () => {
+    expect(parseOptions({ lisp: RAMA }).scheme).toBe("auto");
+    expect(parseOptions({ lisp: RAMA, scheme: "dark" }).scheme).toBe("dark");
+    expect(parseOptions({ lisp: RAMA, scheme: "sepia" }).error).toContain("scheme");
+  });
+
+  it("is light when the page and the browser say nothing", async () => {
+    const { container } = await rendered({ lisp: RAMA });
+    expect(look(container)).toBe("light");
+  });
+
+  it("follows the data-theme of the page, and keeps up when it changes", async () => {
+    document.documentElement.setAttribute("data-theme", "dark");
+    try {
+      const { container } = await rendered({ lisp: RAMA });
+      expect(look(container)).toBe("dark");
+      document.documentElement.setAttribute("data-theme", "light");
+      await flush();
+      expect(look(container)).toBe("light");
+      document.documentElement.removeAttribute("data-theme");
+      await flush();
+      expect(look(container)).toBe("light");
+    } finally {
+      cleanUp();
+    }
+  });
+
+  it("follows the closest data-theme around the widget, not only the one of <html>", async () => {
+    document.documentElement.setAttribute("data-theme", "light");
+    const host = document.createElement("div");
+    host.setAttribute("data-theme", "dark");
+    document.body.appendChild(host);
+    try {
+      const container = document.createElement("div");
+      host.appendChild(container);
+      const handle = VidyutWidget.render(container, { lisp: RAMA }, { engine });
+      await handle.ready;
+      expect(look(container)).toBe("dark");
+    } finally {
+      host.remove();
+      cleanUp();
+    }
+  });
+
+  it("does not follow the page when asked for light or dark", async () => {
+    document.documentElement.setAttribute("data-theme", "dark");
+    try {
+      const forcedLight = await rendered({ lisp: RAMA, scheme: "light" });
+      expect(look(forcedLight.container)).toBe("light");
+      document.documentElement.removeAttribute("data-theme");
+      const forcedDark = await rendered({ lisp: RAMA, scheme: "dark" });
+      expect(look(forcedDark.container)).toBe("dark");
+    } finally {
+      cleanUp();
+    }
+  });
+
+  it("gives the button back to the table the same look", async () => {
+    document.documentElement.setAttribute("data-theme", "dark");
+    try {
+      const backTarget = document.body.appendChild(document.createElement("span"));
+      const { container, handle } = await rendered({ lisp: RAMA, script: "slp1", backTarget });
+      [...container.querySelectorAll("a.vw-form")].find((a) => a.textContent === "rAmeRa").click();
+      await handle.ready;
+      expect(backTarget.querySelector(".vw").getAttribute("data-theme")).toBe("dark");
+      backTarget.remove();
+    } finally {
+      cleanUp();
+    }
+  });
+
+  it("resolves from the closest data-theme above an element, then the browser's setting", () => {
+    const outer = document.createElement("div");
+    const el = document.createElement("div");
+    outer.appendChild(el);
+    document.body.appendChild(outer);
+    try {
+      expect(resolveScheme(el, "auto")).toBe("light");
+      outer.setAttribute("data-theme", "dark");
+      expect(resolveScheme(el, "auto")).toBe("dark");
+      expect(resolveScheme(el, "light")).toBe("light");
+      el.setAttribute("data-theme", "light");
+      expect(resolveScheme(el, "auto")).toBe("dark"); // its own attribute is not read
+    } finally {
+      outer.remove();
+    }
   });
 });

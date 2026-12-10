@@ -29,7 +29,7 @@ export function withArthaHighlight(step, classes) {
   if (!step.taddhitaArtha) {
     return classes;
   }
-  return [...classes.filter(c => c !== "hidden" && !c.startsWith("bg-")), "bg-amber-100"];
+  return [...classes.filter(c => c !== "hidden" && !c.startsWith("bg-")), "bg-vt-artha-row"];
 }
 
 /**
@@ -100,9 +100,9 @@ export function samjnaHtml(term, labelOf) {
 
     const span = (className, name) => `<span class="${className}">${labelOf(name)}</span>`;
     const items = current
-        .map(name => span(added.has(name) ? 'text-red-700' : 'text-gray-500', name))
-        .concat(removed.map(name => span('text-red-700 line-through', name)));
-    return '<button type="button" class="samjna-toggle align-super text-xs text-blue-600 hover:underline px-1"'
+        .map(name => span(added.has(name) ? 'text-vt-changed' : 'text-vt-muted', name))
+        .concat(removed.map(name => span('text-vt-changed line-through', name)));
+    return '<button type="button" class="samjna-toggle align-super text-xs text-vt-link hover:underline px-1"'
         + ` title="Samjnas" aria-expanded="false">${current.length}</button>`
         + `<span class="samjna-list text-sm" hidden>[${items.join(' · ')}]</span>`;
 }
@@ -130,8 +130,8 @@ export function termsToShow(step) {
  */
 export function elidedHtml(term, labelOf) {
     return term.elidedText
-        ? `<span class="text-red-700 line-through" title="Elided term">${labelOf(term.elidedText)}</span>`
-        : '<span class="text-gray-400" title="Elided term">∅</span>';
+        ? `<span class="text-vt-changed line-through" title="Elided term">${labelOf(term.elidedText)}</span>`
+        : '<span class="text-vt-faint" title="Elided term">∅</span>';
 }
 
 /** Opens or closes the list of samjnas that follows `button`. */

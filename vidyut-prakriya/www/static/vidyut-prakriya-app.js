@@ -22,6 +22,7 @@ import { ALWAYS_SHOWN_SUTRAS, elidedHtml, isAlwaysShownStep, samjnaHtml, stepRow
 import { VidyutWidget } from './vidyut-widget.js';
 import { PADA_LABELS, PREVIEW_KRTS, UNADI_PRATYAYAS, defaultOpenSections, krdantaPreview, lakaraClass, tinantaHeadClass, tinantaTableClass, TINANTA_TABLE, TINANTA_CELL, unadiLabel, withOpen } from './dhatu-page.js';
 import { parseShabdas, filterShabdas } from './shabdapatha.js';
+import { THEME_LABELS, applyMode, getStorage, loadMode, nextMode, saveMode } from './theme-mode.js';
 import { suggest, applySuggestion, caretPosition, parenSegments, newlineWithIndent, closeParenIndent, formatLisp } from "./lisp-complete.js";
 import { initWasm, Krt, Unadi, Gana, Vidyut, Lakara, Prayoga, Purusha, Vacana, DhatuPada, Sanadi, Antargana } from "./vidyut-prakriya.js";
 
@@ -333,6 +334,9 @@ const App = () => ({
     // open, the lakaras (by `Lakara` name) that are open within them, and whether the krdanta
     // table is open. Only an open section is derived.
     ...defaultOpenSections(),
+
+    // The look of the page: `system` (the browser's setting), `light` or `dark` (see theme-mode.js).
+    themeMode: 'system',
     // Skip Comman Sutras
     skipCommonSutras: true,
     lispRows: LISP_MIN_ROWS,
@@ -358,6 +362,8 @@ const App = () => ({
         });
 
         this.watchStickyOffset();
+        this.themeMode = loadMode(getStorage(window));
+        applyMode(document, this.themeMode);
 
         // Initialize WASM environment.
         await initWasm();
@@ -1139,27 +1145,27 @@ const App = () => ({
                 break;
             case "kaumudi":
                 text = this.devaNoSvara(this.kaumudi[rule.code] || "");
-                annotated_text = `<span class="text-green-500">${text}</span>`;
+                annotated_text = `<span class="text-vt-src-green">${text}</span>`;
                 break;
             case "varttika":
                 text = this.devaNoSvara(this.varttikas[rule.code] || "");
-                annotated_text = `<span class="text-green-500">${text}</span>`;
+                annotated_text = `<span class="text-vt-src-green">${text}</span>`;
                 break;
             case "dhatupatha":
                 text = this.devaNoSvara(this.dhatuGanaSutras[rule.code] || "");
-                annotated_text = `<span class="text-orange-500">${text}</span>`;
+                annotated_text = `<span class="text-vt-src-orange">${text}</span>`;
                 break;
             case "linganushasanam":
                 text = this.devaNoSvara(this.linganushasanam[rule.code] || "");
-                annotated_text = `<span class="text-orange-500">${text}</span>`;
+                annotated_text = `<span class="text-vt-src-orange">${text}</span>`;
                 break;
             case "unadi":
                 text = this.devaNoSvara(this.unadipatha[rule.code.split(":")[0]] || "");
-                annotated_text = `<span class="text-orange-500">${text}</span>`;
+                annotated_text = `<span class="text-vt-src-orange">${text}</span>`;
                 break;
             case "anyatra":
                 text = this.devaNoSvara(rule.code.split(",")[1] || "");
-                annotated_text = `<span class="text-orange-500">${text}</span>`;
+                annotated_text = `<span class="text-vt-src-orange">${text}</span>`;
                 break;
         }
         return annotated_text;
@@ -1293,7 +1299,7 @@ const App = () => ({
         // a samjna.
         termsToShow(step).forEach(term => {
             if (res.length !== 0) {
-                res += ' <span class="text-sm text-gray-400">+</span> ';
+                res += ' <span class="text-sm text-vt-faint">+</span> ';
             }
             if (term.text.length === 0) {
                 res += elidedHtml(term, t => this.devaNoSvara(t)) + samjnaHtml(term, name => this.devaNoSvara(name));
@@ -1301,14 +1307,14 @@ const App = () => ({
             }
             let text = this.devaNoSvara(term.text);
             if (term.wasChanged) {
-                text = `<span class="text-red-700">${text}</span>`
+                text = `<span class="text-vt-changed">${text}</span>`
             }
             if (step.rule.code.trim() === "") {
                 let x= parseStepText(term.text)
                 if (!x) {
-                    text = `<span class="text-blue-500">${term.text}</span>`
+                    text = `<span class="text-vt-number-link">${term.text}</span>`
                 } else {
-                    text = `<span class="text-blue-800">${x.text} ${x.supporting_info}</span>`
+                    text = `<span class="text-vt-info">${x.text} ${x.supporting_info}</span>`
                 }
             }
             res += text + samjnaHtml(term, name => this.devaNoSvara(name));
@@ -1537,6 +1543,18 @@ const App = () => ({
     },
     tinantaTableOnly: TINANTA_TABLE,
     tinantaCell: TINANTA_CELL,
+
+    // Goes to the next look: system, light, dark. The choice is remembered.
+    cycleTheme() {
+        this.themeMode = nextMode(this.themeMode);
+        saveMode(getStorage(window), this.themeMode);
+        applyMode(document, this.themeMode);
+    },
+
+    // The words for the button of the look.
+    themeLabel() {
+        return THEME_LABELS[this.themeMode] ?? THEME_LABELS.system;
+    },
 
     // Keeps `--vt-sticky-top` the height of the sticky row of tabs, so that the sticky header of
     // a dhatu sits just below it, even when the options wrap onto a second line.

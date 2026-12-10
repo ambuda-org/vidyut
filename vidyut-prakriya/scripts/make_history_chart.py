@@ -35,11 +35,23 @@ TOP_PAD = 26
 GAP = 62
 X_LABELS_H = 58
 
-SLATE = "#64748b"
-GRID = "#e2e8f0"
-BLUE = "#2563eb"
-GREEN = "#059669"
-RED = "#dc2626"
+# The colors are CSS classes (hc-*) whose rules, in the `<style>` of the SVG, read the variables of
+# www/static/vidyut-theme.css, so the chart follows the light and dark look. The fallback of each
+# variable is its light value in that file. A line of the first chart is `a` and of the second `b`.
+STYLE = """<style>
+.hc-text { fill: var(--vt-fg, #000000); }
+.hc-muted { fill: var(--vt-muted, #64748b); }
+.hc-grid { stroke: var(--vt-line, #e2e8f0); }
+.hc-surface { fill: var(--vt-surface, #ffffff); }
+.hc-line-a { stroke: var(--vt-chart-a, #2563eb); fill: none; }
+.hc-line-b { stroke: var(--vt-chart-b, #059669); fill: none; }
+.hc-dot-a { fill: var(--vt-chart-a, #2563eb); stroke: var(--vt-chart-a, #2563eb); }
+.hc-dot-b { fill: var(--vt-chart-b, #059669); stroke: var(--vt-chart-b, #059669); }
+.hc-hollow-a { fill: var(--vt-surface, #ffffff); stroke: var(--vt-chart-a, #2563eb); }
+.hc-hollow-b { fill: var(--vt-surface, #ffffff); stroke: var(--vt-chart-b, #059669); }
+.hc-ring-c { fill: none; stroke: var(--vt-chart-c, #dc2626); }
+.hc-text-c { fill: var(--vt-chart-c, #dc2626); }
+</style>"""
 
 
 def read_rows():
@@ -87,28 +99,28 @@ def chart(rows, key, y0, color, title, fmt, sub):
     top, step = nice_max(max(r[key] for r in rows))
     y = lambda v: y0 + PLOT_H - v / top * PLOT_H
 
-    out = [f'<text x="{LEFT}" y="{y0 - 12}" font-weight="bold" font-size="14" fill="#0f172a">{title}</text>']
+    out = [f'<text x="{LEFT}" y="{y0 - 12}" font-weight="bold" font-size="14" class="hc-text">{title}</text>']
     for v in range(0, top + 1, step):
-        out.append(f'<line x1="{LEFT}" y1="{y(v):.1f}" x2="{WIDTH - RIGHT}" y2="{y(v):.1f}" stroke="{GRID}"/>')
+        out.append(f'<line x1="{LEFT}" y1="{y(v):.1f}" x2="{WIDTH - RIGHT}" y2="{y(v):.1f}" class="hc-grid"/>')
         out.append(
-            f'<text x="{LEFT - 8}" y="{y(v) + 4:.1f}" text-anchor="end" font-size="11" fill="{SLATE}">{v}</text>'
+            f'<text x="{LEFT - 8}" y="{y(v) + 4:.1f}" text-anchor="end" font-size="11" class="hc-muted">{v}</text>'
         )
 
     # The `main` rows are joined by a line. The branch point is joined by a dashed line.
     main = [i for i, r in enumerate(rows) if r["branch"] == "main"]
     pts = " ".join(f"{x(i):.1f},{y(rows[i][key]):.1f}" for i in main)
-    out.append(f'<polyline points="{pts}" fill="none" stroke="{color}" stroke-width="2"/>')
+    out.append(f'<polyline points="{pts}" class="hc-line-{color}" stroke-width="2"/>')
     if len(main) < n:
         a, b = main[-1], n - 1
         out.append(
             f'<line x1="{x(a):.1f}" y1="{y(rows[a][key]):.1f}" x2="{x(b):.1f}" y2="{y(rows[b][key]):.1f}" '
-            f'stroke="{color}" stroke-width="2" stroke-dasharray="4 3"/>'
+            f'class="hc-line-{color}" stroke-width="2" stroke-dasharray="4 3"/>'
         )
 
     for i, r in enumerate(rows):
         cx, cy = x(i), y(r[key])
-        fill = color if r["branch"] == "main" else "#ffffff"
-        out.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="4" fill="{fill}" stroke="{color}" stroke-width="2"/>')
+        dot = f"hc-dot-{color}" if r["branch"] == "main" else f"hc-hollow-{color}"
+        out.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="4" class="{dot}" stroke-width="2"/>')
         # The first and last labels are kept inside the chart.
         anchor, lx, ly = "middle", cx, cy - 9
         if i == 0:
@@ -117,16 +129,16 @@ def chart(rows, key, y0, color, title, fmt, sub):
             # Below the point, so that it clears the label of the point before it.
             anchor, lx, ly = "end", cx + 4, cy + 18
         out.append(
-            f'<text x="{lx:.1f}" y="{ly:.1f}" text-anchor="{anchor}" font-size="10" fill="#0f172a">'
+            f'<text x="{lx:.1f}" y="{ly:.1f}" text-anchor="{anchor}" font-size="10" class="hc-text">'
             f"{fmt(r)}</text>"
         )
         if key == "passed" and r["failed"]:
-            out.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="8" fill="none" stroke="{RED}" stroke-width="2"/>')
+            out.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="8" class="hc-ring-c" stroke-width="2"/>')
             out.append(
-                f'<text x="{cx:.1f}" y="{cy + 22:.1f}" text-anchor="middle" font-size="10" fill="{RED}">'
+                f'<text x="{cx:.1f}" y="{cy + 22:.1f}" text-anchor="middle" font-size="10" class="hc-text-c">'
                 f"{r['failed']} failed</text>"
             )
-    out.append(f'<text x="{WIDTH - RIGHT}" y="{y0 - 12}" text-anchor="end" font-size="11" fill="{SLATE}">{sub}</text>')
+    out.append(f'<text x="{WIDTH - RIGHT}" y="{y0 - 12}" text-anchor="end" font-size="11" class="hc-muted">{sub}</text>')
     return out
 
 
@@ -150,20 +162,21 @@ def make_chart(rows):
         f'font-family="ui-sans-serif, system-ui, sans-serif">',
         '<title id="history-title">Sutra coverage and tests over time</title>',
         f'<desc id="history-desc">{desc}</desc>',
+        STYLE,
     ]
     parts += chart(
-        rows, "covered", y1, BLUE, "Sutras covered",
+        rows, "covered", y1, "a", "Sutras covered",
         lambda r: f"{r['covered']} ({r['percent']}%)", f"of {rows[0]['total']}",
     )
     parts += chart(
-        rows, "passed", y2, GREEN, "Tests passed", lambda r: str(r["passed"]), "not ignored"
+        rows, "passed", y2, "b", "Tests passed", lambda r: str(r["passed"]), "not ignored"
     )
 
     base = y2 + PLOT_H
     for i, r in enumerate(rows):
         lab = r["label"]
         parts.append(
-            f'<text x="{x(i):.1f}" y="{base + 16}" text-anchor="end" font-size="11" fill="{SLATE}" '
+            f'<text x="{x(i):.1f}" y="{base + 16}" text-anchor="end" font-size="11" class="hc-muted" '
             f'transform="rotate(-30 {x(i):.1f} {base + 16})">{lab}</text>'
         )
     parts.append("</svg>")
@@ -184,7 +197,7 @@ def main():
     body = [
         '<div class="my-4">',
         *["  " + p for p in make_chart(rows)],
-        '  <p class="text-sm text-slate-500 mt-1">Snapshots of the <code>main</code> branch (solid '
+        '  <p class="text-sm text-vt-muted mt-1">Snapshots of the <code>main</code> branch (solid '
         "points), and the working branch, which is not merged (hollow point, dashed line). Tests "
         "are those that are not ignored.</p>",
         "</div>",

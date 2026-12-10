@@ -1,22 +1,50 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
+import { THEME_BOOT_SCRIPT } from "../../www/static/theme-mode.js";
 import { ensureTheme, parseOptions, parseTheme } from "../../www/static/vidyut-widget.js";
 
 const read = (path) => readFileSync(resolve(process.cwd(), "../../www", path), "utf8");
 const theme = read("static/vidyut-theme.css");
 const widget = read("static/vidyut-widget.js");
 const page = read("index.html");
-const pageClasses = read("static/dhatu-page.js") + read("static/vidyut-prakriya-app.js");
+const pageClasses = read("static/dhatu-page.js") + read("static/vidyut-prakriya-app.js") + read("static/lisp-steps.js");
 
 const normalize = (value) => value.replace(/\s+/g, " ").trim().toLowerCase();
 const declarations = (css) => Object.fromEntries([...css.matchAll(/(--vt-[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], normalize(m[2])]));
 
-// The light values: the `:root` block. The dark ones: the `.vw` block of the media query.
-const root = declarations(theme.slice(theme.indexOf(":root {"), theme.indexOf("@media")));
-const dark = declarations(theme.slice(theme.indexOf("@media")));
+// The light values: the first block. The dark ones: the block of `data-theme="dark"`, which the
+// block of the browser's setting must repeat.
+const lightStart = theme.indexOf(':root,\n.vw[data-theme="light"] {');
+const darkStart = theme.indexOf(':root[data-theme="dark"],');
+const mediaStart = theme.indexOf("@media");
+const root = declarations(theme.slice(lightStart, darkStart));
+const dark = declarations(theme.slice(darkStart, mediaStart));
+const darkForSystem = declarations(theme.slice(mediaStart));
 
 describe("vidyut-theme.css", () => {
+  it("has the three blocks, in order", () => {
+    expect(lightStart).toBeGreaterThan(0);
+    expect(darkStart).toBeGreaterThan(lightStart);
+    expect(mediaStart).toBeGreaterThan(darkStart);
+    expect(theme).toContain(":root:not([data-theme])");
+  });
+
+  it("gives the browser's dark setting the same values as data-theme=dark", () => {
+    expect(darkForSystem).toEqual(dark);
+  });
+
+  it("has a dark value for every color, except the ones that are the same", () => {
+    const same = ["--vt-radius"];
+    const missing = Object.keys(root).filter((name) => !(name in dark) && !same.includes(name));
+    expect(missing).toEqual([]);
+  });
+
+  it("is warm and dark: a dark page and light text", () => {
+    expect(dark["--vt-page-bg"]).toBe("#1c1810");
+    expect(dark["--vt-fg"]).toBe("#ece3c8");
+  });
+
   it("has a dark value only for a color that has a light one", () => {
     for (const name of Object.keys(dark)) {
       expect(root, name).toHaveProperty([name]);
@@ -50,6 +78,28 @@ describe("the colors of the widget", () => {
   });
 });
 
+describe("the colors of the expression reference", () => {
+  const help = read("expression_help.html");
+  const uses = [...help.matchAll(/var\((--vt-[\w-]+),\s*((?:[^()]|\([^()]*\))*)\)/g)];
+
+  it("uses only colors that the theme defines, with the light value as the fallback", () => {
+    expect(uses.length).toBeGreaterThan(8);
+    for (const [, name, fallback] of uses) {
+      expect(root, name).toHaveProperty([name]);
+      expect(normalize(fallback), name).toBe(root[name]);
+    }
+  });
+
+  it("links the theme", () => {
+    expect(help).toContain('<link rel="stylesheet" href="static/vidyut-theme.css">');
+  });
+
+  it("follows the same choice of the look as the demo page, and has no dark colors of its own", () => {
+    expect(help).toContain(`<script>${THEME_BOOT_SCRIPT}</script>`);
+    expect(help).not.toContain("prefers-color-scheme");
+  });
+});
+
 describe("the colors of the demo page", () => {
   const names = [...page.slice(page.indexOf("colors: Object.fromEntries(["), page.indexOf("].map(name")).matchAll(/'([\w-]+)'/g)].map((m) => m[1]);
 
@@ -71,6 +121,29 @@ describe("the colors of the demo page", () => {
     for (const name of used) {
       expect(names, name).toContain(name);
     }
+  });
+
+  it("has no Tailwind palette color, which would stay light in the dark look", () => {
+    const palette = /\b(?:bg|text|border|ring|outline|caret|fill|stroke)-(?:white|black|slate|gray|red|blue|sky|orange|yellow|green|lime|amber|purple)(?:-\d+)?\b/g;
+    for (const [name, text] of [["index.html", page], ["the page scripts", pageClasses]]) {
+      expect(text.match(palette) ?? [], name).toEqual([]);
+    }
+  });
+
+  it("draws the history chart with theme colors, whose fallbacks are the light values", () => {
+    expect(page).not.toMatch(/(?:fill|stroke)="#/);
+    // `--vt-sticky-top` is a length that the page sets, not a color of the theme.
+    const uses = [...page.matchAll(/var\((--vt-[\w-]+),\s*((?:[^()]|\([^()]*\))*)\)/g)].filter((m) => m[1] !== "--vt-sticky-top");
+    expect(uses.length).toBeGreaterThan(8);
+    for (const [, name, fallback] of uses) {
+      expect(root, name).toHaveProperty([name]);
+      expect(normalize(fallback), name).toBe(root[name]);
+    }
+  });
+
+  it("sets the look before the page is drawn, from the setting that the button keeps", () => {
+    expect(page).toContain(`<script>${THEME_BOOT_SCRIPT}</script>`);
+    expect(page).toContain('<meta name="color-scheme" content="light dark">');
   });
 
   it("links the theme and marks the link for the widget", () => {
