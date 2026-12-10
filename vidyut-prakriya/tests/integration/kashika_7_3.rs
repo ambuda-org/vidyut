@@ -476,6 +476,46 @@ fn sutra_7_3_44() {
     let cikirsaka = create_krdanta("cikIrzaka", &[], &san(&kr), Krt::Rvul);
     assert_has_sup_1s(&cikirsaka, Stri, &["cikIrzikA"]);
 
+    // An upasarga has an elided sup, but the Ap follows the krdanta, so *asupaH* does not block.
+    let khya = d("KyA\\", Adadi);
+    let akhyayaka = create_krdanta("AKyAyaka", &["A"], &khya, Krt::Rvul);
+    assert_has_sup_1s(&akhyayaka, Stri, &["AKyAyikA"]);
+    let samakhyayaka = create_krdanta("samAKyAyaka", &["sam", "A"], &khya, Krt::Rvul);
+    assert_has_sup_1s(&samakhyayaka, Stri, &["samAKyAyikA"]);
+    let prakaraka = create_krdanta("prakAraka", &["pra"], &kr, Krt::Rvul);
+    assert_has_sup_1s(&prakaraka, Stri, &["prakArikA"]);
+    let paripacaka = create_krdanta(
+        "paripAcaka",
+        &["pari"],
+        &d("qupa\\ca~^z", Bhvadi),
+        Krt::Rvul,
+    );
+    assert_has_sup_1s(&paripacaka, Stri, &["paripAcikA"]);
+    // The same with an upapada.
+    let kumbhakaraka = Krdanta::builder()
+        .dhatu(kr.clone())
+        .krt(Krt::Rvul)
+        .upapada(Subanta::new(
+            Pratipadika::basic(Slp1String::from("kumBa").expect("ok")),
+            Pum,
+            Vibhakti::Dvitiya,
+            Vacana::Eka,
+        ))
+        .require("kumBakAraka")
+        .build()
+        .unwrap();
+    assert_has_sup_1s(&kumbhakaraka, Stri, &["kumBakArikA"]);
+
+    // asupa iti kim? bahuparivrAjakA (the Kashika's own example): the Ap of a bahuvrIhi follows
+    // the sup of its last member. (bahuparivrAjakakA has kap.)
+    let parivrajaka = create_krdanta("parivrAjaka", &["pari"], &d("vraja~", Bhvadi), Krt::Rvul);
+    let bahuparivrajaka = bahuvrihi("bahu", parivrajaka, false);
+    assert_has_sup_1s(
+        &bahuparivrajaka,
+        Stri,
+        &["bahuparivrAjakakA", "bahuparivrAjakA"],
+    );
+
     // dIDI and vevI are left as they were, since an `i` here would feed 7.4.53.
     let didhi = d("dIDIN", Adadi);
     let didhyaka = create_krdanta("dIDyaka", &[], &didhi, Krt::Rvul);
