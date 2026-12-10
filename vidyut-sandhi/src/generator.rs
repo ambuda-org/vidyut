@@ -293,10 +293,6 @@ fn n_sandhi(rules: &mut Vec<Rule>) {
     // For encodings that don't use nasal vowels, as a fallback.
     rules.add(first.clone(), "l".to_string(), "Ml l".to_string());
 
-    rules.add(first.to_string(), "S".to_string(), "c C".to_string());
-
-    rules.add(first.to_string(), "h".to_string(), "d D".to_string());
-
     "NYRnm".chars().for_each(|s| {
         rules.add(first.clone(), s.to_string(), format!("n {s}"));
     });
@@ -402,5 +398,26 @@ mod tests {
         assert!(is_savarna_ac('A', 'A'));
         assert!(!is_savarna_ac('a', 'k'));
         assert!(!is_savarna_ac('a', 'i'));
+    }
+
+    /// Returns all results that the generated rules give for `first + second`.
+    fn results_for(first: &str, second: &str) -> Vec<String> {
+        generate_rules()
+            .iter()
+            .filter(|r| r.first() == first && r.second() == second)
+            .map(|r| r.result().to_string())
+            .collect()
+    }
+
+    #[test]
+    fn test_n_sandhi_does_not_copy_t_rules() {
+        // `n + S` becomes `Y S` (8.4.40) but never `c C`, which is the rule for `t + S`.
+        assert_eq!(results_for("n", "S"), vec!["Y S"]);
+        // `n + h` is unchanged, so no rule should be generated. In particular, it must not
+        // become `d D` as in `t + h`, which would turn "tAn hatvA" into "tAd DatvA".
+        assert!(results_for("n", "h").is_empty());
+        // The `t` rules are still correct.
+        assert!(results_for("t", "S").contains(&"c C".to_string()));
+        assert!(results_for("t", "h").contains(&"d D".to_string()));
     }
 }
