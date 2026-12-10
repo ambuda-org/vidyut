@@ -66,6 +66,8 @@ mod dhaturatnakara;
 
 mod macdonell;
 
+mod vigraha;
+
 mod rv_let_aorist_corpus;
 mod rv_let_corpus;
 mod rv_let_helpers;

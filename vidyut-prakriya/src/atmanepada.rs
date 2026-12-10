@@ -147,6 +147,7 @@ pub fn run(p: &mut Prakriya) -> Option<()> {
 
     let la = pp.p.terms().last()?;
     let is_vidhi_lin = la.has_lakara(VidhiLin);
+    let is_lun = la.has_lakara(Lun);
     // Needed for rules 1.3.60 and 1.3.61 below.
     // TODO: remove hack for san.
     let is_sarvadhatuka =
@@ -183,7 +184,7 @@ pub fn run(p: &mut Prakriya) -> Option<()> {
         pp.optional_atma("1.3.26");
         // 1.3.26 can be handled with 1.3.25.
     } else if pp.i_dhatu == 0 && pp.is(&[], &["zWA\\"])
-        || pp.i_dhatu == 1 && pp.is(&[], &["zWA\\"]) && pp.p.get(0).unwrap().is_abhyasa()
+        || pp.i_dhatu == 1 && pp.is(&[], &["zWA\\"]) && pp.p.get(0).is_some_and(|t| t.is_abhyasa())
     {
         // purely  "zWA\\" without upasarga.
         pp.optional_atma("1.3.23");
@@ -275,13 +276,23 @@ pub fn run(p: &mut Prakriya) -> Option<()> {
         pp.atma("1.3.65");
     } else if pp.is(&[], &["Bu\\ja~"]) {
         pp.optional_atma("1.3.66");
-    } else if dhatu.is(S::Ric) && i > 0 && pp.p.has(i - 1, |t| t.has_u_in(&["YiBI\\", "zmi\\N"])) {
+    } else if dhatu.is(S::Ric)
+        && i > 0
+        && pp.p.has(i - 1, |t| {
+            t.has_u_in(&["YiBI\\", "zmi\\N"]) && t.allows_dhatu_artha(T::ArthaHetubhaya)
+        })
+    {
         // If this option is declined, we'll use the general rule below (1.3.74). Thus we get
         // BAyayati/BAyayate per the normal rules and BApayate/BIzayate if 1.3.68 is accepted.
-        pp.p.optional_run("1.3.68", |p| {
-            op_atmanepada(p);
-            p.add_tag(PT::FlagHetuBhaya);
-        });
+        if pp.p.has(i - 1, |t| t.has_tag(T::ArthaHetubhaya)) {
+            // The caller gave the hetu-bhaya sense, so the rule applies without any option.
+            pp.p.run("1.3.68", op_atmanepada);
+        } else {
+            pp.p.optional_run("1.3.68", |p| {
+                op_atmanepada(p);
+                p.set(i - 1, |t| t.add_tag(T::ArthaHetubhaya));
+            });
+        }
     } else if pp.is(&[U::apa], &["vad"]) {
         // TODO: 1.3.67 - 1.3.71.
         // 1.3.72 is further below.
@@ -340,7 +351,18 @@ pub fn run(p: &mut Prakriya) -> Option<()> {
         // those are Vedic-only and not licensed by the grammar. Per the
         // "Pāṇinian sanction is the only criterion" principle we do NOT
         // relax this for leṬ.
-        pp.atma("1.3.12");
+        if pp.p.is_chandasi() && dhatu.has_u("mf\\N") && is_lun {
+            // amarat, amarata
+            //
+            // Exception: the Kashika on 3.1.59 gives parasmaipada for `mf\N` in luN in chAndasa
+            // usage. This deviates from 1.3.12, which would otherwise force Atmanepada.
+            pp.optional_para(Rule::Anyatra("chAndasa-vyatyaya: mf\\N takes parasmaipada in luN (amarat), a deviation from 1.3.12 -- KAzikA 3.1.59"));
+            if !pp.p.has_tag(PT::Parasmaipada) {
+                pp.atma("1.3.12");
+            }
+        } else {
+            pp.atma("1.3.12");
+        }
     } else if dhatu.has_tag_in(&[T::Yit, T::svaritet]) {
         // karoti, kurute
         pp.optional_atma("1.3.72");

@@ -178,7 +178,6 @@ fn sutra_2_4_50() {
     assert_has_jha(&["aDi"], &i, Lrn, &["aDyagIzyanta", "aDyEzyanta"]);
 }
 
-#[ignore]
 #[test]
 fn sutra_2_4_51() {
     let i = d("i\\N", Adadi);

@@ -7,10 +7,11 @@ use crate::args::Aupadeshika as Au;
 use crate::args::Sup;
 use crate::args::Unadi;
 use crate::args::Upasarga as U;
-use crate::core::char_view::IndexPrakriya;
+use crate::core::char_view::{CharIndex, IndexPrakriya};
 use crate::core::operators as op;
 use crate::core::Prakriya;
 use crate::core::PrakriyaTag::Stri;
+use crate::core::Stage;
 use crate::core::Stage::DhatuPrep;
 use crate::core::{PrakriyaTag as PT, Tag as T};
 use crate::sounds::{s, Set, AC, AK, HAL, IK, VAL};
@@ -85,7 +86,7 @@ pub fn try_vera_apruktasya(p: &mut Prakriya) {
 pub fn apply_general_ac_sandhi(p: &mut Prakriya, i_start: usize, i_end: usize) {
     let mut ip = IndexPrakriya::new(p);
 
-    ip.iter(|ip, i_x| {
+    let apply = |ip: &mut IndexPrakriya, i_x: &CharIndex| -> Option<CharIndex> {
         let i_y = ip.next(i_x)?;
 
         // Quick HACK to skip indices out of range.
@@ -101,6 +102,38 @@ pub fn apply_general_ac_sandhi(p: &mut Prakriya, i_start: usize, i_end: usize) {
         let y = ip.char_at(&i_y);
         if !(AC.contains(y)) {
             return ip.next(&i_y);
+        }
+
+        // 6.1.122 - 6.1.124: `go` before an `ac`.
+        let is_go = x == 'o'
+            && i_x.i_term != i_y.i_term
+            && ip.is_term_end(i_x)
+            && ip.term_at(i_x).has_text("go")
+            && !ip.term_at(&i_y).is_pratyaya()
+            && (!ip.term_at(&i_y).is_dhatu() || ip.term_at(&i_y).has_u_in(&["ancu~", "ancu~^"]))
+            && !ip.term_at(&i_y).is_agama();
+        if is_go {
+            let t_y = ip.term_at(&i_y);
+            // 6.1.122: optional prakritibhava before short `a`.
+            // (Obligatory `ava` before `akza` per 6.1.123 vyavasthita-vibhasha.)
+            // `gavAk`, `gavAYc` (go + ancu~ + kvin) also take `ava` obligatorily.
+            let is_akza = t_y.text.starts_with("akz") || t_y.is_dhatu();
+            let is_indra = t_y.text.starts_with("indr");
+            if y == 'a' && !is_akza && ip.p.optionally("6.1.122", |rule, p| p.step(rule)) {
+                return Some(i_y);
+            }
+            let rule = if is_indra { "6.1.124" } else { "6.1.123" };
+            let applied = if is_akza || is_indra {
+                ip.run_for_char(rule, i_x, "ava");
+                true
+            } else {
+                ip.optional_run_for_char(rule, i_x, "ava")
+            };
+            if applied {
+                let i_t = i_x.i_term;
+                let i_last = ip.term_at(i_x).len() - 1;
+                return Some(CharIndex::new(i_t, i_last));
+            }
         }
 
         let t_x = ip.term_at(i_x);
@@ -131,6 +164,19 @@ pub fn apply_general_ac_sandhi(p: &mut Prakriya, i_start: usize, i_end: usize) {
                 }
             });
             ip.update(i_x)
+        } else if EN.contains(x)
+            && y == 'a'
+            && i_x.i_term != i_y.i_term
+            && ip.is_term_end(i_x)
+            && ip.p.is_pada(i_x.i_term)
+            && ip.p.stage == Stage::Vakya
+        {
+            // agne 'tra, ...
+            ip.run("6.1.109", |ip| {
+                ip.set_char_at(&i_y, "");
+            });
+            ip.p.mark_avagraha(i_y.i_term);
+            ip.update(i_x)
         } else if EC.contains(x) {
             let sub = match x {
                 'e' => "ay",
@@ -140,6 +186,7 @@ pub fn apply_general_ac_sandhi(p: &mut Prakriya, i_start: usize, i_end: usize) {
                 _ => panic!("Unexpected sub"),
             };
             ip.run_for_char("6.1.78", i_x, sub);
+            ip.p.set(i_x.i_term, |t| t.add_tag(T::FlagEcYavayav));
             Some(i_y)
         } else if IK.contains(x) {
             let res = match x {
@@ -213,6 +260,33 @@ pub fn apply_general_ac_sandhi(p: &mut Prakriya, i_start: usize, i_end: usize) {
             }
             ip.update(i_x)
         }
+    };
+
+    ip.iter(|ip, i_x| {
+        // Remember whether a rule changed the sounds on both sides of a boundary between terms.
+        // (If it did and the terms are two padas of a vakya, the padas are written without a
+        // separator.)
+        let boundary = ip
+            .next(i_x)
+            .filter(|i_y| i_y.i_term != i_x.i_term)
+            .map(|i_y| {
+                let before = (
+                    ip.p.terms()[i_x.i_term].text.to_string(),
+                    ip.p.terms()[i_y.i_term].text.to_string(),
+                );
+                (i_y.i_term, before)
+            });
+        let next = apply(ip, i_x);
+        if let Some((i_y, before)) = boundary {
+            let after = (
+                ip.p.terms()[i_x.i_term].text.to_string(),
+                ip.p.terms()[i_y].text.to_string(),
+            );
+            if before != after {
+                ip.p.mark_joined(i_y);
+            }
+        }
+        next
     });
 }
 
@@ -239,6 +313,10 @@ fn try_sup_sandhi_after_angasya_for_term(p: &mut Prakriya, i_sup: usize) -> Opti
     let i_anga = p.find_prev_where(i_sup, |t| !t.is_empty())?;
     let anga = p.get(i_anga)?;
     let sup = p.get(i_sup)?;
+    if sup.is_empty() {
+        // The sup was already elided (e.g. by luk in a samasa).
+        return Some(());
+    }
 
     if anga.has_antya(AK) && sup.has_tag_in(&[T::V1, T::V2]) {
         if sup.has_text("am") {
@@ -249,8 +327,10 @@ fn try_sup_sandhi_after_angasya_for_term(p: &mut Prakriya, i_sup: usize) -> Opti
             p.step("6.1.105");
         } else if sup.has_adi(AC) {
             let sub = al::to_dirgha(anga.antya()?)?;
-            p.run_at("6.1.102", i_sup, |t| t.set_adi_char(sub));
-
+            p.run("6.1.102", |p| {
+                p.get_mut(i_anga).unwrap().set_antya_char(sub);
+                p.get_mut(i_sup).unwrap().adi_lopa();
+            });
             let sup = p.get(i_sup)?;
             if p.has_tag(PT::Pum) && sup.is(Sup::Sas) {
                 p.run_at("6.1.103", i_sup, op::antya("n"));
@@ -264,6 +344,12 @@ fn try_sup_sandhi_after_angasya_for_term(p: &mut Prakriya, i_sup: usize) -> Opti
             // pituH
             p.run("6.1.111", |p| {
                 p.set(i_anga, op::antya("ur"));
+                p.set(i_sup, op::adi(""));
+            });
+        } else if anga.has_antya('x') {
+            // pituH
+            p.run("6.1.111", |p| {
+                p.set(i_anga, op::antya("ul"));
                 p.set(i_sup, op::adi(""));
             });
         } else if anga.has_text_in(&["saKi", "pati"]) {
@@ -411,9 +497,7 @@ pub fn run_common(p: &mut Prakriya) -> Option<()> {
         // Compute from which index ac_sandhi rules must be done for dhatu-prepare stage
         // Typically we want to apply rules pertaining to dhatu + pratyaya
         // Upasarga sandhi rules to be deferred to tinnsiddhi time
-        index = p
-            .find_first_where(|t| t.is_abhyasta() || t.is_dhatu())
-            .unwrap();
+        index = p.find_first_where(|t| t.is_abhyasta() || t.is_dhatu())?;
         if index == p.len() - 1 {
             // No dhatu or abhyasa in "dhatu prep" ?
             index = 0; // Probably namadhatu..so fallback.

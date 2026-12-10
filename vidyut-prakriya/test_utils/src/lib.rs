@@ -19,10 +19,40 @@ use vidyut_prakriya::Vyakarana;
 use vidyut_prakriya::{Decision, Prakriya};
 pub use vidyut_prakriya::{Rule, RuleChoice};
 
-fn pum_s(pratipadika: Pratipadika, vibhakti: Vibhakti) -> Subanta {
-    Subanta::new(pratipadika, Linga::Pum, vibhakti, Vacana::Eka)
+/// Creates a pada (a subanta) for use as a member of a samasa.
+///
+/// `pratipadika` can be anything that converts to a `SafePratipadika`: a `&str`, a `Krdanta`, a
+/// `Taddhitanta`, `nyap(..)`, and so on.
+pub fn pada(
+    pratipadika: impl Into<SafePratipadika>,
+    linga: Linga,
+    vibhakti: Vibhakti,
+    vacana: Vacana,
+) -> Subanta {
+    Subanta::new(pratipadika.into().0, linga, vibhakti, vacana)
 }
 
+/// Creates an avyaya pada for use as a member of a samasa.
+pub fn pada_avyaya(pratipadika: impl Into<SafePratipadika>) -> Subanta {
+    Subanta::avyaya(pratipadika.into().0)
+}
+
+/// Creates a samasa of the given type from its padas.
+pub fn samasa(samasa_type: SamasaType, padas: Vec<Subanta>) -> Samasa {
+    Samasa::builder()
+        .padas(padas)
+        .samasa_type(samasa_type)
+        .build()
+        .unwrap()
+}
+
+fn pum_s(pratipadika: Pratipadika, vibhakti: Vibhakti) -> Subanta {
+    pada(pratipadika, Linga::Pum, vibhakti, Eka)
+}
+
+fn pum_b(pratipadika: Pratipadika, vibhakti: Vibhakti) -> Subanta {
+    pada(pratipadika, Linga::Pum, vibhakti, Bahu)
+}
 /// A wrapper for `Pratipadika` that supports From<&str> (as opposed to TryFrom<&str>).
 #[derive(Clone)]
 pub struct SafePratipadika(pub Pratipadika);
@@ -59,6 +89,18 @@ impl From<Pratipadika> for SafePratipadika {
 
 impl From<Samasa> for SafePratipadika {
     fn from(val: Samasa) -> Self {
+        Self(val.into())
+    }
+}
+
+impl From<Stryanta> for SafePratipadika {
+    fn from(val: Stryanta) -> Self {
+        Self(val.into())
+    }
+}
+
+impl From<&Stryanta> for SafePratipadika {
+    fn from(val: &Stryanta) -> Self {
         Self(val.into())
     }
 }
@@ -375,12 +417,18 @@ pub fn upapada_krdanta(
     d: &Dhatu,
     krt: impl Into<Krt>,
 ) -> Krdanta {
-    let upapada = Subanta::new(
-        upapada.into().0,
-        Linga::Pum,
-        Vibhakti::Prathama,
-        Vacana::Eka,
-    );
+    upapada_krdanta_with_vibhakti(upapada, Vibhakti::Prathama, prefixes, d, krt)
+}
+
+/// Like `upapada_krdanta`, but with an explicit *vibhakti* on the upapada.
+pub fn upapada_krdanta_with_vibhakti(
+    upapada: impl Into<SafePratipadika>,
+    vibhakti: Vibhakti,
+    prefixes: &[&str],
+    d: &Dhatu,
+    krt: impl Into<Krt>,
+) -> Krdanta {
+    let upapada = Subanta::new(upapada.into().0, Linga::Pum, vibhakti, Vacana::Eka);
     Krdanta::builder()
         .dhatu(d.clone().with_prefixes(prefixes))
         .krt(krt)
@@ -427,6 +475,28 @@ pub fn karmadharaya(x: impl Into<SafePratipadika>, y: impl Into<SafePratipadika>
         .unwrap()
 }
 
+/// Creates a dvigu from a numeral and a pratipadika. If `samahara` is true, the dvigu is a group
+/// (2.4.1, 2.4.17).
+pub fn dvigu(
+    x: impl Into<SafePratipadika>,
+    y: impl Into<SafePratipadika>,
+    samahara: bool,
+) -> Samasa {
+    use Vibhakti::*;
+    Samasa::builder()
+        .padas(vec![
+            pum_s(x.into().0, Prathama),
+            pum_s(y.into().0, Prathama),
+        ])
+        .samasa_type(if samahara {
+            SamasaType::SamaharaDvigu
+        } else {
+            SamasaType::Dvigu
+        })
+        .build()
+        .unwrap()
+}
+
 pub fn tatpurusha(
     x: impl Into<SafePratipadika>,
     y: impl Into<SafePratipadika>,
@@ -455,12 +525,24 @@ pub fn avyaya_tatpurusha(x: impl Into<SafePratipadika>, y: impl Into<SafePratipa
         .unwrap()
 }
 
-pub fn bahuvrihi(x: impl Into<SafePratipadika>, y: impl Into<SafePratipadika>) -> Samasa {
+pub fn bahuvrihi(
+    x: impl Into<SafePratipadika>,
+    y: impl Into<SafePratipadika>,
+    eka: bool,
+) -> Samasa {
     use Vibhakti::*;
     Samasa::builder()
         .padas(vec![
-            pum_s(x.into().0, Prathama),
-            pum_s(y.into().0, Prathama),
+            if eka {
+                pum_s(x.into().0, Prathama)
+            } else {
+                pum_b(x.into().0, Prathama)
+            },
+            if eka {
+                pum_s(y.into().0, Prathama)
+            } else {
+                pum_b(y.into().0, Prathama)
+            },
         ])
         .samasa_type(SamasaType::Bahuvrihi)
         .build()
@@ -720,6 +802,27 @@ pub fn assert_has_subantas_raw(
     assert_has_results(actual, expected);
 }
 
+/// Like `assert_has_subantas_raw`, but with `bhashita_pumska` set to the given value (7.1.74).
+pub fn assert_has_bhashita_pumska_subantas(
+    pratipadika_text: &str,
+    linga: Linga,
+    vibhakti: Vibhakti,
+    vacana: Vacana,
+    bhashita_pumska: bool,
+    expected: &[&str],
+) {
+    let pratipadika = Pratipadika::basic(pratipadika_text.try_into().expect("ok"));
+    let v = Vyakarana::new();
+    let args =
+        Subanta::new(pratipadika, linga, vibhakti, vacana).with_bhashita_pumska(bhashita_pumska);
+
+    let mut results = v.derive_subantas(&args);
+    results.sort_by_key(|p| p.text());
+    results.dedup_by_key(|p| p.text());
+    let actual: Vec<_> = results.into_iter().collect();
+    assert_has_results(actual, expected);
+}
+
 /// ------------------------------------------------------------------------------------
 /// Krdantas
 /// ------------------------------------------------------------------------------------
@@ -759,6 +862,20 @@ pub fn assert_has_artha_krdanta(
     });
 
     actual.retain(|p| !uses_va_padantasya(p) && !is_noisy_pada(p));
+    assert_has_results(actual, expected);
+}
+
+pub fn assert_has_vibhakti_upapada_krdanta(
+    upapada: impl Into<SafePratipadika>,
+    vibhakti: Vibhakti,
+    prefixes: &[&str],
+    dhatu: &Dhatu,
+    krt: impl Into<Krt>,
+    expected: &[&str],
+) {
+    let t = Tester::default();
+    let args = upapada_krdanta_with_vibhakti(upapada, vibhakti, prefixes, dhatu, krt);
+    let actual = t.derive_krdantas(&args);
     assert_has_results(actual, expected);
 }
 
@@ -811,6 +928,11 @@ pub fn create_taddhitanta(
     taddhita: Taddhita,
 ) -> Taddhitanta {
     taddhitanta(base, taddhita).with_require(text)
+}
+
+/// Creates a stryanta (a pratipadika plus a strI-pratyaya) whose final text must be `text`.
+pub fn create_stryanta(text: &str, base: impl Into<SafePratipadika>) -> Stryanta {
+    Stryanta::new(base.into().0).with_require(text)
 }
 
 /// Creates a krdanta as a pratipadika.
@@ -880,7 +1002,7 @@ impl Tester {
         b: impl Into<SafePratipadika>,
         expected: &[&str],
     ) {
-        self.assert_has_samasas(&bahuvrihi(a, b), expected);
+        self.assert_has_samasas(&bahuvrihi(a, b, false), expected);
     }
 
     fn assert_has_avyayibhava(
@@ -1034,6 +1156,33 @@ pub fn assert_has_avyaya_tatpurusha(
     );
 }
 
+/// Asserts a kevala samasa (2.1.4) of an avyaya and a masculine word, such as `na` + `eka`.
+pub fn assert_has_avyaya_kevala(
+    first: impl Into<SafePratipadika>,
+    second: impl Into<SafePratipadika>,
+    expected: &[&str],
+) {
+    let t = Tester::default();
+    t.assert_samasa_of_type(
+        &[
+            Subanta::avyaya(first.into().0),
+            pum_s(second.into().0, Prathama),
+        ],
+        Kevala,
+        expected,
+    );
+}
+
+/// Asserts a kevala samasa (2.1.4) of an avyaya followed by several masculine words.
+pub fn assert_has_avyaya_kevala_n(first: &str, rest: &[&str], expected: &[&str]) {
+    let t = Tester::default();
+    let mut padas = vec![Subanta::avyaya(SafePratipadika::from(first).0)];
+    for text in rest {
+        padas.push(pum_s(SafePratipadika::from(*text).0, Prathama));
+    }
+    t.assert_samasa_of_type(&padas, Kevala, expected);
+}
+
 pub fn assert_has_misc_tatpurusha(
     first: impl Into<SafePratipadika>,
     second: impl Into<SafePratipadika>,
@@ -1101,7 +1250,73 @@ pub fn create_bahuvrihi(
     first: impl Into<SafePratipadika>,
     second: impl Into<SafePratipadika>,
 ) -> Samasa {
-    bahuvrihi(first, second)
+    bahuvrihi(first, second, false)
+}
+
+/// Checks a bahuvrihi of `first` and `second` that has the given samasa artha.
+pub fn assert_has_artha_bahuvrihi(
+    first: impl Into<SafePratipadika>,
+    second: impl Into<SafePratipadika>,
+    artha: SamasaArtha,
+    expected: &[&str],
+) {
+    let args = bahuvrihi(first, second, false).with_artha(artha);
+    assert_has_samasas(&args, expected);
+}
+
+/// Creates a bahuvrihi of any number of members (2.2.24 *anekam*). The members `naY` and `iva` are avyayas.
+fn bahuvrihi_of(items: &[&str]) -> Samasa {
+    let padas = items
+        .iter()
+        .map(|s| {
+            let pratipadika = Pratipadika::basic((*s).try_into().expect("ok"));
+            if ["naY", "iva"].contains(s) {
+                Subanta::avyaya(pratipadika)
+            } else {
+                pum_b(pratipadika, Vibhakti::Prathama)
+            }
+        })
+        .collect();
+    Samasa::builder()
+        .padas(padas)
+        .samasa_type(SamasaType::Bahuvrihi)
+        .build()
+        .unwrap()
+}
+
+/// Checks a bahuvrihi of all of `items`, which may be more than two.
+pub fn assert_has_bahuvrihi_of(items: &[&str], expected: &[&str]) {
+    assert_has_samasas(&bahuvrihi_of(items), expected);
+}
+
+/// Like `assert_has_bahuvrihi_of`, but the bahuvrihi is not a name, so it has no *kap* (5.4.155).
+pub fn assert_has_bahuvrihi_of_no_kap(items: &[&str], expected: &[&str]) {
+    let args = bahuvrihi_of(items).with_artha(SamasaArtha::Samjnayam);
+    assert_has_samasas(&args, expected);
+}
+
+/// Checks a bahuvrihi of `first` and `second` that is not a name, so it has no *kap* (5.4.155).
+///
+/// This has the same signature as `assert_has_bahuvrihi`, and it is a shorthand for
+/// `assert_has_artha_bahuvrihi` with `SamasaArtha::Samjnayam`.
+pub fn assert_has_bahuvrihi_no_kap(
+    first: impl Into<SafePratipadika>,
+    second: impl Into<SafePratipadika>,
+    expected: &[&str],
+) {
+    assert_has_artha_bahuvrihi(first, second, SamasaArtha::Samjnayam, expected);
+}
+
+/// Checks a tatpurusha of `first` and `second` that has the given samasa artha.
+pub fn assert_has_artha_tatpurusha(
+    first: impl Into<SafePratipadika>,
+    second: impl Into<SafePratipadika>,
+    vibhakti: Vibhakti,
+    artha: SamasaArtha,
+    expected: &[&str],
+) {
+    let args = tatpurusha(first, second, vibhakti).with_artha(artha);
+    assert_has_samasas(&args, expected);
 }
 
 pub fn assert_has_samasas(args: &Samasa, expected: &[&str]) {

@@ -42,6 +42,20 @@ fn sutra_1_4_3() {
     assert_has_sup_1s("grAmaRI", Pum, &["grAmaRIH"]);
     assert_has_sup_1s("senAnI", Pum, &["senAnIH"]);
     assert_has_sup_1s("KalapU", Pum, &["KalapUH"]);
+
+    // su + DyE + kvip is optionally nadI in the feminine.
+    let sudhi = create_upapada_krdanta("suDI", "su", &[], &d("DyE\\", Bhvadi), Krt::kvip);
+    assert_has_sup_1s(&sudhi, Stri, &["suDIH"]);
+    assert_has_sup_ss(&sudhi, Stri, &["suDi", "suDIH"]);
+    assert_has_sup_4s(&sudhi, Stri, &["suDiyE", "suDiye"]);
+    assert_has_sup_5s(&sudhi, Stri, &["suDiyAH", "suDiyaH"]);
+    assert_has_sup_6s(&sudhi, Stri, &["suDiyAH", "suDiyaH"]);
+    assert_has_sup_6p(&sudhi, Stri, &["suDInAm", "suDiyAm"]);
+    assert_has_sup_7s(&sudhi, Stri, &["suDiyAm", "suDiyi"]);
+    // The masculine has no nadI.
+    assert_has_sup_ss(&sudhi, Pum, &["suDIH"]);
+    assert_has_sup_4s(&sudhi, Pum, &["suDiye"]);
+    assert_has_sup_7s(&sudhi, Pum, &["suDiyi"]);
 }
 
 #[test]
@@ -158,15 +172,16 @@ fn sutra_1_4_14() {
     assert_has_sup_1p("brAhmaRa", Pum, &["brAhmaRAH"]);
 }
 
-#[ignore]
 #[test]
 fn sutra_1_4_15() {
-    // TODO: 8.2.2 to make na-lopa siddha
+    // The final `n` is deleted early (see `try_na_lopa_before_kya`) so that 7.4.25 and 7.4.33
+    // can lengthen the stem.
     let rajiya = Dhatu::nama(p("rAjan"), Some(Sanadi::kyac));
     assert_has_tip(&[], &rajiya, Lat, &["rAjIyati"]);
 
+    // kyaN is Nit, so only atmanepada forms are possible.
     let rajaya = Dhatu::nama(p("rAjan"), Some(Sanadi::kyaN));
-    assert_has_tip(&[], &rajaya, Lat, &["rAjAyate"]);
+    assert_has_ta(&[], &rajaya, Lat, &["rAjAyate"]);
 
     let varmaya = Dhatu::nama(p("carman"), None);
     assert_has_tip(&[], &varmaya, Lat, &["carmAyati"]);
@@ -325,7 +340,6 @@ fn sutra_1_4_68() {
     assert_has_krdanta(&["astam"], &gam, Krt::kta, &["astaNgata"]);
 }
 
-#[ignore]
 #[test]
 fn sutra_1_4_69() {
     let gam = d("ga\\mx~", Bhvadi);
@@ -339,7 +353,6 @@ fn sutra_1_4_69() {
     assert_has_tip(&["acCa"], &vad, Lat, &["acCavadati"]);
 }
 
-#[ignore]
 #[test]
 fn sutra_1_4_70() {
     let kr = d("qukf\\Y", Tanadi);

@@ -192,6 +192,23 @@ fn sutra_4_2_43_v1() {
 }
 
 #[test]
+fn sutra_4_2_44() {
+    assert_has_artha_taddhita("kapota", TasyaSamuha, T::aY, &["kApota"]);
+    assert_has_artha_taddhita("mayUra", TasyaSamuha, T::aY, &["mAyUra"]);
+    assert_has_artha_taddhita("tittiri", TasyaSamuha, T::aY, &["tEttira"]);
+    // aY replaces the other pratyayas of this sense.
+    assert_has_artha_taddhita("kapota", TasyaSamuha, T::aR, &[]);
+    assert_has_artha_taddhita("kapota", TasyaSamuha, T::Wak, &[]);
+}
+
+#[test]
+fn sutra_4_2_47() {
+    assert_has_artha_taddhita("hastin", TasyaSamuha, T::Wak, &["hAstika"]);
+    assert_has_artha_taddhita("Denu", TasyaSamuha, T::Wak, &["DEnuka"]);
+    assert_has_artha_taddhita("apUpa", TasyaSamuha, T::Wak, &["ApUpika"]);
+}
+
+#[test]
 fn sutra_4_2_45() {
     assert_has_artha_taddhita("KaRqikA", TasyaSamuha, T::aY, &["KARqika"]);
     assert_has_artha_taddhita("vaqavA", TasyaSamuha, T::aY, &["vAqava"]);
@@ -524,4 +541,27 @@ fn sutra_4_2_138() {
 #[test]
 fn sutra_4_2_143() {
     assert_has_artha_taddhita("parvata", TatraJata, T::Ca, &["parvatIya"]);
+}
+
+#[test]
+fn sutra_4_2_104_only_for_the_words_of_the_varttika() {
+    let check = |text: &str, expected: &[&str]| {
+        let avyaya = vidyut_prakriya::args::Pratipadika::avyaya(
+            vidyut_prakriya::args::Slp1String::from(text).expect("ok"),
+        );
+        assert_has_taddhita(avyaya, T::tyap, expected);
+    };
+    check("amA", &["amAtya"]);
+    check("iha", &["ihatya"]);
+    check("kva", &["kvatya"]);
+    check("tatas", &["tatastya"]);
+    check("tatra", &["tatratya"]);
+    check("ni", &["nitya"]);
+    check("nis", &["nizwya"]);
+    check("Avis", &["Avizwya"]);
+
+    check("pratisva", &[]);
+    check("uccEs", &[]);
+    check("prAtar", &[]);
+    check("adya", &[]);
 }

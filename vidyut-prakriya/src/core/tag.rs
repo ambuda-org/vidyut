@@ -24,12 +24,29 @@ pub enum Tag {
     Anga,
     Dhatu,
     MulaDhatu,
+    /// Marks a dhatu used in the sense of vidhUnana (7.3.38).
+    ArthaVidhunana,
+    /// Marks a dhatu used in the sense of snehavipAtana (7.3.39).
+    ArthaSnehavipatana,
+    /// Marks a dhatu used in the sense of hetu-bhaya (1.3.68, 6.1.56, 6.1.57 and 7.3.40).
+    ArthaHetubhaya,
+    /// Marks a dhatu used in the sense of gati (7.3.42).
+    ArthaGati,
     Ghu,
     Avyaya,
     Pratyaya,
 
     Samasa,
     Upasarjana,
+
+    /// Marks a term that belongs to a finished base (a kṛdanta, taddhitānta, etc. that was built
+    /// in its own sub-prakriya). Rules that build a dhātu's own derivation (vikaraṇa, dvitva,
+    /// it-āgama, ...) do not run again for such a term.
+    Siddha,
+    /// Marks the `dhatu + Ric` pair of a dhatu's stem once `prepare_dhatu` is done, so that the
+    /// rules that built the pair (7.2.116, 6.4.92, ...) are not applied to it again. Unlike
+    /// `Siddha`, it does not close the rules that build a dhatu's own derivation.
+    SanadiSettled,
 
     Pratipadika,
     Vibhakti,
@@ -197,6 +214,13 @@ pub enum Tag {
     Stri,
     Napumsaka,
 
+    // The linga of the pada that ends at this term. A samasa sets one on its last term (`triloki`
+    // is feminine though `tri` and `loka` are masculine), and so does each member of a samasa
+    // before its sup is elided. These differ from the linga of a stem by nature.
+    PadaPum,
+    PadaStri,
+    PadaNapumsaka,
+
     // Stem types
     Nadi,
     Ghi,
@@ -223,8 +247,40 @@ pub enum Tag {
     FlagVrddhi,
 
     FlagTrjvat,
+    FlagAgamaMerged, // Agama term has been merged
 
     FlagPratipadikaTiLopa,
+    FlagPratipadikaDeferredTiLopa,
+    FlagPratipadikaNoTiLopa,
+
+    /// The term's vowel was produced by a samjYA-based substitution (e.g. `guru -> gar` by
+    /// 6.4.157), so it is not eligible for upadha-vrddhi (samjYApUrvako vidhir anityaH).
+    FlagSamjnaPurvaka,
+
+    /// The `kuk` or `wuk` augment of 8.3.28 was replaced by its aspirate (`K`, `W`) by the
+    /// varttika 8.3.28.1 (chayo dvitIyAH Sari pOzkarasAdeH). 8.4.55 (khari ca) must not change it
+    /// back.
+    FlagpOzkarasAde,
+
+    /// The `a` of `divas` (6.3.30) is only for pronunciation, so 8.2.66 must not apply.
+    FlagNoRutva,
+
+    /// The first member of a devata-dvandva (6.3.26 - 6.3.31). 6.3.28 reads this flag after the
+    /// taddhita causes vrddhi.
+    FlagDevataPurva,
+    /// The second member of a devata-dvandva. 7.3.21 reads this flag.
+    FlagDevataUttara,
+
+    /// The last member of a samasa that the caller marked as an *anuśatikādi* word. 7.3.20 gives
+    /// vrddhi to its first vowel before a taddhita with a `Yit`, `Rit` or `kit` marker.
+    FlagAnushatikadiUttara,
+
+    /// A sarvAdi member of a dvandva. 1.1.31 takes away its sarvanama-samjna, but 1.1.32 can give
+    /// it back for the substitute of `jas`.
+    FlagDvandvaSarvadi,
+
+    /// A sarvAdi member of a 2.1.31 samasa, which is not a sarvanAma by 1.1.30.
+    FlagTrtiyaSamasaSarvadi,
 
     // Flags on the `Prakriya`.
     FlagNaAdeshadi,
@@ -232,7 +288,20 @@ pub enum Tag {
     FlagNum,
     FlagNoArdhadhatuka,
     FlagAtLopa,
+    /// Indicates that an `ak` vowel was deleted from the term (e.g. by ti-lopa before Ric in a
+    /// nama-dhatu), so the term is "aglopin" and sanvat does not apply by 7.4.93 (anagloparam).
+    ///
+    /// This is distinct from `FlagAtLopa`, which records the deletion of a dhatu's final `a` by
+    /// 6.4.48.
+    FlagAkLopa,
     FlagAntyaAcSandhi,
+    /// Marks a term of a pada of a vakya that was derived on its own, with its own tripadi. Its
+    /// interior is finished, so only the sounds at the edges of the pada take part in the sandhi
+    /// of the vakya (see `Prakriya::is_inside_derived_pada`).
+    FlagInDerivedPada,
+    /// Marks a term whose final sound is the `ay`, `av`, `Ay` or `Av` of 6.1.78 (ecoyavAyAvaH).
+    /// 8.3.19 can delete the `y` or `v` of such a term at the end of a pada.
+    FlagEcYavayav,
     /// Optionally blocks Ric-pratyaya.
     FlagNoNic,
     /// Indicates deletion of a term's final "n" in the asiddhavat section.
@@ -282,9 +351,189 @@ pub enum Tag {
 
     /// Indicates use of ru-Adesha.
     Ru,
+
+    /// Set on a taddhita pratyaya if the caller asked for an apatya meaning. A meaning that a rule
+    /// sets on its own does not count. Used by 6.4.164 *inaṇyanapatye*.
+    FlagApatyaRequested,
+
+    /// Set on a stem that takes the `in` of `inaN` (4.1.126, 4.1.127). 6.4.144 must not delete
+    /// this `in`, or `inaN` would have no effect.
+    FlagInan,
+
+    /// Set on a term that holds both members of a compound that took 7.3.19. 8.4.2 does not
+    /// cross the two members (dOrBAgineya).
+    FlagDvipadaVrddhi,
 }
 
 impl Tag {
+    /// The SLP1 name of this tag if it is a traditional samjna or an it-marker, and `None` if it
+    /// only helps the engine. A display shows only the named tags.
+    ///
+    /// The match lists every tag, so that a new tag must be placed here.
+    pub(crate) fn samjna_label(self) -> Option<&'static str> {
+        use Tag::*;
+        Some(match self {
+            Upasarga => "upasarga",
+            Gati => "gati",
+            Anga => "aNga",
+            Dhatu => "DAtu",
+            Ghu => "Gu",
+            Avyaya => "avyaya",
+            Pratyaya => "pratyaya",
+            Samasa => "samAsa",
+            Upasarjana => "upasarjana",
+            Pratipadika => "prAtipadika",
+            Vibhakti => "viBakti",
+            Sarvanama => "sarvanAma",
+            Sarvanamasthana => "sarvanAmasTAna",
+            Nipata => "nipAta",
+            Nistha => "nizWA",
+            Krtya => "kftya",
+            Tin => "tiN",
+            Sup => "sup",
+            Krt => "kft",
+            Nyap => "NyAp",
+            Taddhita => "tadDita",
+            adit => "adit",
+            Adit => "Adit",
+            idit => "idit",
+            Idit => "Idit",
+            udit => "udit",
+            Udit => "Udit",
+            fdit => "fdit",
+            xdit => "xdit",
+            edit => "edit",
+            odit => "odit",
+            kit => "kit",
+            Kit => "Kit",
+            Git => "Git",
+            Nit => "Nit",
+            cit => "cit",
+            Cit => "Cit",
+            jit => "jit",
+            Jit => "Jit",
+            Yit => "Yit",
+            wit => "wit",
+            qit => "qit",
+            Qit => "Qit",
+            Rit => "Rit",
+            tit => "tit",
+            nit => "nit",
+            pit => "pit",
+            Pit => "Pit",
+            mit => "mit",
+            rit => "rit",
+            lit => "lit",
+            Sit => "Sit",
+            zit => "zit",
+            sit => "sit",
+            irit => "irit",
+            YIt => "YIt",
+            wvit => "wvit",
+            qvit => "qvit",
+            Luk => "luk",
+            Slu => "Slu",
+            Lup => "lup",
+            Anudatta => "anudAtta",
+            Svarita => "svarita",
+            anudattet => "anudAttet",
+            svaritet => "svaritet",
+            Parasmaipada => "parasmEpada",
+            Atmanepada => "Atmanepada",
+            Prathama => "praTama",
+            Madhyama => "maDyama",
+            Uttama => "uttama",
+            Ekavacana => "ekavacana",
+            Dvivacana => "dvivacana",
+            Bahuvacana => "bahuvacana",
+            V1 => "praTamA",
+            V2 => "dvitIyA",
+            V3 => "tftIyA",
+            V4 => "caturTI",
+            V5 => "paYcamI",
+            V6 => "zazWI",
+            V7 => "saptamI",
+            Sambodhana => "samboDana",
+            Amantrita => "Amantrita",
+            Sambuddhi => "sambudDi",
+            Nadi => "nadI",
+            Ghi => "Gi",
+            Abhyasa => "aByAsa",
+            Abhyasta => "aByasta",
+            Ardhadhatuka => "ArDaDAtuka",
+            Sarvadhatuka => "sArvaDAtuka",
+            Sankhya => "saNKyA",
+            Sat => "sat",
+            zaw => "zaw",
+            Vrddha => "vfdDa",
+            Pada => "pada",
+            Bha => "Ba",
+            Gha => "Ga",
+            Pragrhya => "pragfhya",
+            MulaDhatu
+            | ArthaVidhunana
+            | ArthaSnehavipatana
+            | ArthaHetubhaya
+            | ArthaGati
+            | Siddha
+            | SanadiSettled
+            | Aluk
+            | Pum
+            | Stri
+            | Napumsaka
+            | PadaPum
+            | PadaStri
+            | PadaNapumsaka
+            | Adesha
+            | FlagGunaApavada
+            | FlagGuna
+            | FlagVrddhi
+            | FlagTrjvat
+            | FlagAgamaMerged
+            | FlagPratipadikaTiLopa
+            | FlagPratipadikaDeferredTiLopa
+            | FlagPratipadikaNoTiLopa
+            | FlagSamjnaPurvaka
+            | FlagpOzkarasAde
+            | FlagNoRutva
+            | FlagDevataPurva
+            | FlagDevataUttara
+            | FlagAnushatikadiUttara
+            | FlagDvandvaSarvadi
+            | FlagTrtiyaSamasaSarvadi
+            | FlagNaAdeshadi
+            | FlagSaAdeshadi
+            | FlagNum
+            | FlagNoArdhadhatuka
+            | FlagAtLopa
+            | FlagAkLopa
+            | FlagAntyaAcSandhi
+            | FlagInDerivedPada
+            | FlagEcYavayav
+            | FlagNoNic
+            | FlagNaLopa
+            | FlagShanta
+            | FlagSamprasarana
+            | FlagNoSamprasarana
+            | FlagForceSamprasarana
+            | FlagForceDvittva
+            | FlagIttva
+            | FlagNoDirgha
+            | FlagNoHrasva
+            | FlagNoIttva
+            | FlagUth
+            | Snam
+            | Cinvat
+            | StriNyap
+            | Dvitva
+            | Complete
+            | Ru
+            | FlagApatyaRequested
+            | FlagInan
+            | FlagDvipadaVrddhi => return None,
+        })
+    }
+
     /// Converts a sound representing an it to its corresponding `Tag`.
     pub fn parse_it(it: char) -> Result<Tag> {
         let res = match it {
@@ -333,6 +582,11 @@ pub enum PrakriyaTag {
     Atmanepada,
     Parasmaipada,
     AmAtmanepada,
+    /// The stem being derived is a gati of the dhatu `kf`, `BU` or `as` (*kfBvasti-yoga*), as
+    /// `qAc` needs.
+    FlagKrBvastiYoga,
+    /// The dhatu of such a gati is `kf`, as 5.4.58 - 5.4.67 need.
+    FlagKrYogaOnly,
 
     Pum,
     Stri,
@@ -349,6 +603,9 @@ pub enum PrakriyaTag {
     Bahuvrihi,
     Dvandva,
     Samahara,
+    Dvigu,
+    /// A samasa that is only a sandhi of its padas (2.1.4), with no other samasa type (nEka).
+    Kevala,
 
     Kartari,
     Bhave,
@@ -359,8 +616,6 @@ pub enum PrakriyaTag {
     Madhyama,
     Uttama,
 
-    /// Indicates the sense of hetu-bhaya
-    FlagHetuBhaya,
     FlagHasAnitKsa,
     FlagHasSetSic,
 

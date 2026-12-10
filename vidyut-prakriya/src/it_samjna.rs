@@ -44,7 +44,9 @@ fn is_exempt_from_cutu(t: &Term) -> bool {
     // those rules will become vyartha.
     if t.has_adi(CUTU_EXCEPTION) {
         true
-    } else if t.is_any_unadi(&[U::Ru, U::cik, U::wan]) {
+    } else if t.is_any_unadi(&[U::Ru, U::cik, U::wan, U::qa]) {
+        // unAdayo bahulam --> bahulavacanAt itsaMjYAnizeDaH
+        // See Unadi-5.47 vs Unadi-1.111 for bahulam arbitrariness examples
         true
     } else {
         t.is_any_taddhita(&[
@@ -94,6 +96,7 @@ fn get_aupadeshika(t: &Term) -> Result<&str> {
                 Ok(la.aupadeshika())
             } else {
                 match t.morph {
+                    Morph::Aadesha(val) => Ok(val.aupadeshika()),
                     Morph::Agama(val) => Ok(val.aupadeshika()),
                     Morph::Krt(val) => Ok(val.aupadeshika()),
                     Morph::Sanadi(val) => Ok(val.aupadeshika()),
@@ -145,7 +148,7 @@ pub fn run(p: &mut Prakriya, i_term: usize) -> Result<()> {
     // Varttika: `i~r` is its own it.
     let mut irit = false;
     if p.has(i_term, |t| t.has_suffix_in(&["i~r", "i~^r", "i~\\r"])) {
-        let ir_slice = t.text.rfind(|c| c == 'i').expect("present");
+        let ir_slice = t.text.rfind('i').expect("present");
         i_end = ir_slice;
 
         p.run_at(Varttika("1.3.3.1"), i_term, |t| {
@@ -262,8 +265,9 @@ pub fn run(p: &mut Prakriya, i_term: usize) -> Result<()> {
                 changed = true;
                 i_start += 1;
             }
-        } else {
+        } else if !t.is_agama() {
             // Apply 1.3.5 only for non-pratyayas. This way, we avoid including qu-pratyaya, etc.
+            // Also skip agamas, whose initial `wu` (as in `wu~k`) is the augment itself.
             for (it, tag) in [("Yi", T::YIt), ("wu", T::wvit), ("qu", T::qvit)] {
                 if aupadeshika.strip_prefix(it).is_some() {
                     p.add_tag_at("1.3.5", i_term, tag);
@@ -313,7 +317,7 @@ pub fn run(p: &mut Prakriya, i_term: usize) -> Result<()> {
 
 /// Helper function for public APIs that return anubandhas set on a dhatu, krt, etc.
 pub(crate) fn drshya_for_term(term: &Term) -> (usize, usize) {
-    let text = get_aupadeshika(&term).expect("ok");
+    let text = get_aupadeshika(term).expect("ok");
 
     let mut start = 0;
     let mut end = text.len();
@@ -329,11 +333,10 @@ pub(crate) fn drshya_for_term(term: &Term) -> (usize, usize) {
         if adi == 'z' {
             // 1.3.6
             start += 1;
-        } else if CU_TU.contains(adi) && !is_exempt_from_cutu(&term) {
+        } else if CU_TU.contains(adi) && !is_exempt_from_cutu(term) {
             // 1.3.7
             start += 1;
-        } else if !term.is_taddhita() && LA_SHA_KU.contains(adi) && !is_exempt_from_lakshaku(&term)
-        {
+        } else if !term.is_taddhita() && LA_SHA_KU.contains(adi) && !is_exempt_from_lakshaku(term) {
             // 1.3.8
             start += 1;
         }
@@ -341,7 +344,7 @@ pub(crate) fn drshya_for_term(term: &Term) -> (usize, usize) {
 
     // 1.3.3
     if HAL.contains(antya) {
-        if TUSMA.contains(antya) && term.is_vibhakti() && !is_exempt_from_vibhaktau(&term) {
+        if TUSMA.contains(antya) && term.is_vibhakti() && !is_exempt_from_vibhaktau(term) {
             // 1.3.4
         } else {
             end -= 1;
@@ -475,6 +478,11 @@ mod tests {
                 "qupa\\ca~^z",
                 "pac",
                 vec![T::qvit, T::Anudatta, T::adit, T::svaritet, T::zit],
+            ),
+            (
+                "qula\\Ba~\\z",
+                "laB",
+                vec![T::qvit, T::Anudatta, T::adit, T::anudattet, T::zit],
             ),
         ];
 

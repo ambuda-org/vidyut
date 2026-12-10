@@ -74,9 +74,19 @@ fn has_cli(p: &Prakriya, i: usize) -> bool {
     p.has(i + 1, |t| t.is(cli))
 }
 
+/// Roots for which `cli~` is replaced by `aN` in chAndasa usage (3.1.59). Examples: akarat, amarat,
+/// adarat, Aruhat.
+const CHANDASA_AN_DHATUS: &[&str] = &["qukf\\Y", "mf\\N", "dF", "ru\\ha~"];
+
 /// Applies rules that might replace `cli~` with `ksa`.
 fn maybe_replace_cli_with_ksa(p: &mut Prakriya, i: usize) -> Option<()> {
     if !has_cli(p, i) {
+        return None;
+    }
+
+    // 3.1.59 comes later than 3.1.45 and is specific to these roots, so in chAndasa usage it takes
+    // priority (e.g. Aruhat, not Arukzat). It is applied in `maybe_replace_cli_with_an`.
+    if p.is_chandasi() && p.has(i, |t| t.has_u_in(CHANDASA_AN_DHATUS)) {
         return None;
     }
 
@@ -217,7 +227,7 @@ fn maybe_replace_cli_with_an(p: &mut Prakriya, i: usize) -> Option<()> {
             p.optional_run("3.1.57", to_an);
         } else if is_parasmai && dhatu.has_text_in(&jr_stambhu) {
             p.optional_run("3.1.58", to_an);
-        } else if dhatu.has_u_in(&["qukf\\Y", "mf\\N", "dF", "ru\\ha~"]) && p.is_chandasi() {
+        } else if dhatu.has_u_in(CHANDASA_AN_DHATUS) && p.is_chandasi() {
             // akarat, amarat, ...
             p.run("3.1.59", to_an);
         }
@@ -685,10 +695,7 @@ pub fn run(p: &mut Prakriya) -> Option<()> {
 
     // HACK for gAN gatau (bhvAdi). The long A should be handled early because
     // it blocks `AtmanepadezvanataH` && `Ato GitaH`.
-    let i = match p.find_first_with_tag(T::Dhatu) {
-        Some(i) => i,
-        None => return None,
-    };
+    let i = p.find_first_with_tag(T::Dhatu)?;
     if p.has(i, |t| t.has_u("gA\\N")) && p.has(i + 1, |t| t.has_text("a")) {
         p.set(i + 1, |t| t.text.clear());
         p.step("6.1.101");

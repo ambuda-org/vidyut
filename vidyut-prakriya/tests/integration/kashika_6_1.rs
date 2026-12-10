@@ -153,6 +153,13 @@ fn sutra_6_1_11() {
 }
 
 #[test]
+fn sutra_6_1_12() {
+    assert_has_krdanta(&[], &d("dASf~^", Bhvadi), Krt::kvasu, &["dASvas"]);
+    assert_has_krdanta(&[], &d("zaha~\\", Bhvadi), Krt::kvasu, &["sAhvas"]);
+    assert_has_krdanta(&[], &d("mi\\ha~", Bhvadi), Krt::kvasu, &["mIQvas"]);
+}
+
+#[test]
 fn sutra_6_1_15() {
     let vac = d("va\\ca~", Adadi);
     assert_has_krdanta(&[], &vac, Krt::kta, &["ukta"]);
@@ -1052,6 +1059,51 @@ fn sutra_6_1_114() {
     assert_has_sandhi("puruzas", "yAti", &["puruzo yAti"]);
     assert_has_sandhi("puruzas", "hasati", &["puruzo hasati"]);
     assert_has_sandhi("puruzas", "dadAti", &["puruzo dadAti"]);
+}
+
+#[test]
+fn sutra_6_1_122() {
+    // Optional prakritibhava before short `a`.
+    assert_has_sandhi("go", "agram", &["gogram", "goagram", "gavAgram"]);
+    assert_has_sandhi("go", "ajinam", &["gojinam", "goajinam", "gavAjinam"]);
+}
+
+#[test]
+fn sutra_6_1_123() {
+    assert_has_sandhi("go", "agram", &["gogram", "goagram", "gavAgram"]);
+    assert_has_sandhi("go", "ajinam", &["gojinam", "goajinam", "gavAjinam"]);
+    assert_has_sandhi("go", "odanam", &["gaodanam", "gavodanam", "gavOdanam"]);
+    assert_has_sandhi("go", "oSwram", &["gaoSwram", "gavoSwram", "gavOSwram"]);
+    // Obligatory before `akza` (vyavasthita-vibhasha).
+    assert_has_sandhi("go", "akzaH", &["gavAkzaH"]);
+
+    assert_has_bahuvrihi(
+        "go",
+        "agra",
+        &[
+            "goagra",
+            "goagraka",
+            "gavAgra",
+            "gavAgraka",
+            "gavagra",
+            "gavagraka",
+        ],
+    );
+    assert_has_bahuvrihi("go", "akza", &["gavAkza", "gavAkzaka"]);
+}
+
+#[test]
+fn sutra_6_1_123_before_ancu() {
+    // `go` + `ancu~` + kvin takes `ava` (and 6.1.101 makes `gavA`) before the strong `ac`.
+    let gavac = create_upapada_krdanta("gavAc", "go", &[], &d("ancu~^", Bhvadi), Krt::kvip);
+    assert_has_sup_1s(&gavac, Pum, &["gavAk"]);
+    assert_has_sup_1p(&gavac, Napumsaka, &["gavAYci"]);
+    assert_has_sup_7p(&gavac, Pum, &["gavAkzu"]);
+}
+
+#[test]
+fn sutra_6_1_124() {
+    assert_has_sandhi("go", "indraH", &["gavendraH"]);
 }
 
 #[test]

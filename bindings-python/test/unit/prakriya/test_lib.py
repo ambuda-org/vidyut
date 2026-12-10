@@ -98,10 +98,10 @@ def test_prakriya():
         Step(source=a, code="1.3.9", result=[o("BU"), c("a"), o("ti")]),
         Step(source=a, code="3.4.113", result=[o("BU"), c("a"), o("ti")]),
         Step(source=a, code="3.4.113", result=[o("BU"), o("a"), c("ti")]),
-        Step(source=a, code="1.4.13", result=[c("BU"), c("a"), c("ti")]),
+        Step(source=a, code="1.4.13", result=[c("BU"), c("a"), o("ti")]),
         Step(source=a, code="7.3.84", result=[c("Bo"), o("a"), o("ti")]),
         Step(source=a, code="6.1.78", result=[c("Bav"), o("a"), c("ti")]),
-        Step(source=a, code="1.4.14", result=[o("Bav"), o("a"), o("ti")]),
+        Step(source=a, code="1.4.14", result=[c("Bav"), o("a"), o("ti")]),
         Step(source=a, code="8.4.68", result=[o("Bav"), o("a"), o("ti")]),
     ]
 
@@ -381,3 +381,17 @@ def test_derive_dhatus():
     prakriyas = v.derive(upa_r)
     assert len(prakriyas) == 1
     assert prakriyas[0].text == "upAr"
+
+
+def test_derive_pratipadikas_with_krdanta_rac():
+    # 3.3.43 (the vrddhi of vyAvakroSI comes later, from aY by 7.3.6).
+    dhatu = Dhatu.mula("kru\\Sa~", Gana.Bhvadi).with_prefixes(["vi", "ava"])
+    anga = Pratipadika.krdanta(dhatu, Krt.Rac)
+    actual = {x.text for x in v.derive(anga)}
+    assert actual == {"vyavakroSa"}
+
+
+def test_derive_pratipadikas_with_new_taddhita_urac():
+    anga = Pratipadika.taddhitanta(Pratipadika.basic("danta"), Taddhita.urac)
+    actual = {x.text for x in v.derive(anga)}
+    assert actual == {"dantura"}

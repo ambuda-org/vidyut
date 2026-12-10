@@ -180,7 +180,7 @@ fn run_at(sp: &mut SvaraPrakriya, i_x: usize) -> Option<SvaraState> {
         }
     } else if x.has_tag(T::rit) {
         sp.mark_upadha_udatta("6.1.217", i_x);
-    } else if next.has_u("ancu~") && next.has_text("c") {
+    } else if next.has_u_in(&["ancu~", "ancu~^"]) && next.has_text("c") {
         // daDIcaH, ...
         sp.mark_antya_udatta("6.1.212", i_x);
     } else if x.has_tag(T::cit) {

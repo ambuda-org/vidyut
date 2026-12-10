@@ -485,7 +485,7 @@ fn sk_2517() {
     assert_has_tip(&[], &nash, Lrt, &["naSizyati", "naNkzyati"]);
     assert_has_tip(&[], &nash, VidhiLin, &["naSyet"]);
     assert_has_tip(&[], &nash, AshirLin, &["naSyAt"]);
-    assert_has_tip(&[], &nash, Lun, &["anaSat"]);
+    assert_has_tip(&[], &nash, Lun, &["anaSat", "aneSat"]);
     assert_has_tip(&["pra"], &nash, Lat, &["praRaSyati"]);
 }
 

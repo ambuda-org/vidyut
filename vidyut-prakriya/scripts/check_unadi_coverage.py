@@ -17,7 +17,7 @@ with open(base / "data/unadipatha.tsv") as f:
         all_rules.append(code)
 
 tested_rules = set()
-with open(base / "tests/kaumudi_67.rs") as f:
+with open(base / "tests/integration/kaumudi_67.rs") as f:
     for line in f:
         for match in re.findall(r"unadi_(\d+_\d+)", line):
             tested_rules.add(match.replace("_", "."))

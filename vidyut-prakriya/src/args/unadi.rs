@@ -636,7 +636,7 @@ pub enum Unadi {
     /// -sika
     sikan,
     /// -sTa
-    sTan,
+    Tan,
     /// -sma
     sman,
     /// -sya
@@ -837,7 +837,7 @@ sanskrit_enum!(Unadi, {
     kvan => "kvan",
     kvanip => "kvani~p",
     kvin => "kvin",
-    kvip => "kvi~p",
+    kvip => "kvp",
     kvun => "kvu~n",
     ksaran => "ksaran",
     ksi => "ksi",
@@ -914,7 +914,7 @@ sanskrit_enum!(Unadi, {
     Ba => "Ba",
     Ban => "Ban",
     mak => "mak",
-    madik => "madik",
+    madik => "madi~k",
     man => "man",
     mani => "mani~",
     maniR => "mani~R",
@@ -954,7 +954,7 @@ sanskrit_enum!(Unadi, {
     san => "san",
     sara => "sara",
     sikan => "sikan",
-    sTan => "sTan",
+    Tan => "Tan",
     sman => "sman",
     sya => "sya",
     syan => "syan",

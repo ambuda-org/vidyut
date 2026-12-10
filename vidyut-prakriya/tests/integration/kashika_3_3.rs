@@ -673,7 +673,7 @@ fn sutra_3_3_94_v5() {
 }
 
 #[test]
-fn sutra_3_3_96() {
+fn sutra_3_3_95() {
     assert_has_krdanta(&["pra"], &d("zWA\\", Bhvadi), K::ktin, &["prasTiti"]);
     assert_has_krdanta(&["ud"], &d("gE\\", Bhvadi), K::ktin, &["udgIti"]);
     assert_has_krdanta(&["sam"], &d("gE\\", Bhvadi), K::ktin, &["saNgIti"]);
@@ -780,6 +780,29 @@ fn sutra_3_3_115() {
     assert_has_krdanta(&[], &d("jalpa~", Bhvadi), K::lyuw, &["jalpana"]);
     assert_has_krdanta(&[], &d("SIN", Adadi), K::lyuw, &["Sayana"]);
     assert_has_krdanta(&[], &d("Asa~\\", Adadi), K::lyuw, &["Asana"]);
+}
+
+#[test]
+fn sutra_3_3_115_artha() {
+    // `lyuw` in the sense of existence is by 3.3.115. Other senses block it.
+    let hasa = d("hase~", Bhvadi);
+    assert_has_artha_krdanta(&[], &hasa, Bhava, K::lyuw, &["hasana"]);
+    assert_has_artha_krdanta(&[], &hasa, Karta, K::lyuw, &[]);
+}
+
+#[test]
+fn sutra_3_3_117() {
+    // `lyuw` in the sense of an instrument.
+    assert_has_artha_krdanta(&[], &d("df\\Si~r", Bhvadi), Karana, K::lyuw, &["darSana"]);
+    assert_has_artha_krdanta(&[], &d("SuBa~\\", Bhvadi), Karana, K::lyuw, &["SoBana"]);
+    assert_has_artha_krdanta(&[], &d("hase~", Bhvadi), Karta, K::lyuw, &[]);
+}
+
+#[test]
+fn sutra_3_3_118() {
+    // `Ga` in a name.
+    assert_has_artha_krdanta(&[], &d("RI\\Y", Bhvadi), Samjna, K::Ga, &["naya"]);
+    assert_has_artha_krdanta(&[], &d("RI\\Y", Bhvadi), Karta, K::Ga, &[]);
 }
 
 #[test]

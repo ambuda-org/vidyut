@@ -208,8 +208,8 @@ impl Sanadi {
             self.into()
         };
         let (start, end) = it_samjna::drshya_for_term(&term);
-        let slice = &self.as_str()[start..end];
-        slice
+
+        (&self.as_str()[start..end]) as _
     }
 }
 
@@ -223,6 +223,43 @@ sanskrit_enum!(Sanadi, {
     san => "san",
 });
 
+/// The sense (*artha*) in which a *dhātu* is used.
+///
+/// Some rules apply to a dhatu only in a specific sense. If a dhatu has no sense, such a rule
+/// applies as an option where the rule itself is optional, and each form is derived. If a dhatu has
+/// a sense, a rule that is conditioned on another sense is blocked.
+#[derive(Copy, Clone, Debug, Hash, Eq, Ord, PartialEq, PartialOrd)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+pub enum DhatuArtha {
+    /// Shaking or fanning, as in `vA` + ṇic. (7.3.38 *vo vidhūnane juk*)
+    Vidhunana,
+    /// A liquid being spilled, as in `lI` and `lA` + ṇic. (7.3.39)
+    Snehavipatana,
+    /// Causing fear, as in `YiBI` and `smi` + ṇic. (1.3.68, 6.1.56, 6.1.57 and 7.3.40)
+    Hetubhaya,
+    /// Motion, as in `Sad`. This sense blocks 7.3.42 (*śader agatau taḥ*).
+    Gati,
+}
+
+/// How a word that is added with a dhatu earns the gati-samjna (1.4.60).
+///
+/// Unlike a plain prefix, such a word is a gati only if a rule makes it one. If no rule does,
+/// nothing is derived.
+#[derive(Copy, Clone, Debug, Hash, Eq, Ord, PartialEq, PartialOrd)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+pub enum GatiKind {
+    /// A word that is a gati as it stands: a word of the *ūryādi* gaṇa, as in `UrI` (1.4.61), or
+    /// `antar` (1.4.65).
+    Pada,
+    /// A stem that takes `cvi` (5.4.50), as in `Sukla` -> `SuklI`. The dhatu is `kf`, `BU` or
+    /// `as`.
+    Cvi,
+    /// A stem that takes `qAc`, as in `pawat` -> `pawapawA` (5.4.57) or `duHKa` -> `duHKA`
+    /// (5.4.58 - 5.4.67 and 5.4.67.1). The dhatu is `kf`, `BU` or `as` for 5.4.57, and only `kf` for the
+    /// others.
+    DAc,
+}
+
 /// A *dhātu* from the Dhatupatha.
 #[derive(Clone, Debug, Hash, Eq, Ord, PartialEq, PartialOrd)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
@@ -232,6 +269,9 @@ pub struct Muladhatu {
     antargana: Option<Antargana>,
     sanadi: Vec<Sanadi>,
     prefixes: Vec<String>,
+    /// The index in `prefixes` and the kind of each prefix that has a `GatiKind`.
+    gatis: Vec<(usize, GatiKind)>,
+    artha: Option<DhatuArtha>,
 }
 
 impl Muladhatu {
@@ -243,6 +283,8 @@ impl Muladhatu {
             antargana: None,
             sanadi: Vec::new(),
             prefixes: Vec::new(),
+            gatis: Vec::new(),
+            artha: None,
         }
     }
     /// The dhatu as stated in its *aupadeśika* form. `upadesha` should be an SLP1 string that
@@ -272,6 +314,16 @@ impl Muladhatu {
         &self.prefixes
     }
 
+    /// The `GatiKind` of the prefix at `index`, if it has one.
+    pub fn gati_kind(&self, index: usize) -> Option<GatiKind> {
+        self.gatis.iter().find(|x| x.0 == index).map(|x| x.1)
+    }
+
+    /// The sense in which this dhatu is used, if specified.
+    pub fn artha(&self) -> Option<DhatuArtha> {
+        self.artha
+    }
+
     /// Returns the anubandhas defined on this dhatu.
     pub fn anubandhas(&self) -> Vec<Anubandha> {
         let mut t = Term::make_upadesha(&self.aupadeshika);
@@ -289,6 +341,12 @@ impl Muladhatu {
         self.antargana = Some(antargana);
         self
     }
+
+    /// Sets the sense (*artha*) in which this *dhātu* is used.
+    pub fn with_artha(mut self, artha: DhatuArtha) -> Self {
+        self.artha = Some(artha);
+        self
+    }
 }
 
 /// A *dhātu* created from a *subanta*.
@@ -299,6 +357,7 @@ pub struct Namadhatu {
     nama_sanadi: Option<Sanadi>,
     other_sanadi: Vec<Sanadi>,
     pub(crate) prefixes: Vec<String>,
+    gatis: Vec<(usize, GatiKind)>,
 }
 
 impl Namadhatu {
@@ -539,6 +598,7 @@ impl Dhatu {
             nama_sanadi,
             other_sanadi: Vec::new(),
             prefixes: Vec::new(),
+            gatis: Vec::new(),
         })
     }
 
@@ -587,6 +647,18 @@ impl Dhatu {
         }
     }
 
+    /// The sense (*artha*) in which this dhatu is used, if specified. Always `None` for a
+    /// *nāmadhātu*.
+    ///
+    /// See [`DhatuArtha`] for the effect of each sense. A sense applies to both *tiṅanta* and
+    /// *kṛdanta* derivations.
+    pub fn artha(&self) -> Option<DhatuArtha> {
+        match self {
+            Self::Mula(m) => m.artha(),
+            Self::Nama(_) => None,
+        }
+    }
+
     /// Returns the anubandhas defined on this dhatu.
     ///
     /// This excludes anubandhas on nAma-dhAtus and anubandhas added by sutras.
@@ -597,19 +669,63 @@ impl Dhatu {
         }
     }
 
+    /// The `GatiKind` of the prefix at `index`, if it has one.
+    pub fn gati_kind(&self, index: usize) -> Option<GatiKind> {
+        let gatis = match self {
+            Self::Mula(m) => &m.gatis,
+            Self::Nama(n) => &n.gatis,
+        };
+        gatis.iter().find(|x| x.0 == index).map(|x| x.1)
+    }
+
+    /// Adds a prefix after any prefixes that the dhatu already has.
+    pub fn with_prefix(mut self, value: &str) -> Self {
+        match self {
+            Self::Mula(ref mut m) => m.prefixes.push(value.to_string()),
+            Self::Nama(ref mut n) => n.prefixes.push(value.to_string()),
+        }
+        self
+    }
+
+    /// Adds a word that a rule must make a gati, after any prefixes that the dhatu already has.
+    /// `value` is the word before any pratyaya, such as `UrI`, `Sukla` or `duHKa`.
+    pub fn with_gati(mut self, kind: GatiKind, value: &str) -> Self {
+        match self {
+            Self::Mula(ref mut m) => {
+                m.gatis.push((m.prefixes.len(), kind));
+                m.prefixes.push(value.to_string());
+            }
+            Self::Nama(ref mut n) => {
+                n.gatis.push((n.prefixes.len(), kind));
+                n.prefixes.push(value.to_string());
+            }
+        }
+        self
+    }
+
     /// Sets the prefixes on the dhatu.
     pub fn with_prefixes(mut self, values: &[impl AsRef<str>]) -> Self {
         match self {
             Self::Mula(ref mut m) => {
+                m.gatis.clear();
                 m.prefixes.clear();
                 m.prefixes
                     .extend(values.iter().map(|x| String::from(x.as_ref())));
             }
             Self::Nama(ref mut n) => {
+                n.gatis.clear();
                 n.prefixes.clear();
                 n.prefixes
                     .extend(values.iter().map(|x| String::from(x.as_ref())));
             }
+        }
+        self
+    }
+
+    /// Sets the sense (*artha*) in which the dhatu is used. Has no effect on a *nāmadhātu*.
+    pub fn with_artha(mut self, artha: DhatuArtha) -> Self {
+        if let Self::Mula(ref mut m) = self {
+            m.artha = Some(artha);
         }
         self
     }
@@ -639,6 +755,7 @@ pub struct DhatuBuilder {
     antargana: Option<Antargana>,
     sanadi: Vec<Sanadi>,
     prefixes: Vec<String>,
+    artha: Option<DhatuArtha>,
 }
 
 impl DhatuBuilder {
@@ -660,6 +777,12 @@ impl DhatuBuilder {
     /// Sets whether or not this
     pub fn antargana(mut self, value: Antargana) -> Self {
         self.antargana = Some(value);
+        self
+    }
+
+    /// Sets the sense (*artha*) in which the dhatu is used.
+    pub fn artha(mut self, value: DhatuArtha) -> Self {
+        self.artha = Some(value);
         self
     }
 
@@ -692,6 +815,8 @@ impl DhatuBuilder {
             antargana: self.antargana,
             sanadi: self.sanadi,
             prefixes: self.prefixes,
+            gatis: Vec::new(),
+            artha: self.artha,
         }))
     }
 }

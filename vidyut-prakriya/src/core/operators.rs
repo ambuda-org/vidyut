@@ -21,7 +21,7 @@ closures. This approach gives us a terse and simple scheme for describing variou
 Rust's zero-cost abstractions ensure that there is no runtime penalty for juggling so many
 closures.
 */
-use crate::args::{Agama, Aupadeshika};
+use crate::args::{Aadesha, Agama, Aupadeshika};
 use crate::core::Tag as T;
 use crate::core::{Morph, Term};
 use crate::core::{Prakriya, Rule};
@@ -45,6 +45,12 @@ pub fn antya(sub: &str) -> impl Fn(&mut Term) + '_ {
 /// Replaces the last sound in the given term.
 pub fn antya_char(sub: &char) -> impl Fn(&mut Term) + '_ {
     |t| t.set_antya_char(*sub)
+}
+
+/// Replaces the first sound with nothing.
+#[allow(dead_code)]
+pub fn adi_lopa(t: &mut Term) {
+    t.adi_lopa()
 }
 
 /// Replaces the last sound with nothing.
@@ -113,12 +119,71 @@ pub fn text(sub: &'static str) -> impl Fn(&mut Term) {
 // ======================
 
 /// Inserts `agama` at index `i` of the prakriya then runs the it-samjna-prakarana.
+/// This is only used for ("iw", "aw","Aw") as they cannot simply be "augmented"
+/// due to subsequent rules that might negate the augment or change the augmentee
 pub fn insert_before(rule: impl Into<Rule>, p: &mut Prakriya, index: usize, agama: Agama) {
     p.insert(index, agama);
     p.step(rule.into());
     it_samjna::run(p, index).expect("ok");
 }
 
+pub fn aadesha(rule: impl Into<Rule>, p: &mut Prakriya, i: usize, aadesha: Aadesha) {
+    let mut tmp_p: Prakriya = Prakriya::new();
+    tmp_p.insert(0, aadesha);
+    it_samjna::run(&mut tmp_p, 0).expect("should always succeed");
+    let next = tmp_p.terms()[0].text.to_string();
+    p.insert_after(i, aadesha);
+    p.step(rule);
+    p.set(i + 1, |t| t.set_text(&*next));
+    match tmp_p.get(0) {
+        Some(t) if t.has_tag(T::Nit) => {
+            p.run_at("1.1.53", i, antya_lopa);
+        }
+        _ => {
+            p.run_at("1.1.52", i, antya_lopa);
+        }
+    }
+    p.terms_mut().remove(i + 1);
+    p.set(i, |t| t.set_text(&format!("{}{}", t.text, next)));
+}
+
+/// Inserts after or before based on sutra 1.1.46
+///  wit (टित्) before   (note: this does not do "iw","aw","Aw" for which insert_before exists)
+///  kit (कित्) after   (note: this does not do puk yet)
+pub fn add_agama(rule: impl Into<Rule>, p: &mut Prakriya, i: usize, agama: Agama) {
+    let mut tmp_p: Prakriya = Prakriya::new();
+    let rule: Rule = rule.into();
+    tmp_p.insert(0, agama);
+    it_samjna::run(&mut tmp_p, 0).expect("should always succeed");
+    let next = tmp_p.terms()[0].text.to_string();
+    let mut add_after = true;
+    match tmp_p.get(0) {
+        Some(t) if t.has_tag(T::wit) => {
+            p.insert(i, agama);
+            p.step(rule);
+            p.terms_mut().remove(i);
+            add_after = false;
+        }
+        Some(t) if t.has_tag(T::kit) => {
+            p.insert_after(i, agama);
+            p.step(rule);
+            p.set(i + 1, |t| t.set_text(&*next));
+            p.terms_mut().remove(i + 1);
+        }
+        _ => {}
+    }
+    p.run_at(rule, i, |t| {
+        if add_after {
+            t.set_text(&format!("{}{}", t.text, next));
+        } else {
+            t.set_text(&format!("{}{}", next, t.text));
+        }
+        t.add_tag(T::FlagAgamaMerged);
+    });
+}
+/// This is used only for Ric puk agama due as there is more guna and lopvyorvali
+/// karya required ... for eg. knopayati for knuyI
+/// Todo: Figure out how to replace this one usecase with add_agama
 pub fn insert_after(rule: impl Into<Rule>, p: &mut Prakriya, i: usize, agama: Agama) {
     p.insert_after(i, agama);
     p.step(rule);
@@ -153,6 +218,22 @@ pub fn nipatana(sub: &str) -> impl Fn(&mut Prakriya) + '_ {
         if n > 0 {
             p.set(n - 1, |t| t.set_text(sub));
             p.terms_mut().drain(..n - 1);
+        }
+    }
+}
+
+/// Simple op: nipAtana of the dhatu alone.
+///
+/// Unlike `nipatana`, this keeps the other terms, such as an upapada or upasarga that is not
+/// part of the nipAtana.
+///
+/// Algorithm:
+/// - replace the text of the last term with `sub`.
+pub fn nipatana_dhatu(sub: &str) -> impl Fn(&mut Prakriya) + '_ {
+    move |p: &mut Prakriya| {
+        let n = p.terms().len();
+        if n > 0 {
+            p.set(n - 1, |t| t.set_text(sub));
         }
     }
 }

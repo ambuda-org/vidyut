@@ -22,9 +22,33 @@ fn sutra_8_2_7() {
 }
 
 #[test]
+fn na_left_over_by_ac_sandhi_is_not_deleted_by_8_2_7() {
+    // na + ekaH -> nEkaH, not EkaH: the `n` is no longer the final `n` of a prAtipadika.
+    let na = Pada::from_text("na");
+    let eka = sup_1s("ekaH", "eka", Pum);
+    assert_has_vakya(&na, &eka, &["nEkaH"]);
+}
+
+#[test]
 fn sutra_8_2_8() {
     assert_has_sup_ss("rAjan", Pum, &["rAjan"]);
     assert_has_sup_ss("takzan", Pum, &["takzan"]);
+}
+
+#[test]
+fn sutra_8_2_8_in_samasa() {
+    // Varttika 8.2.8.1: a locative `Ni` does not block the na-lopa of a samasa's first member, and
+    // the na-lopa comes before vowel sandhi.
+    assert_has_saptami_tatpurusha("carman", "tila", &["carmatila"]);
+    assert_has_saptami_tatpurusha("rAjan", "indra", &["rAjendra"]);
+    assert_has_saptami_tatpurusha("rAjan", "puruza", &["rAjapuruza"]);
+
+    // `ahan` is not simply deprived of its `n`: it becomes `ahar` (8.2.68, 8.2.69).
+    assert_has_sasthi_tatpurusha("ahan", "gaRa", &["ahargaRa"]);
+
+    // The last member of a samasa is not a pada, so the early na-lopa does not apply to it
+    // (5.4.91 gives `rAja`).
+    assert_has_sasthi_tatpurusha("puruza", "rAjan", &["puruzarAja"]);
 }
 
 #[test]
@@ -417,6 +441,39 @@ fn sutra_8_2_37() {
     // TODO: others
 }
 
+/// 8.2.37 applies to an ekAc *part* of the dhatu (Kashika, Kaumudi, Vasu): the baS of the last
+/// ekAc part that ends in a jhaS becomes a BaS (`daB` -> `DaB` in `gardaB`).
+#[test]
+fn sutra_8_2_37_ekac_avayava() {
+    use vidyut_prakriya::args::{Dhatu, Sanadi};
+
+    // gardaBa + Ric + kvip: garDap (Kaumudi 326, Vasu).
+    let nic = |text: &str| Dhatu::nama(phit(text), Some(Sanadi::Ric));
+    let gardabha = krdanta(&[], &nic("gardaBa"), Krt::kvip);
+    assert_has_sup_1s(&gardabha, Pum, &["garDap"]);
+    assert_has_sup_3d(&gardabha, Pum, &["garDabByAm"]);
+    assert_has_sup_3p(&gardabha, Pum, &["garDabBiH"]);
+    assert_has_sup_7p(&gardabha, Pum, &["garDapsu"]);
+}
+
+/// `Dv`, not just `D`, is the condition (Kashika: `dAdaddhi`, from `daDa~` in the yaN-luk).
+#[test]
+fn sutra_8_2_37_dv_not_just_d() {
+    let dadh = yan_luk(&d("daDa~", Bhvadi));
+    assert_has_sip(&[], &dadh, Lot, &["dAdadDi", "dAdadDAt"]);
+}
+
+// TODO: the engine gives `dAmalik` here, so the final `h` becomes `k` instead of `Q` (8.2.31).
+// This is separate from 8.2.37; the ekAc condition keeps the `d` of `dAmaliw` unchanged.
+#[ignore]
+#[test]
+fn sutra_8_2_37_ekac_excludes_damaliw() {
+    use vidyut_prakriya::args::{Dhatu, Sanadi};
+    let nic = |text: &str| Dhatu::nama(phit(text), Some(Sanadi::Ric));
+    let damaliha = krdanta(&[], &nic("dAmaliha"), Krt::kvip);
+    assert_has_sup_1s(&damaliha, Pum, &["dAmaliw"]);
+}
+
 #[test]
 fn sutra_8_2_38() {
     let dha = d("quDA\\Y", Juhotyadi);
@@ -600,10 +657,9 @@ fn sutra_8_2_45() {
     let di = d("dI\\N", Divadi);
     assert_has_krdanta(&[], &di, Krt::kta, &["dIna"]);
     assert_has_krdanta(&[], &di, Krt::ktavatu, &["dInavat"]);
-    // TODO: why qIna?
-    let _qi = d("qIN", Divadi);
-    // assert_has_krdanta(&[], &qi, Krt::kta, &["qIna"]);
-    // assert_has_krdanta(&[], &qi, Krt::ktavatu, &["qInavat"]);
+    let qi = d("qI\\N", Divadi);
+    assert_has_krdanta(&[], &qi, Krt::kta, &["qIna"]);
+    assert_has_krdanta(&[], &qi, Krt::ktavatu, &["qInavat"]);
     let dhi = d("DI\\N", Divadi);
     assert_has_krdanta(&[], &dhi, Krt::kta, &["DIna"]);
     assert_has_krdanta(&[], &dhi, Krt::ktavatu, &["DInavat"]);
@@ -793,7 +849,7 @@ fn sutra_8_2_66() {
     // TODO: sandhi applied at pada before moving to vakya, which prevents match.
     let jush = krdanta(&[], &d("juzI~\\", Tudadi), Krt::kvip);
     // HACK: technically "saha", but use "sa" for convenience.
-    let sajush = bahuvrihi("sa", jush);
+    let sajush = bahuvrihi("sa", jush, false);
     let sajuh = Subanta::new(&sajush, Stri, Vibhakti::Prathama, Vacana::Eka).into();
     assert_has_vakya(&sajuh, &pada("ftuBis"), &["sajUr ftuBiH"]);
     assert_has_vakya(&sajuh, &pada("deveBiH"), &["sajUr deeBiH"]);
@@ -806,7 +862,6 @@ fn sutra_8_2_68() {
     // TODO: others
 }
 
-#[ignore]
 #[test]
 fn sutra_8_2_69() {
     let ahan = sup_1s("ahan", "ahan", Napumsaka);

@@ -7,6 +7,7 @@ immediately before it.
 use crate::args::Taddhita::*;
 use crate::args::TaddhitaArtha::*;
 use crate::core::operators as op;
+use crate::core::Prakriya;
 use crate::core::Tag;
 use crate::taddhita::utils::TaddhitaPrakriya;
 
@@ -18,6 +19,35 @@ fn try_base_cases(tp: &mut TaddhitaPrakriya, _rule: &'static str) {
     } else {
         tp.try_add("5.3.70", ka);
     }
+}
+
+/// Applies 5.3.62 - 5.3.64 to the stem at index `i`, which is followed by `izWan`, `Iyasun`, or a
+/// nama-dhatu's `Ric` (which is treated like `izWan` by vA 6.4.155.1).
+///
+/// - 5.3.62: `vfdDa` optionally becomes `jya` (jyezWa, jyAyas, jyApayati). It is optional so that
+///   6.4.157 can produce varzizWa, varzIyas, varzayati.
+/// - 5.3.63: `antika` becomes `neda` and `bAQa` becomes `sADa`.
+/// - 5.3.64: `yuvan` and `alpa` optionally become `kan` (kanizWa, kanIyas, kanayati; see
+///   Balamanorama on 3.1.21).
+///
+/// 5.3.60 and 5.3.61 (`praSasya`) are not included, since they do not apply before `Ric`: the
+/// upasarga is separated from the stem there (Tattvabodhini on 3.1.21).
+///
+/// Returns whether the `kan` substitution was made.
+pub(crate) fn try_prag_ivat_adesha(p: &mut Prakriya, i: usize) -> bool {
+    if p.has(i, |t| t.has_text("vfdDa")) {
+        p.optional_run_at("5.3.62", i, |t| t.set_text("jya"));
+    } else if p.has(i, |t| t.has_text_in(&["antika", "bAQa"])) {
+        let sub = if p.has(i, |t| t.has_text("antika")) {
+            "neda"
+        } else {
+            "sADa"
+        };
+        p.run_at("5.3.63", i, |t| t.set_text(sub));
+    } else if p.has(i, |t| t.has_text_in(&["yuvan", "alpa"])) {
+        return p.optional_run_at("5.3.64", i, |t| t.set_text("kan"));
+    }
+    false
 }
 
 pub fn run(tp: &mut TaddhitaPrakriya) -> Option<()> {
@@ -83,20 +113,8 @@ pub fn run(tp: &mut TaddhitaPrakriya) -> Option<()> {
                 // jyAyas, jyezWa
                 tp.p.run_at("5.3.61", tp.i_prati, |t| t.set_text("jya"));
             }
-        } else if prati.has_text("vfdDa") {
-            // jyAyas, jyezWa
-            // This is optional so that 6.4.157 can produce varzIyas and varzizWa.
-            tp.p.optional_run_at("5.3.62", tp.i_prati, |t| t.set_text("jya"));
-        } else if prati.has_text_in(&["antika", "bAQa"]) {
-            let sub = if prati.has_text("antika") {
-                "neda"
-            } else {
-                "sADa"
-            };
-            tp.p.run_at("5.3.63", tp.i_prati, |t| t.set_text(sub));
-        } else if prati.has_text_in(&["yuvan", "alpa"]) {
-            // kanIyas, kanizWa
-            tp.p.optional_run_at("5.3.64", tp.i_prati, |t| t.set_text("kan"));
+        } else {
+            try_prag_ivat_adesha(tp.p, tp.i_prati);
         }
     }
 
