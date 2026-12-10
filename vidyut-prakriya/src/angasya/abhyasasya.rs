@@ -477,6 +477,7 @@ fn try_rules_for_yan(p: &mut Prakriya, i_abhyasa: usize) -> Option<()> {
 
         // Should treat as anusvAra per commentaries, otherwise we can't derive yaMyamyate.
         op::add_agama("7.4.85", p, i_abhyasa, A::Muk);
+        p.run_at(Varttika("7.4.85.1"), i_abhyasa, |t| t.add_tag(T::Pada));
     } else if dhatu.has_u_in(JAPA_JABHA) {
         if dhatu.has_u("da\\nSa~") {
             // > daśīti daśa iti daṃśiḥ ayaṃ nakāralopārtham eva nirdiṣṭaḥ। tena yaṅlukyapi
@@ -487,8 +488,10 @@ fn try_rules_for_yan(p: &mut Prakriya, i_abhyasa: usize) -> Option<()> {
             p.set(i_dhatu, |t| t.set_text("daS"));
         }
         op::add_agama("7.4.86", p, i_abhyasa, A::Muk);
+        p.run_at(Varttika("7.4.85.1"), i_abhyasa, |t| t.add_tag(T::Pada));
     } else if dhatu.has_u_in(&["cara~", "Pala~", "YiPalA~"]) {
         op::add_agama("7.4.87", p, i_abhyasa, A::Muk);
+        p.run_at(Varttika("7.4.85.1"), i_abhyasa, |t| t.add_tag(T::Pada));
 
         let dhatu = p.get(i_dhatu)?;
         if dhatu.has_upadha('a') {
@@ -541,10 +544,6 @@ fn try_rules_for_yan(p: &mut Prakriya, i_abhyasa: usize) -> Option<()> {
         }
     } else if abhyasa.has_antya('a') {
         p.run_at("7.4.83", i_abhyasa, op::antya("A"));
-    }
-
-    if p.has(i_abhyasa + 1, |t| t.is(A::Muk)) {
-        p.run_at(Varttika("7.4.85.1"), i_abhyasa + 1, |t| t.add_tag(T::Pada));
     }
 
     Some(())

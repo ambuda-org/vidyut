@@ -99,10 +99,10 @@ fn sk_2637() {
     let t = Tester::new(Vyakarana::new()).with_ignore_va_padantasya(false);
 
     let car = d("cara~", Bhvadi);
-    t.assert_has_ta(&[], &yan(&car), Lat, &["caYcUryate"]);
+    t.assert_has_ta(&[], &yan(&car), Lat, &["caMcUryate", "caYcUryate"]);
 
     let phal = d("YiPalA~", Bhvadi);
-    t.assert_has_ta(&[], &yan(&phal), Lat, &["pamPulyate"]);
+    t.assert_has_ta(&[], &yan(&phal), Lat, &["paMPulyate", "pamPulyate"]);
 }
 
 #[test]
