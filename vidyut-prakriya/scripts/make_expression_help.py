@@ -28,14 +28,14 @@ OUTPUT = ROOT / "www" / "expression_help.html"
 
 CSS = """
 :root {
-  --bg: #ffffff; --fg: #1e293b; --muted: #64748b; --border: #e2e8f0; --head: #f1f5f9;
-  --code-bg: #f8fafc; --link: #0369a1; --accent: #0c4a6e; --zebra: #f8fafc;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0f172a; --fg: #e2e8f0; --muted: #94a3b8; --border: #334155; --head: #1e293b;
-    --code-bg: #1e293b; --link: #7dd3fc; --accent: #bae6fd; --zebra: #162033;
-  }
+  /* The colors of www/static/vidyut-theme.css, which the page links, so the light and the dark look
+     (and the choice made in the demo page) come from that file. Each fallback is the light value,
+     so the page also looks right without the file. */
+  --bg: var(--vt-page-bg, #fbf7ea); --fg: var(--vt-card-head-fg, #3b2f14); --muted: var(--vt-muted, #64748b);
+  --border: var(--vt-pill-line, #e2d3a6); --head: var(--vt-card-head-bg, #e6d9b8);
+  --code-bg: var(--vt-pill-bg, #f6eed6); --link: var(--vt-prose-link, #7a5a24);
+  --accent: var(--vt-card-head-fg, #3b2f14); --zebra: var(--vt-pill-bg, #f6eed6);
+  --rule: var(--vt-btn-ring, #d8c693);
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -49,15 +49,16 @@ header.bar {
   border-bottom: 1px solid var(--border); padding: 0.6rem 1rem; font-size: 0.95rem;
 }
 header.bar a { color: var(--link); text-decoration: none; font-weight: 600; }
+header.bar a:hover { text-decoration: underline; }
 main { max-width: 62rem; margin: 0 auto; padding: 1rem 1.25rem 4rem; }
-h1 { font-size: 2rem; margin: 1.2rem 0 0.8rem; color: var(--accent); }
+h1 { font-size: 2rem; font-weight: 600; margin: 1.2rem 0 0.8rem; color: var(--accent); }
 h2 {
-  font-size: 1.5rem; margin: 2.4rem 0 0.8rem; padding-bottom: 0.25rem;
-  border-bottom: 2px solid var(--border); color: var(--accent);
+  font-size: 1.5rem; font-weight: 500; margin: 2.4rem 0 0.8rem; padding-bottom: 0.25rem;
+  border-bottom: 2px solid var(--rule); color: var(--accent);
 }
-h3 { font-size: 1.2rem; margin: 1.8rem 0 0.6rem; }
+h3 { font-size: 1.2rem; font-weight: 500; margin: 1.8rem 0 0.6rem; color: var(--accent); }
 h2, h3 { scroll-margin-top: 3.5rem; }
-a { color: var(--link); }
+a { color: var(--link); text-decoration: underline; }
 .headerlink { visibility: hidden; margin-left: 0.4rem; text-decoration: none; color: var(--muted); }
 h2:hover .headerlink, h3:hover .headerlink { visibility: visible; }
 p, li { max-width: 52rem; }
@@ -86,12 +87,22 @@ li { margin: 0.25rem 0; }
 @media (max-width: 40rem) { body { font-size: 16px; } main { padding: 0.5rem 0.8rem 3rem; } }
 """
 
+# Sets data-theme from the choice of the demo page (www/static/theme-mode.js, THEME_BOOT_SCRIPT, which
+# a test keeps equal to this), before the page is drawn.
+BOOT_SCRIPT = (
+    'try{var m=localStorage.getItem("vidyut-theme");'
+    'if(m==="light"||m==="dark")document.documentElement.setAttribute("data-theme",m)}catch(e){}'
+)
+
 TEMPLATE = """<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
   <title>{title}</title>
+  <script>{boot}</script>
+  <link rel="stylesheet" href="static/vidyut-theme.css">
   <style>{css}</style>
 </head>
 <body>
@@ -139,7 +150,7 @@ def main():
     title = title.replace("¶", "").strip()
 
     OUTPUT.write_text(
-        TEMPLATE.format(title=html.escape(title), css=CSS, body=body), encoding="utf-8"
+        TEMPLATE.format(title=html.escape(title), css=CSS, body=body, boot=BOOT_SCRIPT), encoding="utf-8"
     )
     print(f"wrote {OUTPUT.relative_to(ROOT)} ({OUTPUT.stat().st_size} bytes)")
 
