@@ -544,6 +544,100 @@ fn lisp_term_text(text: &str) -> String {
     lisp_krt_label(text)
 }
 
+/// Returns the expression `(kft DHATU KRT ...)` of `krdanta`, in SLP1, or `None` if it has a part
+/// that the grammar cannot write here: a dhatu with a gati or an artha, a namadhatu whose base is
+/// not a plain pratipadika, a krt artha, an upapada or a required text.
+///
+/// Evaluating the result gives the krdanta again, so `(sup EXPRESSION LINGA)` is its subanta.
+///
+/// ```
+/// use vidyut_prakriya::args::*;
+/// use vidyut_prakriya::vyakarana_lisp_wrap::krdanta_lisp;
+///
+/// let bhu = Dhatu::mula_with_antargana("BU".try_into().unwrap(), Gana::Bhvadi, Antargana::Kutadi);
+/// let krdanta = Krdanta::new(bhu.with_prefix("anu"), BaseKrt::ac);
+/// assert_eq!(
+///     krdanta_lisp(&krdanta).unwrap(),
+///     "(kft (:DAtu (BU BvAdi) (antargana kuwAdi) (upasarga anu)) ac)"
+/// );
+/// ```
+pub fn krdanta_lisp(krdanta: &Krdanta) -> Option<String> {
+    krdanta_expression(krdanta, "kft")
+}
+
+/// Returns the expression `(sup (:kft DHATU KRT ...) LINGA)` of the first case, singular words of
+/// `krdanta` in `linga`, in SLP1, or `None` in the cases of `krdanta_lisp`.
+///
+/// ```
+/// use vidyut_prakriya::args::*;
+/// use vidyut_prakriya::vyakarana_lisp_wrap::subanta_lisp;
+///
+/// let bhu = Dhatu::mula("BU".try_into().unwrap(), Gana::Bhvadi);
+/// let krdanta = Krdanta::new(bhu, BaseKrt::ac);
+/// assert_eq!(
+///     subanta_lisp(&krdanta, Linga::Stri).unwrap(),
+///     "(sup (:kft (:DAtu (BU BvAdi)) ac) strI)"
+/// );
+/// ```
+pub fn subanta_lisp(krdanta: &Krdanta, linga: Linga) -> Option<String> {
+    Some(format!(
+        "(sup {} {})",
+        krdanta_expression(krdanta, ":kft")?,
+        linga.as_str()
+    ))
+}
+
+/// Returns the expression of `krdanta` with `command` as the first word, which is `kft` or `:kft`.
+fn krdanta_expression(krdanta: &Krdanta, command: &str) -> Option<String> {
+    if krdanta.upapada().is_some() || krdanta.artha().is_some() || krdanta.require().is_some() {
+        return None;
+    }
+    let dhatu = krdanta.dhatu();
+    if dhatu.artha().is_some() || (0..dhatu.prefixes().len()).any(|i| dhatu.gati_kind(i).is_some())
+    {
+        return None;
+    }
+
+    let mut options = String::new();
+    if let Some(antargana) = dhatu.antargana() {
+        options += &format!(" (antargana {})", antargana.as_str());
+    }
+    if !dhatu.prefixes().is_empty() {
+        options += &format!(" (upasarga {})", dhatu.prefixes().join(" "));
+    }
+    if !dhatu.sanadi().is_empty() {
+        let labels: Vec<_> = dhatu.sanadi().iter().map(|x| x.as_str()).collect();
+        options += &format!(" (sanAdi {})", labels.join(" "));
+    }
+
+    let head = match dhatu {
+        Dhatu::Mula(m) => format!("(:DAtu ({} {})", m.aupadeshika(), m.gana().as_str()),
+        Dhatu::Nama(n) => {
+            let Pratipadika::Basic(basic) = n.pratipadika() else {
+                return None;
+            };
+            let sanadi = n
+                .nama_sanadi()
+                .map_or(String::new(), |x| format!(" {}", x.as_str()));
+            format!("(:nAmaDAtu (:prAtipadika {}){}", basic.text(), sanadi)
+        }
+    };
+
+    let krt = match krdanta.krt() {
+        Krt::Base(b) => lisp_krt_label(b.as_str()),
+        Krt::Unadi(unadi) => format!("{}{}", UNADI_PREFIX, lisp_krt_label(unadi.as_str())),
+    };
+    let mut out = format!("({} {}{}) {}", command, head, options, krt);
+    if let Some(lakara) = krdanta.lakara() {
+        out += &format!(" (lakAra {})", lakara.as_str());
+    }
+    if let Some(prayoga) = krdanta.prayoga() {
+        out += &format!(" (prayoga {})", prayoga.as_str());
+    }
+    out += ")";
+    Some(out)
+}
+
 /// Parses a krt-pratyaya from its SLP1 label or variant name.
 ///
 /// `BaseKrt` is tried first, then `Unadi`. A few labels are in both, and `BaseKrt` wins. The old
@@ -3332,6 +3426,171 @@ mod tests {
         assert!(subantas("(sup (:prAtipadika rAma) puM eka dvi)").is_err());
         assert!(subantas("(sup (:prAtipadika rAma) puM praTamA eka bahu)").is_err());
         assert!(subantas("(subanta (:prAtipadika rAma) puM)").is_err());
+    }
+
+    /// Returns the sorted forms of the first-case singular of `base` in `linga`.
+    fn first_singular(base: &str, linga: &str) -> Vec<String> {
+        let s = subantas(&format!("(sup {} {} praTamA eka)", base, linga)).expect("ok");
+        let mut forms = sup_forms(&s);
+        forms.sort();
+        forms
+    }
+
+    /// Returns `krdanta` as `(sup (:kft ...) linga ...)`, whose first case singular is asked for.
+    fn first_singular_of(base: &str, linga: &str) -> Vec<String> {
+        first_singular(&base.replace("(kft", "(:kft"), linga)
+    }
+
+    #[test]
+    fn krdanta_lisp_writes_the_options_of_a_dhatu() {
+        let bhu = Dhatu::mula(slp1("BU").unwrap(), Gana::Bhvadi);
+        let text = |k: Krdanta| krdanta_lisp(&k).expect("ok");
+
+        assert_eq!(
+            text(Krdanta::new(bhu.clone(), BaseKrt::ac)),
+            "(kft (:DAtu (BU BvAdi)) ac)"
+        );
+        assert_eq!(
+            text(Krdanta::new(
+                bhu.clone().with_prefix("anu").with_prefix("vi"),
+                BaseKrt::kta
+            )),
+            "(kft (:DAtu (BU BvAdi) (upasarga anu vi)) kta)"
+        );
+        assert_eq!(
+            text(Krdanta::new(
+                bhu.clone().with_sanadi(&[Sanadi::Ric, Sanadi::san]),
+                BaseKrt::tfc
+            )),
+            "(kft (:DAtu (BU BvAdi) (sanAdi Ric san)) tfc)"
+        );
+        let satf = Krdanta::builder()
+            .dhatu(bhu.clone())
+            .krt(BaseKrt::Satf)
+            .lakara(Lakara::Lrt)
+            .prayoga(Prayoga::Karmani)
+            .build()
+            .expect("ok");
+        assert_eq!(
+            text(satf),
+            "(kft (:DAtu (BU BvAdi)) Satf~ (lakAra lf~w) (prayoga karmaRi))"
+        );
+        assert_eq!(
+            text(Krdanta::new(bhu, Unadi::Ru)),
+            "(kft (:DAtu (BU BvAdi)) uRAdi:Ru)"
+        );
+
+        let nama = Dhatu::nama(
+            Pratipadika::basic(slp1("putra").unwrap()),
+            Some(Sanadi::kyac),
+        );
+        assert_eq!(
+            text(Krdanta::new(nama, BaseKrt::ac)),
+            "(kft (:nAmaDAtu (:prAtipadika putra) kyac) ac)"
+        );
+    }
+
+    #[test]
+    fn subanta_lisp_wraps_the_krdanta_in_a_sup() {
+        let k = Krdanta::new(
+            Dhatu::mula(slp1("BU").unwrap(), Gana::Bhvadi),
+            BaseKrt::ktin,
+        );
+        for (linga, name) in [
+            (Linga::Pum, "puM"),
+            (Linga::Stri, "strI"),
+            (Linga::Napumsaka, "napuMsaka"),
+        ] {
+            let text = subanta_lisp(&k, linga).expect("ok");
+            assert_eq!(text, format!("(sup (:kft (:DAtu (BU BvAdi)) ktin) {name})"));
+            assert!(subantas(&format!("{text}")).is_ok());
+        }
+    }
+
+    #[test]
+    fn krdanta_lisp_is_none_for_a_part_it_cannot_write() {
+        let bhu = Dhatu::mula(slp1("BU").unwrap(), Gana::Bhvadi);
+        let with_artha = Krdanta::builder()
+            .dhatu(bhu.clone())
+            .krt(BaseKrt::ac)
+            .artha(KrtArtha::Karta)
+            .build()
+            .expect("ok");
+        assert_eq!(krdanta_lisp(&with_artha), None);
+
+        let gati = bhu.with_gati(GatiKind::Cvi, "Sukla");
+        assert_eq!(krdanta_lisp(&Krdanta::new(gati, BaseKrt::ktvA)), None);
+    }
+
+    #[test]
+    fn krdanta_lisp_gives_the_krdanta_again() {
+        let mula = |upadesha: &str, gana| Dhatu::mula(slp1(upadesha).unwrap(), gana);
+        let cases = vec![
+            Krdanta::new(mula("BU", Gana::Bhvadi), BaseKrt::ac),
+            Krdanta::new(mula("BU", Gana::Bhvadi).with_prefix("anu"), BaseKrt::kta),
+            Krdanta::new(
+                mula("BU", Gana::Bhvadi).with_sanadi(&[Sanadi::Ric]),
+                BaseKrt::tfc,
+            ),
+            Krdanta::new(mula("qukf\\Y", Gana::Tanadi), BaseKrt::lyuw),
+            Krdanta::builder()
+                .dhatu(mula("tu\\da~^", Gana::Tudadi))
+                .krt(BaseKrt::Satf)
+                .lakara(Lakara::Lat)
+                .build()
+                .unwrap(),
+            Krdanta::new(mula("zWA\\", Gana::Bhvadi), Unadi::Ru),
+            Krdanta::new(
+                Dhatu::nama(
+                    Pratipadika::basic(slp1("putra").unwrap()),
+                    Some(Sanadi::kyac),
+                ),
+                BaseKrt::ac,
+            ),
+        ];
+        for krdanta in cases {
+            let text = krdanta_lisp(&krdanta).expect("ok");
+            let evaluated = lisp()
+                .eval_krdanta(&parse(&text).expect("parses"))
+                .expect("ok");
+            assert_eq!(evaluated, vec![krdanta], "{text}");
+        }
+    }
+
+    #[test]
+    fn a_krdanta_of_a_dhatu_gives_the_forms_of_its_lingas() {
+        let base = "(kft (:DAtu (BU BvAdi)) ac)";
+        assert_eq!(first_singular_of(base, "puM"), vec!["BavaH".to_string()]);
+        assert_eq!(first_singular_of(base, "strI"), vec!["BavA".to_string()]);
+        assert_eq!(
+            first_singular_of(base, "napuMsaka"),
+            vec!["Bavam".to_string()]
+        );
+        assert_eq!(
+            first_singular_of("(kft (:DAtu (qukf\\Y tanAdi)) lyuw)", "napuMsaka"),
+            vec!["karaRam".to_string()]
+        );
+        assert_eq!(
+            first_singular_of("(kft (:DAtu (BU BvAdi)) ktin)", "strI"),
+            vec!["BUtiH".to_string()]
+        );
+    }
+
+    #[test]
+    fn a_stri_of_a_satf_gives_both_of_its_forms() {
+        let base = "(kft (:DAtu (tuda~ tudAdi)) Satf (lakAra la~w) (prayoga kartari))";
+        assert_eq!(
+            first_singular_of(base, "strI"),
+            vec!["tudantI".to_string(), "tudatI".to_string()]
+        );
+        // The same when the strI pratyaya is written out.
+        assert_eq!(
+            first_singular(
+                &format!("(:strI {})", base.replace("(kft", "(:kft")),
+                "strI"
+            ),
+            vec!["tudantI".to_string(), "tudatI".to_string()]
+        );
     }
 
     #[test]

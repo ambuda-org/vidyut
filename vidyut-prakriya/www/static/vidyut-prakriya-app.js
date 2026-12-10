@@ -20,6 +20,7 @@
 
 import { ALWAYS_SHOWN_SUTRAS, elidedHtml, isAlwaysShownStep, samjnaHtml, stepRows, termsToShow, toggleSamjnas, withArthaHighlight } from './lisp-steps.js';
 import { VidyutWidget } from './vidyut-widget.js';
+import { groupKrdantas, krdantaSubantaLinks, subantaLinkKey } from './krdanta-subantas.js';
 import { PADA_LABELS, PREVIEW_KRTS, UNADI_PRATYAYAS, defaultOpenSections, krdantaPreview, lakaraClass, tinantaHeadClass, tinantaTableClass, TINANTA_TABLE, TINANTA_CELL, unadiLabel, withOpen } from './dhatu-page.js';
 import { parseShabdas, filterShabdas } from './shabdapatha.js';
 import { THEME_LABELS, applyMode, getStorage, loadMode, nextMode, saveMode } from './theme-mode.js';
@@ -244,6 +245,12 @@ function parseStepText(input) {
 // The widget of the Subantani tab. It is kept out of the Alpine state, which would wrap it.
 let subantaHandle = null;
 
+// The widget that is open under a row of the krdanta table of the Dhatu tab, and the subanta links of
+// each krdanta (by its arguments), which take a derivation for each linga and are kept so that the
+// table does not derive them again each time it is drawn.
+let krdantaHandle = null;
+const krdantaLinkCache = new Map();
+
 // The tab named in the URL, so that the page opens on it. Waiting for `readUrlState` would show
 // the default tab until the WASM module and the data have loaded, which is slow on a slow network.
 function tabFromUrl() {
@@ -333,6 +340,8 @@ const App = () => ({
     // The open sections of the Dhatu tab (see `defaultOpenSections`): whether the tinantas are
     // open, the lakaras (by `Lakara` name) that are open within them, and whether the krdanta
     // table is open. Only an open section is derived.
+    // The subanta that is open under a row of the krdanta table: `{ title, key, lisp }`, or `null`.
+    krdantaSubanta: null,
     ...defaultOpenSections(),
 
     // The look of the page: `system` (the browser's setting), `light` or `dark` (see theme-mode.js).
@@ -389,8 +398,16 @@ const App = () => ({
 
         // Save important properties to the URL when they change.
         const watched = ['activeDhatu', 'activeNamadhatu', 'activeTab', 'sanadi', 'prayoga', 'upasarga', 'activePada', 'skipAtAgama', 'subantaStem'];
-        this.$watch('script', () => this.subantaRender());
-        this.$watch('skipCommonSutras', () => this.subantaRender());
+        this.$watch('script', () => {
+            this.subantaRender();
+            this.krdantaSubantaRender();
+        });
+        // A subanta that is open under the krdanta table would no longer match the table.
+        this.$watch(() => [this.upasarga, this.sanadi, this.activeDhatu, this.activeTab], () => this.krdantaSubantaClose());
+        this.$watch('skipCommonSutras', () => {
+            this.subantaRender();
+            this.krdantaSubantaRender();
+        });
         watched.forEach(prop => {
             this.$watch(prop, () => this.updateUrlState());
         });
@@ -869,6 +886,87 @@ const App = () => ({
     // chosen dhatu.
     resetOpenSections() {
         Object.assign(this, defaultOpenSections());
+        this.krdantaSubantaClose();
+    },
+
+    // The subanta links of the krdanta `pada` of the krdanta table: `{ linga, forms, lisp }` for each
+    // linga that suits its krt (none for an avyaya or an uRAdi). See `krdantaSubantaLinks`.
+    krdantaLinks(pada) {
+        if (!this.vidyut || pada.type !== 'krdanta') {
+            return [];
+        }
+        const key = JSON.stringify(pada.args);
+        let links = krdantaLinkCache.get(key);
+        if (!links) {
+            links = krdantaSubantaLinks(this.vidyut, pada.args);
+            if (krdantaLinkCache.size > 4000) {
+                krdantaLinkCache.clear();
+            }
+            krdantaLinkCache.set(key, links);
+        }
+        return links;
+    },
+
+    // The krdantas of the row of `krt` of the krdanta table, in groups that share their links and show
+    // each word once. See `groupKrdantas`.
+    krdantaGroups(krt) {
+        return groupKrdantas(krt.padas, pada => this.krdantaLinks(pada));
+    },
+
+    // Whether a subanta is open under the row of the krt `title` of the krdanta table.
+    krdantaSubantaIn(title) {
+        return this.krdantaSubanta !== null && this.krdantaSubanta.title === title;
+    },
+
+    // Whether the link of `form` is the one that is open.
+    krdantaSubantaIs(title, padaIndex, link, form) {
+        return this.krdantaSubantaIn(title)
+            && this.krdantaSubanta.key === subantaLinkKey(title, padaIndex, link.linga, form);
+    },
+
+    // Opens the table of a subanta link under its row, or closes it if it is the open one.
+    krdantaSubantaToggle(title, padaIndex, link, form) {
+        if (this.krdantaSubantaIs(title, padaIndex, link, form)) {
+            this.krdantaSubantaClose();
+            return;
+        }
+        // The widget of the row that was open is made again when the new one is drawn.
+        this.krdantaSubantaClose();
+        this.krdantaSubanta = {
+            title,
+            key: subantaLinkKey(title, padaIndex, link.linga, form),
+            lisp: link.lisp,
+        };
+    },
+
+    // Shows the open subanta in `container`, or in the widget that is open if there is no container.
+    krdantaSubantaRender(container = null) {
+        const open = this.krdantaSubanta;
+        if (!open) {
+            return;
+        }
+        const options = {
+            lisp: open.lisp,
+            script: this.subantaScript(),
+            mainRules: this.skipCommonSutras,
+        };
+        if (container) {
+            if (krdantaHandle) {
+                krdantaHandle.destroy();
+            }
+            krdantaHandle = VidyutWidget.render(container, options);
+        } else if (krdantaHandle) {
+            krdantaHandle.update(options);
+        }
+    },
+
+    // Closes the subanta that is open under the krdanta table.
+    krdantaSubantaClose() {
+        this.krdantaSubanta = null;
+        if (krdantaHandle) {
+            krdantaHandle.destroy();
+            krdantaHandle = null;
+        }
     },
 
     isLakaraOpen(key) {

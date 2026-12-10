@@ -193,6 +193,26 @@ export class Vidyut {
     }
 
     /**
+     * Returns the lingas ("puM", "strI", "napuMsaka") in which a krdanta is shown as a subanta.
+     * It is empty for an avyaya (such as ktvA) and for a uRAdi pratyaya. The arguments are those
+     * of `deriveKrdantas`.
+     */
+    krdantaLingas({ dhatu, krt, lakara = null, prayoga = null, unadi = null }) {
+        return this.wasm.krdantaLingas(createWasmKrdanta({ dhatu, krt, lakara, prayoga, unadi, upapada: null }));
+    }
+
+    /**
+     * Returns the expression "(sup (:kft ...) LINGA)" of a krdanta in a linga ("puM", "strI" or
+     * "napuMsaka"), or null if it cannot be written. The arguments are those of `deriveKrdantas`.
+     */
+    krdantaSubantaLisp({ dhatu, krt, lakara = null, prayoga = null, unadi = null }, linga) {
+        return this.wasm.krdantaSubantaLisp(
+            createWasmKrdanta({ dhatu, krt, lakara, prayoga, unadi, upapada: null }),
+            linga
+        );
+    }
+
+    /**
      * Derives all subantas that match the input conditions.
      *
      * pratipadika: an object that defines a pratipadika.

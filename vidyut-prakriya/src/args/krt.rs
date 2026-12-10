@@ -439,6 +439,40 @@ impl BaseKrt {
         }
     }
 
+    /// Returns the lingas in which a word with this *pratyaya* is shown as a subanta.
+    ///
+    /// This differs from `lingas`, which is empty for a *pratyaya* that is not yet supported. A
+    /// word with a *pratyaya* that makes *avyaya*s has none.
+    ///
+    /// - A word with `ktin` is feminine (3.3.94, *striyAM ktin*), and so are the words of the
+    ///   other pratyayas that `lingas` lists as feminine only.
+    /// - A word with `lyuw` is neuter (3.3.115, *lyuw ca* with *napuMsake*).
+    /// - Any other *pratyaya* makes words that serve as adjectives (an agent, an instrument or a
+    ///   participle), so every linga is allowed. This is our own reading: the sutras give no
+    ///   linga for them.
+    ///
+    /// ```
+    /// use vidyut_prakriya::args::{BaseKrt, Linga};
+    /// assert_eq!(BaseKrt::ktin.krdanta_lingas(), &[Linga::Stri]);
+    /// assert_eq!(BaseKrt::lyuw.krdanta_lingas(), &[Linga::Napumsaka]);
+    /// assert!(BaseKrt::ktvA.krdanta_lingas().is_empty());
+    /// assert_eq!(BaseKrt::ac.krdanta_lingas().len(), 3);
+    /// ```
+    pub fn krdanta_lingas(self) -> &'static [Linga] {
+        const ALL: &[Linga] = &[Linga::Pum, Linga::Stri, Linga::Napumsaka];
+        const NAPUMSAKA: &[Linga] = &[Linga::Napumsaka];
+
+        if self.is_avyaya() {
+            &[]
+        } else if self == BaseKrt::lyuw {
+            NAPUMSAKA
+        } else if self.lingas() == [Linga::Stri] {
+            self.lingas()
+        } else {
+            ALL
+        }
+    }
+
     /// Returns whether this krt pratyaya creates an *avyaya*.
     ///
     /// This is a convenience function for programs that generate Sanskrit words. If a *krt
@@ -561,6 +595,15 @@ impl Krt {
         match self {
             Krt::Base(k) => !matches!(k, Sa | Satf | SAnac | SAnan | cAnaS | KaS),
             Krt::Unadi(_) => true,
+        }
+    }
+
+    /// Returns the lingas in which a word with this *pratyaya* is shown as a subanta. See
+    /// `BaseKrt::krdanta_lingas`. An *uṇādi pratyaya* has none: we do not know its linga.
+    pub fn krdanta_lingas(self) -> &'static [Linga] {
+        match self {
+            Krt::Base(b) => b.krdanta_lingas(),
+            Krt::Unadi(_) => &[],
         }
     }
 
@@ -869,6 +912,39 @@ mod tests {
         assert_eq!(BaseKrt::Rvul.drshya(), "aka");
         assert_eq!(BaseKrt::lyuw.drshya(), "ana");
         assert_eq!(BaseKrt::kvip.drshya(), "");
+    }
+
+    #[test]
+    fn krdanta_lingas() {
+        use Linga::*;
+        let all = [Pum, Stri, Napumsaka];
+
+        // Fixed by a sutra.
+        assert_eq!(BaseKrt::ktin.krdanta_lingas(), [Stri]); // 3.3.94
+        assert_eq!(BaseKrt::lyuw.krdanta_lingas(), [Napumsaka]); // 3.3.115
+
+        // Words that serve as adjectives.
+        for krt in [
+            BaseKrt::ac,
+            BaseKrt::kta,
+            BaseKrt::tfc,
+            BaseKrt::Satf,
+            BaseKrt::tavya,
+        ] {
+            assert_eq!(krt.krdanta_lingas(), all, "{krt:?}");
+        }
+
+        // An avyaya, and a pratyaya of an unknown linga, have none.
+        assert!(Krt::from(BaseKrt::ktvA).krdanta_lingas().is_empty());
+        assert!(Krt::from(Unadi::Ru).krdanta_lingas().is_empty());
+        assert_eq!(Krt::from(BaseKrt::ktin).krdanta_lingas(), [Stri]);
+    }
+
+    #[test]
+    fn krdanta_lingas_of_avyayas_are_empty_and_others_are_not() {
+        for krt in BaseKrt::iter() {
+            assert_eq!(krt.krdanta_lingas().is_empty(), krt.is_avyaya(), "{krt:?}");
+        }
     }
 
     #[test]

@@ -399,26 +399,61 @@
                 <p>Note: the krt-pratyaya forms below overgenerate and might use
                 pratyayas that are not explicitly allowed for this dhatu.</p>
                 <!-- Krdanta table (for selected dhatu) -->
-                <table class="w-full my-4 text-left table-fixed text-xl bg-vt-surface border border-vt-line rounded-lg shadow-[var(--vt-shadow)] border-separate border-spacing-0">
-                  <thead>
-                    <tr class="bg-vt-card-head-bg text-base font-medium text-vt-card-head-fg">
-                        <th class="p-2" x-text="deva('kft-pratyaya')"></th>
-                        <th class="p-2" x-text="deva('kfdanta')"></th>
-                    </tr>
-                  </thead>
+                <table class="w-full my-4 text-left text-xl bg-vt-surface border border-vt-line rounded-lg shadow-[var(--vt-shadow)] border-separate border-spacing-0">
                   <tbody>
-                    <template x-for="krt in createKrdantas()">
-                      <tr class="even:bg-vt-zebra-plain">
-                        <th class="p-2 font-normal text-vt-muted" x-text="deva(krt.title)"></th>
-                        <td class="p-2">
-                          <template x-for="pada in krt.padas">
-                            <a href="#"
-                               class="block text-vt-form-link hover:text-vt-form-link-hover hover:underline"
-                               x-text="deva(pada.text || '-')"
-                               @click.prevent="setActivePada(pada)"></a>
-                          </template>
-                        </td>
-                      </tr>
+                    <template x-for="(krt, ri) in createKrdantas()">
+                      <tbody>
+                        <tr :class="ri % 2 === 1 ? 'bg-vt-zebra-plain' : ''">
+                          <td class="p-2">
+                            <!-- One column: the krt, then a line for each group of its krdantas with their subanta links. -->
+                            <div class="flex items-baseline gap-x-4">
+                              <span class="w-24 shrink-0 text-base text-vt-muted" x-text="deva(krt.title)"></span>
+                              <div class="min-w-0 flex-1 space-y-1">
+                                <template x-for="(group, gi) in krdantaGroups(krt)">
+                                  <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                                    <span class="flex flex-wrap items-baseline gap-x-3">
+                                      <template x-for="pada in group.padas">
+                                        <a href="#"
+                                           class="text-vt-form-link hover:text-vt-form-link-hover hover:underline"
+                                           x-text="deva(pada.text || '-')"
+                                           @click.prevent="setActivePada(pada)"></a>
+                                      </template>
+                                    </span>
+                                    <!-- The first case, singular words of the krdanta in the lingas that suit its krt. -->
+                                    <template x-for="link in group.links">
+                                      <span class="text-base">
+                                        <span class="text-vt-faint text-sm" x-text="deva(link.linga)"></span>
+                                        <template x-for="(form, fi) in link.forms">
+                                          <span>
+                                            <span x-show="fi !== 0" class="text-vt-faint"> / </span><a href="#"
+                                               class="text-vt-form-link hover:text-vt-form-link-hover hover:underline"
+                                               :class="krdantaSubantaIs(krt.title, gi, link, form) ? 'font-semibold underline' : ''"
+                                               :title="'sup ' + link.linga"
+                                               x-text="deva(form)"
+                                               @click.prevent="krdantaSubantaToggle(krt.title, gi, link, form)"></a>
+                                          </span>
+                                        </template>
+                                      </span>
+                                    </template>
+                                  </div>
+                                </template>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                        <!-- The table of the subanta that was chosen, under its row. -->
+                        <template x-if="krdantaSubantaIn(krt.title)">
+                          <tr>
+                            <td class="p-3 bg-vt-pill-bg border-t border-vt-pill-line">
+                              <div class="flex items-baseline justify-between mb-2 text-sm text-vt-muted">
+                                <code x-text="lispShow(krdantaSubanta.lisp)"></code>
+                                <button type="button" class="px-2 hover:underline" @click="krdantaSubantaClose()">Close</button>
+                              </div>
+                              <div x-init="krdantaSubantaRender($el)"></div>
+                            </td>
+                          </tr>
+                        </template>
+                      </tbody>
                     </template>
                   </tbody>
                 </table>

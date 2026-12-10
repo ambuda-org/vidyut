@@ -868,6 +868,43 @@ impl Vidyut {
         }
     }
 
+    /// Returns the names (`puM`, `strI`, `napuMsaka`) of the lingas in which the krdanta of `val`
+    /// (`KrdantaArgs`) is shown as a subanta. See `Krt::krdanta_lingas`.
+    #[allow(non_snake_case)]
+    pub fn krdantaLingas(&self, val: JsValue) -> JsValue {
+        let js_args: KrdantaArgs = serde_wasm_bindgen::from_value(val).expect("invalid arguments");
+        let lingas: Vec<String> = match js_args.into_rust() {
+            Ok(krdanta) => krdanta
+                .krt()
+                .krdanta_lingas()
+                .iter()
+                .map(|x| x.as_str().to_string())
+                .collect(),
+            Err(_) => Vec::new(),
+        };
+        serde_wasm_bindgen::to_value(&lingas).expect("wasm")
+    }
+
+    /// Returns the expression `(sup (:kft ...) LINGA)` for the krdanta of `val` (`KrdantaArgs`),
+    /// or `null` if it cannot be written. `linga` is `puM`, `strI` or `napuMsaka`.
+    #[allow(non_snake_case)]
+    pub fn krdantaSubantaLisp(&self, val: JsValue, linga: &str) -> JsValue {
+        let js_args: KrdantaArgs = serde_wasm_bindgen::from_value(val).expect("invalid arguments");
+        let Ok(krdanta) = js_args.into_rust() else {
+            return JsValue::NULL;
+        };
+        let Some(linga) = [Linga::Pum, Linga::Stri, Linga::Napumsaka]
+            .into_iter()
+            .find(|x| x.as_str() == linga)
+        else {
+            return JsValue::NULL;
+        };
+        match lisp::subanta_lisp(&krdanta, linga) {
+            Some(text) => JsValue::from_str(&text),
+            None => JsValue::NULL,
+        }
+    }
+
     /// Wrapper for `Vyakarana::derive_dhatus`.
     #[allow(non_snake_case)]
     pub fn deriveDhatus(&self, val: JsValue) -> JsValue {
