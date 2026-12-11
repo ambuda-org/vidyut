@@ -46,12 +46,16 @@ fn is_sanadyanta(p: &Prakriya, i: usize) -> bool {
 }
 
 /// Returns whether the given slice has multiple vowels.
-fn is_anekac(p: &Prakriya, i: usize) -> bool {
+///
+/// An upasarga counts only if `count_gati` is set. Before a sup, a preceding gati or karaka makes
+/// the anga anekac (gatikArakapUrvasyEva yaR izyate), e.g. `unnyO` from `ud` + `nI`. Elsewhere,
+/// the upasarga is not part of the anga.
+fn is_anekac(p: &Prakriya, i: usize, count_gati: bool) -> bool {
     let mut num_ac = 0;
     for t in p.terms()[..=i].iter().rev() {
         // HACK to skip aw/Aw-Agama (a-gacchat) which should not be counted because it, too, is added
         // in the asiddhavat section. (6.4.71 - 6.4.72).
-        if t.is_upasarga() || (t.is(A::aw) || t.is(A::Aw)) {
+        if (t.is_upasarga() && !count_gati) || (t.is(A::aw) || t.is(A::Aw)) {
             continue;
         }
 
@@ -63,11 +67,15 @@ fn is_anekac(p: &Prakriya, i: usize) -> bool {
     false
 }
 
-/// Returns whether the given slice ends in a samyoga.
+/// Returns whether the given slice ends in a samyoga that is part of the dhatu, as in
+/// `asaMyogapUrvasya`. A consonant of an upasarga does not count.
 fn is_samyogapurva(p: &Prakriya, i: usize) -> bool {
     let mut num_hal = 0_u8;
     let mut first = true;
     for t in p.terms()[..=i].iter().rev() {
+        if t.is_upasarga() {
+            break;
+        }
         for c in t.chars().rev() {
             if HAL.contains(c) {
                 num_hal += 1;
@@ -756,6 +764,10 @@ fn run_for_final_i_or_u(p: &mut Prakriya, i_anga: usize) -> Option<()> {
     }
 
     let is_asamyogapurva = !is_samyogapurva(p, i_anga);
+    // A kvibanta keeps its dhatu-samjna (kvibantA dhAtutvaM na jahati). For a
+    // nama-dhatu, the tag is on the elided sanadi pratyaya, as in `lU + tI + (ya) + (v)`.
+    let is_kvibanta =
+        p.pratyaya(i_n)?.last().is_sup() && p.terms()[i_anga + 1..i_n].iter().any(|t| t.is_dhatu());
     let anga = p.get(i_anga)?;
     let n = p.pratyaya(i_n)?;
     if anga.has_text("strI") && n.last().is_pratyaya() {
@@ -782,8 +794,8 @@ fn run_for_final_i_or_u(p: &mut Prakriya, i_anga: usize) -> Option<()> {
         } else {
             p.run_at("6.4.81", i_anga, op::antya("y"));
         }
-    } else if anga.has_antya(II) && anga.is_dhatu() && is_asamyogapurva {
-        let is_anekac = is_anekac(p, i_anga);
+    } else if anga.has_antya(II) && (anga.is_dhatu() || is_kvibanta) && is_asamyogapurva {
+        let is_anekac = is_anekac(p, i_anga, n.last().is_sup());
         if is_anekac {
             // `Dhatu` is understood here even if not stated in the rule.
             // ("dhātoḥ iti vartate" -- Kashika)
@@ -799,9 +811,9 @@ fn run_for_final_i_or_u(p: &mut Prakriya, i_anga: usize) -> Option<()> {
             p.optional_run_at(Kaumudi("2462"), i_anga, op::antya("y"));
         }
     } else if anga.has_antya(UU)
-        && anga.is_dhatu()
+        && (anga.is_dhatu() || is_kvibanta)
         && n.last().is_sup()
-        && is_anekac(p, i_anga)
+        && is_anekac(p, i_anga, true)
         && is_asamyogapurva
     {
         if anga.has_text("BU") {
@@ -829,7 +841,7 @@ fn run_for_final_i_or_u(p: &mut Prakriya, i_anga: usize) -> Option<()> {
         if (anga.has_u("hu\\") || anga.is(V::Snu)) && n.last().is_sarvadhatuka() && is_asamyogapurva
         {
             p.run_at("6.4.87", i_anga, op::antya("v"));
-        } else if anga.is_dhatu() || anga.is(V::Snu) || anga.has_text("BrU") {
+        } else if anga.is_dhatu() || is_kvibanta || anga.is(V::Snu) || anga.has_text("BrU") {
             // Apnuvanti, ...
             to_iy_uv("6.4.77", p, i_anga);
         } else {

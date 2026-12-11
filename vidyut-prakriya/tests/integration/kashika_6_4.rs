@@ -1286,7 +1286,6 @@ fn sutra_6_4_81() {
     assert_has_krdanta(&[], &i, Krt::Rvul, &["Ayaka"]);
 }
 
-#[ignore]
 #[test]
 fn sutra_6_4_82() {
     let ni = d("RI\\Y", Bhvadi);
@@ -1296,6 +1295,33 @@ fn sutra_6_4_82() {
     let unni = create_krdanta("unnI", &["ud"], &ni, Krt::kvip);
     assert_has_sup_1d(&unni, Pum, &["unnyO"]);
     assert_has_sup_1p(&unni, Pum, &["unnyaH"]);
+
+    // The upasarga makes the anga anekac, for U too (6.4.83).
+    let pralu = create_krdanta("pralU", &["pra"], &d("lUY", Kryadi), Krt::kvip);
+    assert_has_sup_1d(&pralu, Pum, &["pralvO"]);
+}
+
+#[test]
+#[allow(non_snake_case)]
+fn yan_for_a_kvibanta_namadhatu() {
+    // A kvibanta of a nama-dhatu is still a dhatu.
+    let denominative = |base: Pratipadika| krdanta(&[], &kyac(base), Krt::kvip);
+    let from = |stem: &str| denominative(Pratipadika::basic(stem.try_into().expect("ok")));
+    assert_has_sup_2s(&from("suKa"), Pum, &["suKyam"]);
+    assert_has_sup_2p(&from("suKa"), Pum, &["suKyaH"]);
+    assert_has_sup_7s(&from("suta"), Pum, &["sutyi"]);
+    // 6.4.77: after a samyoga
+    assert_has_sup_2s(&from("putra"), Pum, &["putriyam"]);
+    assert_has_sup_2p(&from("Satru"), Pum, &["SatruvaH"]);
+    // 6.4.83
+    assert_has_sup_2s(&from("vasu"), Pum, &["vasvam"]);
+
+    // The `na` of 8.2.44 is asiddha, so 7.3.116 does not see `nI`.
+    let lUna = Pratipadika::from(krdanta(&[], &d("lUY", Kryadi), Krt::kta));
+    let lUnI = denominative(lUna);
+    assert_has_sup_2s(&lUnI, Pum, &["lUnyam"]);
+    assert_has_sup_2p(&lUnI, Pum, &["lUnyaH"]);
+    assert_has_sup_7s(&lUnI, Pum, &["lUnyi"]);
 }
 
 #[ignore]

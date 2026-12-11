@@ -352,9 +352,6 @@ fn try_sup_sandhi_after_angasya_for_term(p: &mut Prakriya, i_sup: usize) -> Opti
                 p.set(i_anga, op::antya("ul"));
                 p.set(i_sup, op::adi(""));
             });
-        } else if anga.has_text_in(&["saKi", "pati"]) {
-            // saKyuH, patyuH
-            p.run_at("6.1.112", i_sup, op::text("us"));
         }
     }
 
@@ -366,6 +363,26 @@ pub fn try_sup_sandhi_after_angasya(p: &mut Prakriya) -> Option<()> {
         let sup = p.get(i)?;
         if sup.is_sup() {
             try_sup_sandhi_after_angasya_for_term(p, i);
+        }
+    }
+    Some(())
+}
+
+/// Runs 6.1.112 (KyatyAt parasya): the `a` of Nasi/Nas becomes `u` after `Ky` or `ty`.
+///
+/// Those shapes exist only after 6.1.77, so this must run after vowel sandhi. If there is an
+/// agama before the `a` (e.g. `paty + Aas`), the rule does not apply.
+pub fn try_khyatyat(p: &mut Prakriya) -> Option<()> {
+    for i in 1..p.terms().len() {
+        let sup = p.get(i)?;
+        if (sup.is(Sup::Nasi) || sup.is(Sup::Nas)) && sup.has_text("as") {
+            let i_anga = p.find_prev_where(i, |t| !t.is_empty())?;
+            let anga = p.get(i_anga)?;
+            // The last term may be just `ty`, e.g. `lU + ty` (from `lUta` + `kyac` + `kvip`).
+            if anga.has_antya('y') && (anga.has_upadha('K') || anga.has_upadha('t')) {
+                // saKyuH, patyuH, lUnyuH
+                p.run_at("6.1.112", i, op::text("us"));
+            }
         }
     }
     Some(())

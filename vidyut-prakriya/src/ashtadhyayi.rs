@@ -199,7 +199,7 @@ fn prepare_dhatu_inner(p: &mut Prakriya, dhatu: &Dhatu, args: MainArgs) -> Resul
         Dhatu::Nama(n) => {
             dhatu_karya::try_add_prefixes(p, n.prefixes(), |i| dhatu.gati_kind(i))?;
             sanadi::try_create_namadhatu(p, n);
-            if !p.terms().last().expect("ok").is_dhatu() {
+            if !p.terms().last().is_some_and(|t| t.is_dhatu()) {
                 p.stage = Stage::Error;
                 return Err(Error::Abort(p.rule_choices().to_vec()));
             }
@@ -317,7 +317,7 @@ fn prepare_krdanta(p: &mut Prakriya, args: &Krdanta) -> Result<()> {
     Ok(())
 }
 
-fn prepare_pratipadika(p: &mut Prakriya, pratipadika: &Pratipadika) -> Result<()> {
+pub(crate) fn prepare_pratipadika(p: &mut Prakriya, pratipadika: &Pratipadika) -> Result<()> {
     use CachedPrakriya as CP;
 
     thread_local! {
@@ -926,6 +926,7 @@ fn run_main_rules(p: &mut Prakriya, dhatu_args: Option<&Dhatu>, args: MainArgs) 
             }
             ac_sandhi::try_sup_sandhi_after_angasya(p);
             ac_sandhi::run_common(p);
+            ac_sandhi::try_khyatyat(p);
         });
     }
 

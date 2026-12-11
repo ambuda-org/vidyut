@@ -2,7 +2,7 @@
 use crate::args::Agama as A;
 use crate::args::Gana::*;
 use crate::args::Sup;
-use crate::args::{Namadhatu, Pratipadika, Sanadi};
+use crate::args::{BaseKrt, Dhatu, Krdanta, Krt, Namadhatu, Pratipadika, Sanadi};
 use crate::core::errors::*;
 use crate::core::operators as op;
 use crate::core::Tag as T;
@@ -344,6 +344,32 @@ fn try_add(
     Some(())
 }
 
+/// Whether the krdanta base of a *nāmadhātu* can be built without the tripadi, which then runs on
+/// the whole word. This keeps 8.2.44 and the like asiddha for the rules that follow, e.g.
+/// `lU + ta` is still `lUta` when 7.4.33 gives `lUtI`, and only then becomes `lUnI`.
+///
+/// This is limited to `kta` and `ktavatu` of a simple dhatu with no upasarga, before `kyac`,
+/// `kyaN` or `kAmyac`. In general, the sanadi and anga rules expect the base to be one term, so
+/// other bases are still derived in full.
+fn can_defer_tripadi(namadhatu: &Namadhatu, krdanta: &Krdanta) -> bool {
+    let is_nistha = matches!(krdanta.krt(), Krt::Base(BaseKrt::kta | BaseKrt::ktavatu));
+    let is_simple = match krdanta.dhatu() {
+        Dhatu::Mula(m) => m.prefixes().is_empty() && m.sanadi().is_empty(),
+        Dhatu::Nama(_) => false,
+    };
+    let is_allowed_sanadi = matches!(
+        namadhatu.nama_sanadi(),
+        Some(Sanadi::kyac | Sanadi::kyaN | Sanadi::kAmyac)
+    );
+
+    is_nistha
+        && is_simple
+        && krdanta.upapada().is_none()
+        && krdanta.require().is_none()
+        && namadhatu.prefixes().is_empty()
+        && is_allowed_sanadi
+}
+
 /// Tries to create a *nāmadhātu* using the given arguments.
 pub fn try_create_namadhatu(p: &mut Prakriya, dhatu: &Namadhatu) -> Option<()> {
     match dhatu.pratipadika() {
@@ -351,7 +377,11 @@ pub fn try_create_namadhatu(p: &mut Prakriya, dhatu: &Namadhatu) -> Option<()> {
             pratipadika_karya::add_basic(p, basic);
         }
         Pratipadika::Krdanta(krdanta) => {
-            pratipadika_karya::add_krdanta(p, krdanta);
+            if can_defer_tripadi(dhatu, krdanta) {
+                crate::ashtadhyayi::prepare_pratipadika(p, dhatu.pratipadika()).ok()?;
+            } else {
+                pratipadika_karya::add_krdanta(p, krdanta);
+            }
         }
         _ => panic!("Unsupported type for namadhatu"),
     }

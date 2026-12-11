@@ -1041,7 +1041,34 @@ fn sutra_6_1_112() {
     assert_has_sup_5s("pati", Pum, &["patyuH"]);
     assert_has_sup_6s("pati", Pum, &["patyuH"]);
 
-    // TODO: others
+    // The augment of 7.3.112 stands between `ty` and the `a`, so 6.1.112 does not apply to it.
+    assert_has_sup_5s("pati", Stri, &["patyAH", "patyuH"]);
+    assert_has_sup_6s("pati", Stri, &["patyAH", "patyuH"]);
+
+    // `Ky` and `ty` come from 6.1.77, so it must apply first.
+    for (stem, vibhakti) in [("saKi", Vibhakti::Panchami), ("pati", Vibhakti::Sasthi)] {
+        let pratipadika = Pratipadika::basic(Slp1String::from(stem).expect("ok"));
+        let args = Subanta::new(pratipadika, Pum, vibhakti, Vacana::Eka);
+        for p in get_tester().derive_subantas(&args) {
+            let position = |code| p.history().iter().position(|s| s.rule().code() == code);
+            assert!(position("6.1.77").expect("ok") < position("6.1.112").expect("ok"));
+        }
+    }
+    #[allow(non_snake_case)]
+    let sutI = |stem: &str| {
+        let base = Pratipadika::basic(Slp1String::from(stem).expect("ok"));
+        krdanta(&[], &kyac(base), Krt::kvip)
+    };
+    assert_has_sup_5s(&sutI("suKa"), Pum, &["suKyuH"]);
+    assert_has_sup_6s(&sutI("suta"), Pum, &["sutyuH"]);
+
+    // The `na` of 8.2.44 is asiddha, so 6.1.112 still sees `ty`.
+    #[allow(non_snake_case)]
+    let lUna = Pratipadika::from(krdanta(&[], &d("lUY", Kryadi), Krt::kta));
+    #[allow(non_snake_case)]
+    let lUnI = krdanta(&[], &kyac(lUna), Krt::kvip);
+    assert_has_sup_5s(&lUnI, Pum, &["lUnyuH"]);
+    assert_has_sup_6s(&lUnI, Pum, &["lUnyuH"]);
 }
 
 #[test]
