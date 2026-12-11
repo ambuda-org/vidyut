@@ -23,6 +23,7 @@ import { VidyutWidget } from './vidyut-widget.js';
 import { groupKrdantas, krdantaSubantaLinks, subantaLinkKey } from './krdanta-subantas.js';
 import { PADA_LABELS, PREVIEW_KRTS, UNADI_PRATYAYAS, defaultOpenSections, krdantaPreview, lakaraClass, tinantaHeadClass, tinantaTableClass, TINANTA_TABLE, TINANTA_CELL, unadiLabel, withOpen } from './dhatu-page.js';
 import { parseShabdas, filterShabdas } from './shabdapatha.js';
+import { resultSummary, searchDhatus } from './dhatu-search.js';
 import { THEME_LABELS, applyMode, getStorage, loadMode, nextMode, saveMode } from './theme-mode.js';
 import { suggest, applySuggestion, caretPosition, parenSegments, newlineWithIndent, closeParenIndent, formatLisp } from "./lisp-complete.js";
 import { initWasm, Krt, Unadi, Gana, Vidyut, Lakara, Prayoga, Purusha, Vacana, DhatuPada, Sanadi, Antargana } from "./vidyut-prakriya.js";
@@ -1146,23 +1147,29 @@ const App = () => ({
         }
     },
 
-    /** A filtered list of dhatus according to a user query. */
-    filteredDhatus() {
-        if (this.dhatuFilter !== null) {
-            let slpQuery = Sanscript.t(this.dhatuFilter, 'devanagari', 'slp1');
-            let hkQuery = Sanscript.t(this.dhatuFilter, 'hk', 'slp1');
-            return this.dhatus.filter(d =>
-                d.code.includes(slpQuery)
-                || d.aupadeshikaNoSvaras.includes(slpQuery)
-                || d.artha.includes(slpQuery)
-                || d.normalDhatu.includes(slpQuery)
-                || d.aupadeshikaNoSvaras.includes(hkQuery)
-                || d.artha.includes(hkQuery)
-                || d.normalDhatu.includes(hkQuery)
-            );
-        } else {
-            return this.dhatus;
+    /**
+     * The dhatus that match the user's query, best matches first, as `{ dhatu, field }`. `field`
+     * says which part matched (see `FIELD`), so that the list can mark it. The query may be
+     * Devanagari, SLP1, HK, IAST or ITRANS, or a code such as `1.1`.
+     */
+    dhatuResults() {
+        // The list is read several times for each key press, so keep the last answer.
+        const key = `${this.dhatus.length}:${this.dhatuFilter}`;
+        if (this._dhatuResultsKey !== key) {
+            this._dhatuResultsKey = key;
+            this._dhatuResults = searchDhatus(this.dhatus, this.dhatuFilter, Sanscript);
         }
+        return this._dhatuResults;
+    },
+
+    /** The line under the dhatu search box: how many dhatus match. */
+    dhatuSummary() {
+        return resultSummary(this.dhatuResults().length, this.dhatus.length, this.dhatuFilter);
+    },
+
+    /** Whether the dhatu search matched `field` (see `FIELD`) of the result `r`. */
+    dhatuMatched(r, field) {
+        return r.field === field;
     },
 
     /** A filtered list of namadhatus according to a user query. */
