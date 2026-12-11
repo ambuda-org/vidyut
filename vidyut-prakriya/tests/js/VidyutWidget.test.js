@@ -373,6 +373,53 @@ describe("render", () => {
     expect(container.textContent).toBe("rAmaH");
   });
 
+  it("shows the derivation of an expression that has one form and no table", async () => {
+    const lisp = "(sup (:prAtipadika rAma) puM caturTI eka)";
+    const { container } = await rendered({ lisp, script: "slp1" });
+    expect(container.querySelector("tr.vw-final").textContent).toBe("rAmAya");
+    expect(container.querySelector("button.vw-back")).toBeNull();
+    const derived = await rendered({ lisp, view: "derivation", word: "rAmAya", script: "slp1" });
+    expect(derived.container.querySelector("tr.vw-final").textContent).toBe("rAmAya");
+    const missing = await rendered({ lisp, view: "derivation", word: "gave" });
+    expect(missing.container.querySelector(".vw-error").textContent).toContain("does not derive 'gave'");
+    const row = await rendered({ lisp, view: "row", row: "1" });
+    expect(row.container.querySelector(".vw-error").textContent).toContain("no table of forms");
+  });
+
+  it("lists the forms of an expression that has several and no table", async () => {
+    const picked = [];
+    const { container, handle } = await rendered({
+      lisp: "(sup (:prAtipadika rAma) puM paYcamI eka)",
+      script: "slp1",
+      onSelect: (x) => picked.push(x),
+    });
+    const links = [...container.querySelectorAll(".vw-forms a.vw-form")];
+    expect(links.map((a) => a.textContent)).toEqual(["rAmAt", "rAmAd"]);
+    links[1].click();
+    await handle.ready;
+    expect(picked).toEqual([{ word: "rAmAd" }]);
+    expect(container.querySelector("tr.vw-final").textContent).toBe("rAmAd");
+    container.querySelector("button.vw-back").click();
+    await handle.ready;
+    expect(container.querySelectorAll(".vw-forms a.vw-form").length).toBe(2);
+  });
+
+  it("shows the vigraha and the form of a samasa before its derivation", async () => {
+    const lisp = "(sup (:samAsa tatpuruza (:sup (:prAtipadika rAjan) puM zazWI eka) (:sup (:prAtipadika puruza) puM praTamA eka)) puM caturTI eka)";
+    const { container, handle } = await rendered({ lisp, script: "slp1" });
+    expect(container.querySelector(".vw-vigraha").textContent).toContain("rAjYaH puruzaH");
+    expect(container.querySelector("table.vw-prakriya")).toBeNull();
+    const links = [...container.querySelectorAll(".vw-forms a.vw-form")];
+    expect(links.map((a) => a.textContent)).toEqual(["rAjapuruzAya"]);
+    links[0].click();
+    await handle.ready;
+    expect(container.querySelector("table.vw-prakriya")).not.toBeNull();
+    container.querySelector("button.vw-back").click();
+    await handle.ready;
+    expect(container.querySelector(".vw-vigraha")).not.toBeNull();
+    expect(container.querySelector("table.vw-prakriya")).toBeNull();
+  });
+
   it("ignores the options that a view does not use", async () => {
     const { container } = await rendered({ lisp: RAMA, view: "table", row: "x", col: "y", word: "z", script: "slp1" });
     expect(container.querySelectorAll("tbody tr").length).toBe(8);
