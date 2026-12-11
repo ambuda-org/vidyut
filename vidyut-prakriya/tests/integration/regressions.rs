@@ -1065,6 +1065,12 @@ fn namadhatu_of_a_krdanta_with_a_pada_or_no_derivation() {
     let lunat = Pratipadika::from(krdanta(&[], &d("lUY", Kryadi), Krt::Satf));
     assert_has_tip(&[], &kyac(lunat), Lat, &["lunatyati"]);
 
+    // `Satf` cannot follow an atmanepada-only dhatu such as `eDa~\`, alone or in a namadhatu.
+    let edh = d("eDa~\\", Bhvadi);
+    assert_has_krdanta(&[], &edh, Krt::Satf, &[]);
+    let edhat = Pratipadika::from(krdanta(&[], &edh, Krt::Satf));
+    assert_has_tip(&[], &kyac(edhat), Lat, &[]);
+
     // `yat` does not follow a consonant-final dhatu, so there is nothing to derive. The
     // namadhatu must give no forms and must not panic.
     let pacya = Pratipadika::from(krdanta(&[], &d("qupa\\ca~^z", Bhvadi), Krt::yat));

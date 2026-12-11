@@ -2,6 +2,7 @@ use crate::args::{BasicPratipadika, Krdanta, Stri, Upasarga};
 use crate::core::operators as op;
 use crate::core::Prakriya;
 use crate::core::{Morph, PrakriyaTag as PT, Tag as T, Term};
+use crate::Error;
 use crate::{ashtadhyayi, sounds as al};
 
 /// FOO
@@ -47,7 +48,31 @@ pub fn add_basic(p: &mut Prakriya, basic: &BasicPratipadika) {
 /// Returns `None` if the krdanta does not derive (for example, `yat` after a consonant-final
 /// dhatu), so that the caller can abort instead of crashing.
 pub fn add_krdanta(p0: &mut Prakriya, p1: &Box<Krdanta>) -> Option<()> {
-    let result = ashtadhyayi::derive_krdanta(p0.clone(), p1).ok()?;
+    let result = match ashtadhyayi::derive_krdanta(p0.clone(), p1) {
+        Ok(result) => result,
+        Err(Error::Abort(choices)) => {
+            // Hand back the choices that this path made, so that the caller can try the other
+            // path (for example, parasmaipada for `Satf` after atmanepada fails).
+            p0.rule_choices = choices;
+            return None;
+        }
+        Err(_) => return None,
+    };
+    // If the caller is retrying a path that was chosen inside the krdanta (see above), keep the
+    // krdanta's choices that the caller forced, so that the path stays consistent with the
+    // caller's own choices. Other choices of the krdanta are not explored.
+    if !p0.config.rule_choices.is_empty() {
+        let n = p0.rule_choices.len();
+        let forced = p0.config.rule_choices.clone();
+        let kept: Vec<_> = result
+            .rule_choices()
+            .iter()
+            .enumerate()
+            .filter(|(i, c)| *i < n || forced.iter().any(|f| f.rule == c.rule))
+            .map(|(_, c)| c.clone())
+            .collect();
+        p0.rule_choices = kept;
+    }
     p0.push(Term::make_pratipadika(result.text().as_str()));
     p0.history_extend(result.history());
     p0.debug("=== Use derived Krdanta as Pratipadika (prakriya merge) ----");
