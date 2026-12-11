@@ -133,21 +133,35 @@ impl Dhatupatha {
     /// # Ok::<(), Error>(())
     /// ```
     pub fn from_path(path: impl AsRef<Path>) -> Result<Self> {
-        let path = path.as_ref();
-        let mut s = Self::from_text(&std::fs::read_to_string(path)?)?;
-        // Auto-discover and merge an optional `extra-dhatus.tsv` sibling
-        // file. Same 3-column TSV format (code, aupadeshika, artha) with a
-        // header row. Extras are expected to use codes that do not collide
-        // with the base file (e.g. high numeric suffixes within the same
-        // gana, like `01.2000+`) and that fall outside the antargana
-        // ranges in `maybe_find_antargana`.
-        let extras_path = path.with_file_name("extra-dhatus.tsv");
-        if extras_path.exists() {
-            let extras = Self::from_text(&std::fs::read_to_string(&extras_path)?)?;
-            s.0.extend(extras.0);
-            s.0.sort_by(|x, y| x.code.cmp(&y.code));
-        }
-        Ok(s)
+        let content = std::fs::read_to_string(path)?;
+        Self::from_text(&content)
+    }
+
+    /// Loads a dhatupatha from a TSV file and merges in the dhatus from a second TSV file, such as
+    /// `data/extra-dhatus.tsv`.
+    ///
+    /// Both files use the format described in [`Dhatupatha::from_path`]. To keep lookups by code
+    /// unambiguous, the codes in `extras_path` should not collide with those in `path` (e.g. use
+    /// high numbers within the same gana, like `01.2000`) and should fall outside the antargana
+    /// ranges of the base file.
+    ///
+    /// # Example
+    ///
+    /// ```rust,no_run
+    /// # use vidyut_prakriya::Error;
+    /// # use vidyut_prakriya::dhatupatha::Dhatupatha;
+    /// let d = Dhatupatha::from_path_with_extras("dhatupatha.tsv", "extra-dhatus.tsv")?;
+    /// assert!(d.get("01.2000").is_some());
+    /// # Ok::<(), Error>(())
+    /// ```
+    pub fn from_path_with_extras(
+        path: impl AsRef<Path>,
+        extras_path: impl AsRef<Path>,
+    ) -> Result<Self> {
+        let mut ret = Self::from_path(path)?;
+        ret.0.extend(Self::from_path(extras_path)?.0);
+        ret.0.sort_by(|x, y| x.code.cmp(&y.code));
+        Ok(ret)
     }
 
     /// Loads a dhatupatha from a TSV string.
@@ -302,5 +316,40 @@ mod tests {
         assert_eq!(dhatu.gana().expect("ok"), Gana::Curadi);
         assert_eq!(dhatu.prefixes(), &vec!["AN"]);
         assert!(dhatu.sanadi().is_empty());
+    }
+
+    /// Writes a base dhatupatha and a sibling `extra-dhatus.tsv` into a fresh directory.
+    fn write_base_and_extras(name: &str) -> (std::path::PathBuf, std::path::PathBuf) {
+        let dir = std::env::temp_dir().join(format!("vidyut-{}-{name}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let base = dir.join("dhatupatha.tsv");
+        let extras = dir.join("extra-dhatus.tsv");
+        std::fs::write(&base, "code\tdhatu\tartha\n01.0001\tBU\tsattAyAm\n").unwrap();
+        std::fs::write(&extras, "code\tdhatu\tartha\n01.2000\tDrA\tgatO\n").unwrap();
+        (base, extras)
+    }
+
+    #[test]
+    fn from_path_ignores_sibling_extras() {
+        let (base, _) = write_base_and_extras("from-path");
+        let d = Dhatupatha::from_path(&base).unwrap();
+        std::fs::remove_dir_all(base.parent().unwrap()).unwrap();
+
+        assert!(d.get("01.0001").is_some());
+        assert!(d.get("01.2000").is_none());
+        assert_eq!(d.iter().count(), 1);
+    }
+
+    #[test]
+    fn from_path_with_extras_merges_both_files() {
+        let (base, extras) = write_base_and_extras("with-extras");
+        // Pass the files in reverse order to check that entries are sorted by code.
+        let d = Dhatupatha::from_path_with_extras(&extras, &base).unwrap();
+        std::fs::remove_dir_all(base.parent().unwrap()).unwrap();
+
+        let codes: Vec<_> = d.iter().map(|e| e.code()).collect();
+        assert_eq!(codes, vec!["01.0001", "01.2000"]);
+        assert!(d.get("01.2000").is_some());
     }
 }

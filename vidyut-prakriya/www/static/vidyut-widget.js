@@ -18,10 +18,13 @@
 // ---------------------------------------------
 //
 // - `lispz`: a link made by the demo. Or `lisp`: the expression in SLP1. Give one; `lispz` wins.
-// - `view`: `table` (default), `row`, `cell` or `derivation`.
+// - `view`: `table` (default), `row`, `cell` or `derivation`. An expression that names one vibhakti
+//   and vacana (or the like) has derivations but no table. `table` then shows the derivation of its
+//   form, or a list of the forms if there are several. For a samasa, it shows the vigraha-vakya and
+//   then the form or forms, each of which opens its derivation. `row` and `cell` need a table.
 // - `row`: a row label (`saptamI`) or a number (`7`). Needed by `row` and `cell`.
 // - `col`: a column label (`eka`) or a number (`1`). Needed by `cell`.
-// - `word`: a form (SLP1) of the table. For `derivation`. Without it, the form at `row` and `col`
+// - `word`: a form (SLP1) of the result. For `derivation`. Without it, the form at `row` and `col`
 //   is used, and without those the first form of the table.
 // - `rules`: how a step names its rule: `both` (default: the text of the sutra, vartika or other
 //   rule, and its number), `text` or `number`. A rule that has no text is shown by its number.
@@ -156,6 +159,17 @@ export function firstTable(result) {
     for (const block of result?.blocks || []) {
         for (const section of block.sections || []) {
             if (section.kind === "table" && section.table) return section.table;
+        }
+    }
+    return null;
+}
+
+// The derivations of a result that has no table, such as `(sup X puM caturTI eka)`. Null if it has
+// none.
+function listedDerivations(result) {
+    for (const block of result?.blocks || []) {
+        for (const section of block.sections || []) {
+            if (section.kind === "derivations" && section.derivations?.length > 0) return section.derivations;
         }
     }
     return null;
@@ -521,6 +535,7 @@ const STYLE = `
 .vw table.vw-prakriya tr.vw-dhatu td { background: var(--vt-dhatu-row, #f8fafc); padding: .5rem 1rem; font-size: 1.125rem; line-height: 1.75rem; font-weight: 600; }
 .vw table.vw-prakriya tr.vw-break td { background: var(--vt-break-row, #dfe8d2); height: 1.5rem; padding: 0 1rem; font-size: .875rem; font-weight: 600; color: var(--vt-break-fg, #3d4a2f); }
 .vw table.vw-prakriya tr.vw-final td { border-top: 1px solid var(--vt-line, #e2e8f0); padding: .5rem 1rem; font-size: 1.25rem; line-height: 1.75rem; font-weight: 700; }
+.vw .vw-forms { font-size: 1.25rem; line-height: 1.75rem; margin: .5rem 0; }
 .vw .vw-vigraha { margin: .5rem 0 1rem; }
 .vw .vw-vigraha-title { font-weight: 500; font-size: 1.25rem; line-height: 1.75rem; color: var(--vt-card-head-fg, #3b2f14); }
 .vw .vw-vigraha table { font-size: 1.25rem; line-height: 1.75rem; }
@@ -806,6 +821,29 @@ function renderDerivation(doc, derivation, opts, engine, show) {
     return wrap;
 }
 
+// The forms of a result that has no table, as links that open their derivations. A form that
+// repeats is numbered, so that its derivations can be told apart.
+function renderFormList(doc, derivations, show, onPick) {
+    const wrap = el(doc, "div", { className: "vw-forms" });
+    const seen = {};
+    derivations.forEach((d, k) => {
+        seen[d.text] = (seen[d.text] || 0) + 1;
+        const label = show(d.text) + (seen[d.text] > 1 ? ` (${seen[d.text]})` : "");
+        if (k > 0) wrap.appendChild(doc.createTextNode(" / "));
+        if (!onPick) {
+            wrap.appendChild(doc.createTextNode(label));
+            return;
+        }
+        const a = el(doc, "a", { href: "#", className: "vw-form", title: "Show the prakriya", text: label });
+        a.addEventListener("click", (event) => {
+            event.preventDefault();
+            onPick({ k });
+        });
+        wrap.appendChild(a);
+    });
+    return wrap;
+}
+
 // The vigraha-vakya of a samasa, one row for the samasa and one for each compound in it, as in the
 // Lisp tab. `steps` is the `vigraha` of the result; the block is null if it has none.
 export function renderVigraha(doc, steps, show) {
@@ -843,11 +881,39 @@ export function renderView(container, result, opts, engine, hooks = {}) {
     };
 
     const table = firstTable(result);
-    if (!table) return fail("This expression has no table of forms.");
+    const listed = table ? null : listedDerivations(result);
+    if (!table && (!listed || opts.view === "row" || opts.view === "cell")) {
+        return fail("This expression has no table of forms.");
+    }
 
     const onPick = opts.interactive ? hooks.onPick : undefined;
+    // A derivation, with the button back to the table or list that it was chosen from.
+    const derivationView = (derivation) => {
+        const content = renderDerivation(doc, derivation, opts, engine, show);
+        if (!opts.back || !hooks.onBack) return content;
+        const button = el(doc, "button", { type: "button", className: "vw-back", text: "\u00d7 " + show(derivation.text) });
+        button.addEventListener("click", hooks.onBack);
+        if (!hooks.backTarget) return el(doc, "div", {}, button, content);
+        // `.vw` carries the colors of the theme.
+        hooks.backTarget.appendChild(el(doc, "span", { className: "vw" }, button));
+        trackScheme(hooks.backTarget, opts.scheme);
+        return content;
+    };
     let content;
-    if (opts.view === "table") {
+    if (listed) {
+        const vigraha = opts.view === "table" ? renderVigraha(doc, result.vigraha, show) : null;
+        if (opts.view === "table" && (listed.length > 1 || vigraha)) {
+            content = renderFormList(doc, listed, show, onPick);
+            if (vigraha) content = el(doc, "div", {}, vigraha, content);
+        } else {
+            let k = opts.view === "derivation" ? (opts.pos?.k ?? 0) : 0;
+            if (opts.view === "derivation" && !opts.pos && opts.word) {
+                k = listed.findIndex((d) => d.text === opts.word);
+                if (k < 0) return fail(`The expression does not derive '${opts.word}'.`);
+            }
+            content = derivationView(listed[k]);
+        }
+    } else if (opts.view === "table") {
         content = renderTable(doc, table, table.rowLabels.map((_, i) => i), show, onPick);
         // The vigraha of a samasa comes before its table.
         const vigraha = renderVigraha(doc, result.vigraha, show);
@@ -866,18 +932,7 @@ export function renderView(container, result, opts, engine, hooks = {}) {
     } else {
         const picked = pickDerivation(table, opts);
         if (picked.error) return fail(picked.error);
-        content = renderDerivation(doc, picked.derivation, opts, engine, show);
-        if (opts.back && hooks.onBack) {
-            const button = el(doc, "button", { type: "button", className: "vw-back", text: "\u00d7 " + show(picked.derivation.text) });
-            button.addEventListener("click", hooks.onBack);
-            if (hooks.backTarget) {
-                // `.vw` carries the colors of the theme.
-                hooks.backTarget.appendChild(el(doc, "span", { className: "vw" }, button));
-                trackScheme(hooks.backTarget, opts.scheme);
-            } else {
-                content = el(doc, "div", {}, button, content);
-            }
-        }
+        content = derivationView(picked.derivation);
     }
     container.replaceChildren(el(doc, opts.view === "cell" ? "span" : "div", { className: "vw" }, content));
     trackScheme(container, opts.scheme);
@@ -907,9 +962,10 @@ export const VidyutWidget = {
             },
             onPick: ({ i, j, k }) => {
                 const table = firstTable(handle.result);
-                const word = table?.cells?.[i]?.[j]?.[k];
+                const word = table ? table.cells?.[i]?.[j]?.[k] : listedDerivations(handle.result)?.[k]?.text;
                 if (typeof current.onSelect === "function") {
-                    current.onSelect({ word, row: i + 1, col: j + 1 });
+                    // A form of a list has no row or column.
+                    current.onSelect(table ? { word, row: i + 1, col: j + 1 } : { word });
                 }
                 current = { ...current, _pos: { i, j, k }, _back: true };
                 handle.ready = show();

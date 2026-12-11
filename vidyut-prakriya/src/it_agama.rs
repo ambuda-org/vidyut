@@ -43,6 +43,7 @@ use crate::core::{Term, TermView};
 use crate::dhatu_gana as gana;
 use crate::it_samjna;
 use crate::sounds::{s, Set, AC, HAL, VAL};
+use crate::Rule::Anyatra;
 
 const VASH: Set = s(&["vaS"]);
 const UK: Set = s(&["uk"]);
@@ -653,6 +654,9 @@ fn run_valadau_ardhadhatuke_before_attva_for_term(ip: &mut ItPrakriya) -> Option
         //
         // Any li~w root not explictly included in 7.2.13 is also iT.
         ip.try_block("7.2.10");
+    } else if anga.has_tag(T::odit) && is_hacky_eka_ac(ip.p, ip.i_anga) && n.has_tag(T::Nistha) {
+        // This is for divAdi:qIN to make qIna, qInavAn
+        ip.try_block(Anyatra("mADavIya-DAtu-vfttiH,svAdizu pAWasAmarTyAdaniwatvaM nizWA (oditaSca 8.2.45),https://archive.org/details/madhaviya-dhatu-vritti-1964-sayanacarya/page/n461/mode/2up"));
     } else {
         ip.try_add("7.2.35");
     }

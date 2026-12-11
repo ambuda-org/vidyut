@@ -657,7 +657,7 @@ fn sutra_8_2_45() {
     let di = d("dI\\N", Divadi);
     assert_has_krdanta(&[], &di, Krt::kta, &["dIna"]);
     assert_has_krdanta(&[], &di, Krt::ktavatu, &["dInavat"]);
-    let qi = d("qI\\N", Divadi);
+    let qi = d("qIN", Divadi);
     assert_has_krdanta(&[], &qi, Krt::kta, &["qIna"]);
     assert_has_krdanta(&[], &qi, Krt::ktavatu, &["qInavat"]);
     let dhi = d("DI\\N", Divadi);

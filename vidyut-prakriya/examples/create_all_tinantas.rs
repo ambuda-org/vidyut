@@ -11,6 +11,8 @@
 //! Usage:
 //!
 //!     cargo run --release --example create_all_tinantas -- --output-scheme Devanagari
+//!
+//! Pass `--extra-dhatus` to include the dhatus in `data/extra-dhatus.tsv`.
 use clap::Parser;
 use serde::Serialize;
 use std::error::Error;
@@ -20,7 +22,7 @@ use vidyut_prakriya::args::{Lakara, Prayoga, Purusha, Sanadi, Tinanta, Vacana};
 use vidyut_prakriya::{Dhatupatha, Vyakarana};
 
 mod src_utils;
-use src_utils::find_src_root;
+use src_utils::{find_src_root, load_dhatupatha};
 
 /// Command line arguments.
 #[derive(Parser)]
@@ -34,6 +36,10 @@ struct Args {
     /// (Default: `Slp1`)
     #[arg(long)]
     output_scheme: Option<String>,
+
+    /// If set, also include the dhatus in `data/extra-dhatus.tsv`.
+    #[arg(long)]
+    extra_dhatus: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -141,12 +147,7 @@ fn main() {
         source_root.is_some(),
         "Could not find toplevel .git directory"
     );
-    let dhatupatha_path = source_root
-        .unwrap()
-        .as_path()
-        .join("vidyut-prakriya/data/dhatupatha.tsv");
-
-    let dhatus = match Dhatupatha::from_path(dhatupatha_path.as_path()) {
+    let dhatus = match load_dhatupatha(&source_root.unwrap(), args.extra_dhatus) {
         Ok(res) => res,
         Err(err) => {
             println!("{}", err);
