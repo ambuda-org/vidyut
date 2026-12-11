@@ -1373,7 +1373,14 @@ fn try_bhasya_for_index(p: &mut Prakriya, i: usize) -> Option<()> {
     } else if (bha_prati.has_antya(AA) || bha_prati.has_antya(II))
         && (taddhita || next.has_adi('I'))
     {
-        if next.has_u("SI") {
+        if next.has_tag(T::qit) && bha_prati.has_antya('a') {
+            // 6.4.143 (`Ti`) is the later rule and has the narrower scope, so it applies first.
+            // Applying 6.4.148 as well would cut the stem twice (`ek` of `eka` before `qatarac`).
+            p.run_at("6.4.143", bha_prati.end_non_empty()?, |t| {
+                op::ti("")(t);
+                t.add_tag(T::FlagTiLopaDone);
+            });
+        } else if next.has_u("SI") {
             // Pale, ...
             p.step(Varttika("6.4.148.1"));
         } else if bha.has_text_in(&["sUrya", "tizya", "agastya", "matsya"]) {
@@ -1479,9 +1486,15 @@ pub fn run_final(p: &mut Prakriya, i: usize) -> Option<()> {
     if n.has_tag(T::qit)
         && !p.get(i)?.is_agama()
         && !p.is_settled_pair(i)
+        && !p.get(i)?.has_tag(T::FlagTiLopaDone)
         && !p.has_next_non_empty(i, |t| t.is(A::maw))
     {
-        p.run_at("6.4.143", i, op::ti(""));
+        // Remember it, so that a later pass (for example, after a sup is added to a finished
+        // taddhitanta) does not cut the stem again (`kumud` -> `kum`).
+        p.run_at("6.4.143", i, |t| {
+            op::ti("")(t);
+            t.add_tag(T::FlagTiLopaDone);
+        });
     }
 
     Some(())

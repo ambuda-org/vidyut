@@ -106,7 +106,8 @@ fn try_matup_to_vatup(p: &mut Prakriya) -> Option<()> {
     for i in 1..p.terms().len() {
         let x = p.get(i - 1)?;
         let y = p.get(i)?;
-        if y.is(D::matup) {
+        // `qmatup` (kumudvat, naqvat, vetasvat) is also matup, but with the it-letter `q`.
+        if y.is(D::matup) || y.is(D::qmatup) {
             let mat_upadha = x.has_antya(MA) || x.has_upadha(MA);
             let yavadi = x.has_u_in(ganapatha::YAVADI_8);
             if mat_upadha && !yavadi {

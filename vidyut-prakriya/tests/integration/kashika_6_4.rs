@@ -2210,12 +2210,21 @@ fn sutra_6_4_142() {
     assert_has_sup_3s("viMSati", Stri, &["viMSatyA"]);
 }
 
-#[ignore]
 #[test]
 fn sutra_6_4_143() {
     assert_has_taddhita("kumuda", T::qmatup, &["kumudvat"]);
     assert_has_taddhita("naqa", T::qmatup, &["naqvat"]);
     assert_has_taddhita("vetasa", T::qmatup, &["vetasvat"]);
+
+    // The `Ti` is removed once, also when a sup follows.
+    for (stem, expected) in [
+        ("kumuda", "kumudvAn"),
+        ("naqa", "naqvAn"),
+        ("vetasa", "vetasvAn"),
+    ] {
+        let t = taddhitanta(stem, T::qmatup);
+        assert_has_sup_1s(&t, Pum, &[expected]);
+    }
     // TODO: others
     assert_has_taddhita("triMSat", T::qvun, &["triMSaka"]);
 }
