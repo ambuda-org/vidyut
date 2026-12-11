@@ -48,7 +48,15 @@ const CSS: &str = "  body { font-family: system-ui, sans-serif; margin: 1rem; }
   table.words { border-collapse: collapse; }
   table.words > * > tr > th, table.words > * > tr > td { border: 1px solid #bbb; padding: 4px 8px; vertical-align: top; text-align: left; }
   table.words > thead > tr > th { position: sticky; top: 0; background: #eee; z-index: 1; }
+  table.words > tbody > tr.open > td { background: #f3ead0; }
+  table.words > tbody > tr.panel > td { background: #fbf6e9; border-left: 4px solid #b9a36a; }
   div.prakriya { max-width: 60rem; }
+  div.prakriya table.vw-prakriya, div.prakriya .vw-vigraha table { background: #fff; }
+  /* The vigraha-vakya is smaller than the word below it, which is the link (1.25rem). */
+  div.prakriya .vw-vigraha-title, div.prakriya .vw-vigraha table { font-size: 1rem; line-height: 1.5rem; }
+  /* The button stays in view while a long derivation scrolls, below the header of the page. */
+  div.bar { position: sticky; top: 2.5rem; max-width: 60rem; text-align: right; }
+  button.close { background: #e6d9b8; color: #3b2f14; border: 1px solid #b9a36a; border-radius: 4px; padding: 2px 10px; cursor: pointer; }
   td.n { text-align: right; }
   td.dev { font-size: 1.1em; }
   td.bhasya { min-width: 12ch; }
@@ -59,11 +67,12 @@ const CSS: &str = "  body { font-family: system-ui, sans-serif; margin: 1rem; }
 const SCRIPT: &str = r##"import { VidyutWidget } from "./static/vidyut-widget.js";
 
 const words = document.querySelector("table.words");
-let open = null; // { panel, widget }
+let open = null; // { row, panel, widget }
 
 function close() {
   open?.widget.destroy();
   open?.panel.remove();
+  open?.row.classList.remove("open");
   open = null;
 }
 
@@ -75,24 +84,37 @@ words.addEventListener("click", (event) => {
   event.preventDefault();
 
   const row = link.closest("tr");
-  const again = open?.panel.previousElementSibling === row;
+  const again = open?.row === row;
   const top = row.getBoundingClientRect().top;
   close();
   if (!again) {
     const panel = document.createElement("tr");
+    panel.className = "panel";
     const cell = panel.appendChild(document.createElement("td"));
     cell.colSpan = row.cells.length;
+    const bar = cell.appendChild(document.createElement("div"));
+    bar.className = "bar";
+    const button = bar.appendChild(document.createElement("button"));
+    button.type = "button";
+    button.className = "close";
+    button.textContent = "Close \u00d7";
+    button.addEventListener("click", () => {
+      close();
+      // The button may be far below its row.
+      row.scrollIntoView({ block: "nearest" });
+    });
     const div = cell.appendChild(document.createElement("div"));
     div.className = "prakriya";
+    row.classList.add("open");
     row.after(panel);
-    open = { panel, widget: VidyutWidget.render(div, { lispz, scheme: "light" }) };
+    open = { row, panel, widget: VidyutWidget.render(div, { lispz, scheme: "light" }) };
   }
   // Closing a panel above this row would move the row. Keep it where it was.
   window.scrollBy(0, row.getBoundingClientRect().top - top);
 });
 
 document.querySelector("#help").textContent =
-  "Click a word to see its derivation below it, and again to close it. Cmd-click or Ctrl-click opens the Advanced tab.";
+  "Click a word to see its derivation below it. Click it again, or Close, to close it. Cmd-click or Ctrl-click opens the Advanced tab.";
 "##;
 
 struct Options {
