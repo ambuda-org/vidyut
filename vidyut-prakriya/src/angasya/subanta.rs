@@ -816,7 +816,8 @@ fn try_agamas_for_aluk_members(p: &mut Prakriya) -> Option<()> {
         if is_sarvanama {
             op::add_agama("7.1.52", p, i_sup, A::suw);
         } else if is_hrasva_etc || is_zat {
-            let rule = if is_hrasva_etc { "7.1.54" } else { "7.1.55" };
+            // 7.1.55 is later than 7.1.54 and so wins for a short zaw-stem such as `kati`.
+            let rule = if is_zat { "7.1.55" } else { "7.1.54" };
             op::add_agama(rule, p, i_sup, A::nuw);
 
             let anga = p.get(i_anga)?;
@@ -901,12 +902,14 @@ pub fn run_before_stritva(p: &mut Prakriya) -> Option<()> {
             if ends_in_sarvanama(&anga) {
                 // sarvezAm, ...
                 op::add_agama("7.1.52", p, i_v, A::suw);
+            } else if anga.has_tag(T::zaw) || anga.has_u_in(&["tri", "catur"]) {
+                // zaRRAm, katInAm, ...
+                //
+                // 7.1.55 is later than 7.1.54 and so wins for a short zaw-stem such as `kati`.
+                op::add_agama("7.1.55", p, i_v, A::nuw);
             } else if anga.is_hrasva() || anga.has_tag(T::Nadi) || anga.last().is_aap_pratyaya() {
                 // vfkzARAm, ...
                 op::add_agama("7.1.54", p, i_v, A::nuw);
-            } else if anga.has_tag(T::zaw) || anga.has_u_in(&["tri", "catur"]) {
-                // zaRRAm, ...
-                op::add_agama("7.1.55", p, i_v, A::nuw);
             }
         }
     }
