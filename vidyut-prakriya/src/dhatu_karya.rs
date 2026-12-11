@@ -146,7 +146,7 @@ fn try_run_gana_sutras(p: &mut Prakriya, i: usize) -> Option<()> {
     let dhatu = p.get(i)?;
     if is_divadi {
         if dhatu.has_u_in(&[
-            "zUN", "dUN", "dI\\N", "qI\\N", "DI\\N", "mI\\N", "rI\\N", "lI\\N", "vrI\\N",
+            "zUN", "dUN", "dI\\N", "qIN", "DI\\N", "mI\\N", "rI\\N", "lI\\N", "vrI\\N",
         ]) {
             // sUna, dUna, dIna, ...
             p.add_tag_at(DP("04.0162"), i, T::odit);

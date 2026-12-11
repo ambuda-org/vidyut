@@ -5,7 +5,7 @@ use std::error::Error;
 use vidyut_prakriya::args::*;
 use vidyut_prakriya::{Dhatupatha, Prakriya, Vyakarana};
 mod src_utils;
-use src_utils::find_src_root;
+use src_utils::{find_src_root, load_dhatupatha};
 
 #[derive(Parser)]
 #[command(author, version, about)]
@@ -28,6 +28,10 @@ struct Args {
     vibhakti: Option<Vibhakti>,
     #[arg(long)]
     linga: Option<Linga>,
+
+    /// If set, also include the dhatus in `data/extra-dhatus.tsv`.
+    #[arg(long)]
+    extra_dhatus: bool,
 }
 
 /// Prints the `prakriyas` provided.
@@ -80,12 +84,7 @@ fn main() {
         source_root.is_some(),
         "Could not find toplevel .git directory"
     );
-    let dhatupatha_path = source_root
-        .unwrap()
-        .as_path()
-        .join("vidyut-prakriya/data/dhatupatha.tsv");
-
-    let dhatupatha = match Dhatupatha::from_path(dhatupatha_path.as_path()) {
+    let dhatupatha = match load_dhatupatha(&source_root.unwrap(), args.extra_dhatus) {
         Ok(res) => res,
         Err(err) => {
             println!("{}", err);
