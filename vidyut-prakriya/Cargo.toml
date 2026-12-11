@@ -41,6 +41,11 @@ vidyut-lipi = { path = "../vidyut-lipi" }
 default = ["serde"]
 serde = []
 
+# Lives with the other Vishnu Sahasranama files, so it has to be declared.
+[[example]]
+name = "make_vishnu_html"
+path = "scripts/vishnu/make_vishnu_html.rs"
+
 [[bench]]
 name = "microbenchmarks"
 harness = false
