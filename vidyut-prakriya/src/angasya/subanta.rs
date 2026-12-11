@@ -683,6 +683,8 @@ fn try_pratipadika_guna(p: &mut Prakriya, i_anga: usize, i: usize) -> Option<()>
         if anga.has_tag(T::Ghi)
             && sup.has_tag(T::Nit)
             && (anga.has_antya('i') || anga.has_antya('u'))
+            // `bahu` was marked as ghi before its strI-pratyaya (4.1.45) was added.
+            && !p.has(i_anga + 1, |t| t.is_stri_pratyaya())
         {
             // agnaye, agneH
             let sub = al::to_guna(anga.antya()?)?;
@@ -733,7 +735,9 @@ fn try_ni_adesha(p: &mut Prakriya, i_anga: usize, i: usize) -> Option<()> {
         let nadi_nyap = anga.has_tag_in(&[T::Nadi, T::StriNyap])
             || p.has(i_anga + 1, |t| t.is(S::wAp))
             || after_aap;
-        let it_ut = anga.has_antya('i') || anga.has_antya('u');
+        // `bahu` was marked as ghi before its strI-pratyaya (4.1.45) was added.
+        let it_ut = (anga.has_antya('i') || anga.has_antya('u'))
+            && !p.has(i_anga + 1, |t| t.is_stri_pratyaya());
         if it_ut {
             if anga.has_tag(T::Nadi) {
                 op::adesha("7.3.117", p, i, "Am");
@@ -812,7 +816,8 @@ fn try_agamas_for_aluk_members(p: &mut Prakriya) -> Option<()> {
         if is_sarvanama {
             op::add_agama("7.1.52", p, i_sup, A::suw);
         } else if is_hrasva_etc || is_zat {
-            let rule = if is_hrasva_etc { "7.1.54" } else { "7.1.55" };
+            // 7.1.55 is later than 7.1.54 and so wins for a short zaw-stem such as `kati`.
+            let rule = if is_zat { "7.1.55" } else { "7.1.54" };
             op::add_agama(rule, p, i_sup, A::nuw);
 
             let anga = p.get(i_anga)?;
@@ -897,12 +902,14 @@ pub fn run_before_stritva(p: &mut Prakriya) -> Option<()> {
             if ends_in_sarvanama(&anga) {
                 // sarvezAm, ...
                 op::add_agama("7.1.52", p, i_v, A::suw);
+            } else if anga.has_tag(T::zaw) || anga.has_u_in(&["tri", "catur"]) {
+                // zaRRAm, katInAm, ...
+                //
+                // 7.1.55 is later than 7.1.54 and so wins for a short zaw-stem such as `kati`.
+                op::add_agama("7.1.55", p, i_v, A::nuw);
             } else if anga.is_hrasva() || anga.has_tag(T::Nadi) || anga.last().is_aap_pratyaya() {
                 // vfkzARAm, ...
                 op::add_agama("7.1.54", p, i_v, A::nuw);
-            } else if anga.has_tag(T::zaw) || anga.has_u_in(&["tri", "catur"]) {
-                // zaRRAm, ...
-                op::add_agama("7.1.55", p, i_v, A::nuw);
             }
         }
     }

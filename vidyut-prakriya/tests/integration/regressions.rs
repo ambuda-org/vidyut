@@ -1030,3 +1030,43 @@ fn mit_dhatu_with_nic_hrasva_and_vrddhi() {
     assert_has_sup_1s(&kzapin, Pum, &["kzApI"]);
     assert_has_tip(&[], &kzE, Lat, &["kzapayati"]);
 }
+
+#[test]
+#[allow(non_snake_case)]
+fn nistha_is_asiddha_in_a_namadhatu() {
+    // `na` of 8.2.44 is asiddha for 7.4.33, which must see `lUta` and give `lUtI`.
+    let lUna = Pratipadika::from(krdanta(&[], &d("lUY", Kryadi), Krt::kta));
+    assert_has_tip(&[], &kyac(lUna.clone()), Lat, &["lUnIyati"]);
+
+    let tinanta = Tinanta::builder()
+        .dhatu(kyac(lUna))
+        .lakara(Lakara::Lat)
+        .prayoga(Prayoga::Kartari)
+        .purusha(Purusha::Prathama)
+        .vacana(Vacana::Eka)
+        .build()
+        .expect("ok");
+    let prakriyas = Vyakarana::new().derive_tinantas(&tinanta);
+    assert!(!prakriyas.is_empty());
+    for p in prakriyas {
+        let position = |code| p.history().iter().position(|s| s.rule().code() == code);
+        assert!(position("7.4.33").expect("ok") < position("8.2.44").expect("ok"));
+    }
+
+    // Each optional form of the base reaches the namadhatu.
+    let klishta = Pratipadika::from(krdanta(&[], &d("kliSU~", Kryadi), Krt::kta));
+    assert_has_tip(&[], &kyac(klishta), Lat, &["kliSitIyati", "klizwIyati"]);
+}
+
+#[test]
+#[allow(non_snake_case)]
+fn namadhatu_of_a_krdanta_with_a_pada_or_no_derivation() {
+    // `Satf` replaces a parasmaipada lakara, so the ubhayapada `lUY` still gives `lunan`.
+    let lunat = Pratipadika::from(krdanta(&[], &d("lUY", Kryadi), Krt::Satf));
+    assert_has_tip(&[], &kyac(lunat), Lat, &["lunatyati"]);
+
+    // `yat` does not follow a consonant-final dhatu, so there is nothing to derive. The
+    // namadhatu must give no forms and must not panic.
+    let pacya = Pratipadika::from(krdanta(&[], &d("qupa\\ca~^z", Bhvadi), Krt::yat));
+    assert_has_tip(&[], &kyac(pacya), Lat, &[]);
+}

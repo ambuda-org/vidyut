@@ -22,8 +22,8 @@ fn is_tiya(t: &Term) -> bool {
 }
 
 fn is_dati(t: &Term) -> bool {
-    // HACK: hard-coded.
-    t.is_any_phit(&["kati"])
+    // Either `kati` derived with qati (5.2.41), or `kati` given as a basic pratipadika.
+    t.is(D::qati) || t.is_any_phit(&["kati"])
 }
 
 /// Runs rules that define pragrhya.
@@ -152,7 +152,7 @@ fn try_run_for_pratipadika_at_index(p: &mut Prakriya, i: usize) -> Option<()> {
         || is_dati(prati)
         || prati.is_any_phit(LAUKIKA_SANKHYA)
     {
-        // TODO: vatu, qati
+        // TODO: vatu
         p.add_tag_at("1.1.23", i, T::Sankhya);
         let prati = p.get(i)?;
         if prati.has_antya('z') || prati.has_antya('n') || is_dati(prati) {
@@ -161,6 +161,11 @@ fn try_run_for_pratipadika_at_index(p: &mut Prakriya, i: usize) -> Option<()> {
             // "eka" and "dvi" are Sarvanama also
             // NOTE: Overgenerates for vacana. Filtering may be done on the output.
             p.add_tag_at("1.1.23", i, T::Sarvanama);
+        }
+        // A sankhya such as `viMSati` or `bahu` is also nadI or ghi.
+        let prati = p.get(i)?;
+        if i_u && !prati.is_any_phit(gana::SARVADI) {
+            try_run_ghi_nadi_rules(p, i);
         }
     } else if prati.is_any_phit(PRATHAMA_ADI) && jasi {
         // praTamAH, praTame, ...
@@ -188,68 +193,81 @@ fn try_run_for_pratipadika_at_index(p: &mut Prakriya, i: usize) -> Option<()> {
             p.add_tag_at("1.1.27", i, T::Sarvanama);
         }
     } else if i_u || ii_uu {
-        let i_sup = p.find_next_where(i, |t| t.is_sup() && !t.is_lupta())?;
-        let sup = p.get(i_sup)?;
+        try_run_ghi_nadi_rules(p, i);
+    }
 
-        // iyan-uvan are defined in 6.4.77 (Snu-dhAtu-bhruvAm) -- only dhAtu and bhrU apply here.
-        //
-        // A samasa (or an upapada-samasa krdanta) that ends in such a word is not iyan-uvan-sthana
-        // by itself (for example, `punarBU` is nadI by 1.4.3.1, and so `punarBu` in the sambuddhi).
-        let iyan_uvan_astri = (prati.has_text("BrU") || prati.is_dhatu())
-            && !prati.has_text("strI")
-            && !(prati.is_dhatu() && p.terms().iter().any(|t| t.is_samasa()));
-        let stri_linga = p.has_tag(PT::Stri);
+    Some(())
+}
 
-        // default: nadI
-        // not: iyan-uvan-astrI
-        //   optional: for Am
-        // optional: iyan-uvan-astri and hrasva
-        // if option declined and short and not sakhi: ghi
+/// Runs rules that give the `nadI` and `Ghi` samjnas to a stem that ends in an `i` or `u` sound.
+fn try_run_ghi_nadi_rules(p: &mut Prakriya, i: usize) -> Option<()> {
+    use op::add_tag;
 
-        let mut decided = false;
-        if stri_linga && (iyan_uvan_astri || i_u) && sup.has_tag(T::Nit) {
-            decided = p.optional_add_tag_at("1.4.6", i_sup - 1, T::Nadi);
-        }
+    let prati = p.get(i)?;
+    let ii_uu = prati.has_antya('I') || prati.has_antya('U');
+    let i_u = prati.has_antya('i') || prati.has_antya('u');
 
-        let prati = p.get(i)?;
-        let sup = p.get(i_sup)?;
-        if i_u && !decided && !(prati.has_text("saKi") && !prati.is_samasa()) {
-            if prati.has_text("pati") {
-                if prati.is_samasa() {
-                    p.add_tag_at("1.4.8", i, T::Ghi);
-                }
-            } else {
-                p.add_tag_at("1.4.7", i, T::Ghi);
+    let i_sup = p.find_next_where(i, |t| t.is_sup() && !t.is_lupta())?;
+    let sup = p.get(i_sup)?;
+
+    // iyan-uvan are defined in 6.4.77 (Snu-dhAtu-bhruvAm) -- only dhAtu and bhrU apply here.
+    //
+    // A samasa (or an upapada-samasa krdanta) that ends in such a word is not iyan-uvan-sthana
+    // by itself (for example, `punarBU` is nadI by 1.4.3.1, and so `punarBu` in the sambuddhi).
+    let iyan_uvan_astri = (prati.has_text("BrU") || prati.is_dhatu())
+        && !prati.has_text("strI")
+        && !(prati.is_dhatu() && p.terms().iter().any(|t| t.is_samasa()));
+    let stri_linga = p.has_tag(PT::Stri);
+
+    // default: nadI
+    // not: iyan-uvan-astrI
+    //   optional: for Am
+    // optional: iyan-uvan-astri and hrasva
+    // if option declined and short and not sakhi: ghi
+
+    let mut decided = false;
+    if stri_linga && (iyan_uvan_astri || i_u) && sup.has_tag(T::Nit) {
+        decided = p.optional_add_tag_at("1.4.6", i_sup - 1, T::Nadi);
+    }
+
+    let prati = p.get(i)?;
+    let sup = p.get(i_sup)?;
+    if i_u && !decided && !(prati.has_text("saKi") && !prati.is_samasa()) {
+        if prati.has_text("pati") {
+            if prati.is_samasa() {
+                p.add_tag_at("1.4.8", i, T::Ghi);
             }
-        } else if ii_uu && !decided {
-            if iyan_uvan_astri {
-                if sup.is(Sup::Am) && stri_linga {
-                    p.optional_add_tag_at("1.4.5", i_sup - 1, T::Nadi);
-                } else {
-                    // "he SrIH", "he BrUH", but "he stri"
-                    p.step("1.4.4");
-                }
+        } else {
+            p.add_tag_at("1.4.7", i, T::Ghi);
+        }
+    } else if ii_uu && !decided {
+        if iyan_uvan_astri {
+            if sup.is(Sup::Am) && stri_linga {
+                p.optional_add_tag_at("1.4.5", i_sup - 1, T::Nadi);
             } else {
-                // Base case
-                if p.has_tag(PT::Stri) {
-                    // Nitya Strilinga vachinah
-                    //
-                    // `su + DI` (su + DyE + kvip) takes nadI only optionally, so that it has both
-                    // `suDiyE` and `suDiye`.
-                    let is_su_dhi = p.has(i, |t| t.is_dhatu() && t.has_text("DI"))
-                        && p.has_prev_non_empty(i, |t| t.has_text("su"));
-                    if is_su_dhi {
-                        p.optional_add_tag_at("1.4.3", i_sup - 1, T::Nadi);
-                    } else {
-                        p.add_tag_at("1.4.3", i_sup - 1, T::Nadi);
-                    }
-                } else if p.has_tag(PT::Bahuvrihi) {
-                    // Prathamalinga grahanam .. for eg. bahushreyasI
-                    p.run_at(Varttika("1.4.3.1"), i_sup - 1, add_tag(T::Nadi));
-                } else if prati.has_tag(T::Stri) {
-                    // Prathamalinga grahanam .. for eg. kumarI + kyac + kvip
-                    p.run_at(Varttika("1.4.3.1"), i, add_tag(T::Nadi));
+                // "he SrIH", "he BrUH", but "he stri"
+                p.step("1.4.4");
+            }
+        } else {
+            // Base case
+            if p.has_tag(PT::Stri) {
+                // Nitya Strilinga vachinah
+                //
+                // `su + DI` (su + DyE + kvip) takes nadI only optionally, so that it has both
+                // `suDiyE` and `suDiye`.
+                let is_su_dhi = p.has(i, |t| t.is_dhatu() && t.has_text("DI"))
+                    && p.has_prev_non_empty(i, |t| t.has_text("su"));
+                if is_su_dhi {
+                    p.optional_add_tag_at("1.4.3", i_sup - 1, T::Nadi);
+                } else {
+                    p.add_tag_at("1.4.3", i_sup - 1, T::Nadi);
                 }
+            } else if p.has_tag(PT::Bahuvrihi) {
+                // Prathamalinga grahanam .. for eg. bahushreyasI
+                p.run_at(Varttika("1.4.3.1"), i_sup - 1, add_tag(T::Nadi));
+            } else if prati.has_tag(T::Stri) {
+                // Prathamalinga grahanam .. for eg. kumarI + kyac + kvip
+                p.run_at(Varttika("1.4.3.1"), i, add_tag(T::Nadi));
             }
         }
     }

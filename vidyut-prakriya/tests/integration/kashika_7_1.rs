@@ -260,6 +260,11 @@ fn sutra_7_1_22() {
     assert_has_sup_1p("saptan", Pum, &["sapta"]);
     assert_has_sup_1p("navan", Pum, &["nava"]);
     assert_has_sup_1p("daSan", Pum, &["daSa"]);
+
+    // `kati` derived with qati (5.2.41), not just as a basic pratipadika.
+    let kati = taddhitanta("kim", T::qati);
+    assert_has_sup_1p(&kati, Pum, &["kati"]);
+    assert_has_sup_2p(&kati, Pum, &["kati"]);
 }
 
 #[test]
@@ -440,6 +445,16 @@ fn sutra_7_1_55() {
     assert_has_sup_6p("navan", Pum, &["navAnAm"]);
     assert_has_sup_6p("daSan", Pum, &["daSAnAm"]);
     assert_has_sup_6p("catur", Pum, &["caturRAm"]);
+
+    // `kati` is short but also zaw, and 7.1.55 (the later rule) is the one that applies.
+    let kati = taddhitanta("kim", T::qati);
+    assert_has_sup_6p(&kati, Pum, &["katInAm"]);
+    let args = Subanta::new(Pratipadika::from(kati), Pum, Vibhakti::Sasthi, Vacana::Bahu);
+    for p in Tester::default().derive_subantas(&args) {
+        let codes: Vec<_> = p.history().iter().map(|s| s.rule().code()).collect();
+        assert!(codes.contains(&"7.1.55"));
+        assert!(!codes.contains(&"7.1.54"));
+    }
 }
 
 #[test]

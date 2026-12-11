@@ -98,6 +98,14 @@ fn sutra_1_4_7() {
     assert_has_sup_4s("vAyu", Pum, &["vAyave"]);
     assert_has_sup_4s("kfti", Stri, &["kftyE", "kftaye"]);
     assert_has_sup_4s("Denu", Stri, &["DenvE", "Denave"]);
+    // A sankhya is ghi too.
+    assert_has_sup_4s("viMSati", Stri, &["viMSatyE", "viMSataye"]);
+    assert_has_sup_5s("saptati", Stri, &["saptatyAH", "saptateH"]);
+    assert_has_sup_6s("zazwi", Stri, &["zazwyAH", "zazweH"]);
+    assert_has_sup_6s("bahu", Pum, &["bahoH"]);
+    // No guNa before the NIz of 4.1.45.
+    assert_has_sup_4s("bahu", Stri, &["bahvyE", "bahvE", "bahave"]);
+    assert_has_sup_7s("bahu", Stri, &["bahvyAm", "bahvAm", "bahO"]);
     // asaKi
     assert_has_sup_3s("saKi", Pum, &["saKyA"]);
     assert_has_sup_4s("saKi", Pum, &["saKye"]);
