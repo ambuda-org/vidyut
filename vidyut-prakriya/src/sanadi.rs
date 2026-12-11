@@ -380,7 +380,7 @@ pub fn try_create_namadhatu(p: &mut Prakriya, dhatu: &Namadhatu) -> Option<()> {
             if can_defer_tripadi(dhatu, krdanta) {
                 crate::ashtadhyayi::prepare_pratipadika(p, dhatu.pratipadika()).ok()?;
             } else {
-                pratipadika_karya::add_krdanta(p, krdanta);
+                pratipadika_karya::add_krdanta(p, krdanta)?;
             }
         }
         _ => panic!("Unsupported type for namadhatu"),

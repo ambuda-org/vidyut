@@ -1057,3 +1057,16 @@ fn nistha_is_asiddha_in_a_namadhatu() {
     let klishta = Pratipadika::from(krdanta(&[], &d("kliSU~", Kryadi), Krt::kta));
     assert_has_tip(&[], &kyac(klishta), Lat, &["kliSitIyati", "klizwIyati"]);
 }
+
+#[test]
+#[allow(non_snake_case)]
+fn namadhatu_of_a_krdanta_with_a_pada_or_no_derivation() {
+    // `Satf` replaces a parasmaipada lakara, so the ubhayapada `lUY` still gives `lunan`.
+    let lunat = Pratipadika::from(krdanta(&[], &d("lUY", Kryadi), Krt::Satf));
+    assert_has_tip(&[], &kyac(lunat), Lat, &["lunatyati"]);
+
+    // `yat` does not follow a consonant-final dhatu, so there is nothing to derive. The
+    // namadhatu must give no forms and must not panic.
+    let pacya = Pratipadika::from(krdanta(&[], &d("qupa\\ca~^z", Bhvadi), Krt::yat));
+    assert_has_tip(&[], &kyac(pacya), Lat, &[]);
+}

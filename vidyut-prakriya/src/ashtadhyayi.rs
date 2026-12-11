@@ -291,6 +291,13 @@ fn prepare_krdanta(p: &mut Prakriya, args: &Krdanta) -> Result<()> {
             match args.krt() {
                 Krt::Base(BaseKrt::kvasu) => p.add_tag(PT::Parasmaipada),
                 Krt::Base(BaseKrt::kAnac) => p.add_tag(PT::Atmanepada),
+                // `Satf` replaces a parasmaipada lakara, so an ubhayapada dhatu must not fork into
+                // atmanepada. (In the karmani, `Satf` gives no forms.)
+                Krt::Base(BaseKrt::Satf)
+                    if args.prayoga().unwrap_or(Prayoga::Kartari) == Prayoga::Kartari =>
+                {
+                    p.add_tag(PT::Parasmaipada)
+                }
                 _ => {}
             }
         }

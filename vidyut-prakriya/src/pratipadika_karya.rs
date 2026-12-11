@@ -42,11 +42,16 @@ pub fn add_basic(p: &mut Prakriya, basic: &BasicPratipadika) {
     }
 }
 
-pub fn add_krdanta(p0: &mut Prakriya, p1: &Box<Krdanta>) {
-    let result = ashtadhyayi::derive_krdanta(p0.clone(), p1).expect("krdanta should derive");
+/// Derives the krdanta and adds it to `p0` as a pratipadika.
+///
+/// Returns `None` if the krdanta does not derive (for example, `yat` after a consonant-final
+/// dhatu), so that the caller can abort instead of crashing.
+pub fn add_krdanta(p0: &mut Prakriya, p1: &Box<Krdanta>) -> Option<()> {
+    let result = ashtadhyayi::derive_krdanta(p0.clone(), p1).ok()?;
     p0.push(Term::make_pratipadika(result.text().as_str()));
     p0.history_extend(result.history());
-    p0.debug("=== Use derived Krdanta as Pratipadika (prakriya merge) ----")
+    p0.debug("=== Use derived Krdanta as Pratipadika (prakriya merge) ----");
+    Some(())
 }
 
 /// Runs rurles specific to napumsaka-pratipadikas.
