@@ -2206,7 +2206,8 @@ fn sutra_6_4_142() {
     // TODO: assert_has_taddhitanta("viMSati", T::waq, &["viMSa"]);
 
     // qiti?
-    assert_has_sup_3s("viMSati", Pum, &["viMSatyA"]);
+    // `viMSati` is feminine, whatever it counts.
+    assert_has_sup_3s("viMSati", Stri, &["viMSatyA"]);
 }
 
 #[ignore]

@@ -260,6 +260,11 @@ fn sutra_7_1_22() {
     assert_has_sup_1p("saptan", Pum, &["sapta"]);
     assert_has_sup_1p("navan", Pum, &["nava"]);
     assert_has_sup_1p("daSan", Pum, &["daSa"]);
+
+    // `kati` derived with qati (5.2.41), not just as a basic pratipadika.
+    let kati = taddhitanta("kim", T::qati);
+    assert_has_sup_1p(&kati, Pum, &["kati"]);
+    assert_has_sup_2p(&kati, Pum, &["kati"]);
 }
 
 #[test]
