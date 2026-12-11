@@ -152,14 +152,21 @@
     <div x-show="!activeDhatu">
       <p class="my-4">Click on a dhatu to see its forms. Click on a form to see its prakriya.</p>
       <input type="text" x-model="dhatuFilter" class="w-full border p-1 my-2"
-        placeholder="Type query (भू, BU, etc.)"/>
+        placeholder="Type a dhatu (भू, BU, bhU, bhū), its meaning, or a code (1.1, 6.)"/>
+      <p class="text-sm text-vt-fg-soft my-1" aria-live="polite" x-text="dhatuSummary()"></p>
       <ol>
-        <template x-for="d in filteredDhatus()">
+        <template x-for="r in dhatuResults()" :key="r.dhatu.code + r.dhatu.aupadeshika">
           <li class="my-1">
-            <a href="#" @click.prevent="setActiveDhatu(d.code)" class="block hover:bg-vt-step-hover p-1 text-lg">
-              <span class="bg-vt-head-bg text-vt-fg-soft rounded p-1" x-text="deva(d.code).replaceAll('।', '.')"></span>
-              <span class="text-vt-changed" x-text="deva(d.aupadeshika)"></span>
-              <span class="text-vt-fg-soft" x-text="deva(d.artha)"></span>
+            <a href="#" @click.prevent="setActiveDhatu(r.dhatu.code)" class="block hover:bg-vt-step-hover p-1 text-lg">
+              <span class="bg-vt-head-bg text-vt-fg-soft rounded p-1"
+                :class="dhatuMatched(r, 'code') ? 'font-bold underline' : ''"
+                x-text="deva(r.dhatu.code).replaceAll('।', '.')"></span>
+              <span class="text-vt-changed"
+                :class="dhatuMatched(r, 'dhatu') ? 'font-bold underline' : ''"
+                x-text="deva(r.dhatu.aupadeshika)"></span>
+              <span class="text-vt-fg-soft"
+                :class="dhatuMatched(r, 'artha') ? 'font-bold underline' : ''"
+                x-text="deva(r.dhatu.artha)"></span>
             </a>
           </li>
         </template>
