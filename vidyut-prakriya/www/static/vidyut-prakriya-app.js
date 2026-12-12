@@ -18,7 +18,7 @@
  *   hacky way if that fixes the problem.
  */
 
-import { ALWAYS_SHOWN_SUTRAS, elidedHtml, isAlwaysShownStep, samjnaHtml, stepRows, termsToShow, toggleSamjnas, withArthaHighlight } from './lisp-steps.js';
+import { ALWAYS_SHOWN_SUTRAS, boxSeparator, elidedHtml, isAlwaysShownStep, samjnaHtml, stepRows, termGroups, termsToShow, toggleSamjnas, withArthaHighlight } from './lisp-steps.js';
 import { VidyutWidget } from './vidyut-widget.js';
 import { groupKrdantas, krdantaSubantaLinks, subantaLinkKey } from './krdanta-subantas.js';
 import { PADA_LABELS, PREVIEW_KRTS, UNADI_PRATYAYAS, defaultOpenSections, krdantaPreview, lakaraClass, tinantaHeadClass, tinantaTableClass, TINANTA_TABLE, TINANTA_CELL, unadiLabel, withOpen } from './dhatu-page.js';
@@ -931,13 +931,21 @@ const App = () => ({
             this.krdantaSubantaClose();
             return;
         }
-        // The widget of the row that was open is made again when the new one is drawn.
-        this.krdantaSubantaClose();
+        // A form of the row that is already open keeps its place under the row, so the panel is
+        // not drawn again: its widget is given the new expression instead. For another row the
+        // widget of the row that was open is made again when the new one is drawn.
+        const sameRow = this.krdantaSubantaIn(title) && krdantaHandle !== null;
+        if (!sameRow) {
+            this.krdantaSubantaClose();
+        }
         this.krdantaSubanta = {
             title,
             key: subantaLinkKey(title, padaIndex, link.linga, form),
             lisp: link.lisp,
         };
+        if (sameRow) {
+            this.krdantaSubantaRender();
+        }
     },
 
     // Shows the open subanta in `container`, or in the widget that is open if there is no container.
@@ -1399,16 +1407,10 @@ const App = () => ({
     },
 
     renderStepResult(step) {
-        let res = "";
-        // Traditional prakriyas leave out elided terms, so show one only when it is elided or gains
-        // a samjna.
-        termsToShow(step).forEach(term => {
-            if (res.length !== 0) {
-                res += ' <span class="text-sm text-vt-faint">+</span> ';
-            }
+        // The html of one term, with its samjnas.
+        const termHtml = term => {
             if (term.text.length === 0) {
-                res += elidedHtml(term, t => this.devaNoSvara(t)) + samjnaHtml(term, name => this.devaNoSvara(name));
-                return;
+                return elidedHtml(term, t => this.devaNoSvara(t)) + samjnaHtml(term, name => this.devaNoSvara(name));
             }
             let text = this.devaNoSvara(term.text);
             if (term.wasChanged) {
@@ -1422,9 +1424,21 @@ const App = () => ({
                     text = `<span class="text-vt-info">${x.text} ${x.supporting_info}</span>`
                 }
             }
-            res += text + samjnaHtml(term, name => this.devaNoSvara(name));
-        })
-        return res;
+            return text + samjnaHtml(term, name => this.devaNoSvara(name));
+        };
+        // Traditional prakriyas leave out elided terms, so show one only when it is elided or gains
+        // a samjna. A term and its Aadesha share a box; the groups are joined by a plus.
+        const plus = '<span class="text-sm text-vt-plus" style="margin: 0 var(--vt-plus-gap, .5em)">+</span>';
+        return termGroups(termsToShow(step)).map(group => {
+            const parts = group.map(termHtml);
+            if (group.length === 1) {
+                return parts[0];
+            }
+            return '<span class="vt-aadesha-box" style="display: inline-block; border: 1px solid var(--vt-box, #94a3b8); border-radius: .3rem; padding: 0 .35em">'
+                + parts.map((html, k) => k === 0 ? html : (boxSeparator(group[k - 1], group[k]) === 'dot'
+                    ? '<span class="text-vt-faint" style="margin: 0 .2em" aria-hidden="true">\u00b7</span>'
+                    : '<span style="margin-left: .35em"></span>') + html).join('') + '</span>';
+        }).join(plus);
     },
 
     /// Create all tinantas allowed by the given `args`.

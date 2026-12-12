@@ -52,7 +52,7 @@
 // - `onSelect`: a function that is called with `{ word, row, col }` (the row and column are
 //   1-based) when a form is chosen with the mouse. It only tells; the widget still opens the form.
 
-import { stepRows, termsToShow } from "./lisp-steps.js";
+import { boxSeparator, stepRows, termGroups, termsToShow } from "./lisp-steps.js";
 
 // Theming
 // -------
@@ -504,7 +504,10 @@ const STYLE = `
 .vw th { background: var(--vt-head-bg, #f1f5f9); }
 .vw .vw-rowlabel { background: var(--vt-rowlabel-bg, #f8fafc); color: var(--vt-rowlabel-fg, #334155); }
 .vw .vw-changed { color: var(--vt-changed, #b91c1c); }
-.vw .vw-plus { color: var(--vt-faint, #9ca3af); font-size: .875rem; }
+.vw .vw-plus { color: var(--vt-plus, #4b5563); font-size: .875rem; margin: 0 var(--vt-plus-gap, .5em); }
+.vw .vw-box { display: inline-block; border: 1px solid var(--vt-box, #94a3b8); border-radius: .3rem; padding: 0 .35em; }
+.vw .vw-gap { display: inline-block; width: .35em; }
+.vw .vw-dot { color: var(--vt-faint, #9ca3af); margin: 0 .2em; }
 .vw .vw-artha { color: var(--vt-artha, #f97316); }
 /* The 8 by 3 table of forms: a soft card, as on the Dhatu tab of the demo. */
 .vw table.vw-paradigm { width: 100%; table-layout: fixed; margin: 1rem 0; border: 1px solid var(--vt-line, #e2e8f0); border-collapse: separate; border-spacing: 0; border-radius: var(--vt-radius, .5rem); overflow: hidden; box-shadow: var(--vt-shadow, 0 1px 2px rgba(15, 23, 42, .06)); background: var(--vt-paradigm-bg, #ffffff); text-align: left; font-size: 1.25rem; line-height: 1.75rem; }
@@ -735,20 +738,39 @@ function renderStepResult(doc, step, show, samjnas) {
     // Without the samjnas, only the terms with text are shown. With them, an elided term is also
     // shown where the step elided it or gave it a samjna, as in the Advanced tab.
     const terms = samjnas ? termsToShow(step) : step.result.filter((term) => term.text.length > 0);
-    terms.forEach((term, k) => {
-        if (k > 0) td.appendChild(el(doc, "span", { className: "vw-plus", text: " + " }));
+    const addTerm = (parent, term) => {
         if (term.text.length === 0) {
-            td.appendChild(
+            parent.appendChild(
                 term.elidedText
                     ? el(doc, "span", { className: "vw-elided vw-changed", title: "Elided term", text: show(term.elidedText) })
                     : el(doc, "span", { className: "vw-elided", title: "Elided term", text: "\u2205" }),
             );
         } else {
-            td.appendChild(el(doc, "span", { className: term.wasChanged ? "vw-changed" : "", text: show(term.text) }));
+            parent.appendChild(el(doc, "span", { className: term.wasChanged ? "vw-changed" : "", text: show(term.text) }));
         }
         if (samjnas) {
             const s = renderSamjnas(doc, term, show);
-            if (s) td.appendChild(s);
+            if (s) parent.appendChild(s);
+        }
+    };
+    // A term and its Aadesha share a box; the groups are joined by a plus.
+    termGroups(terms).forEach((group, k) => {
+        if (k > 0) td.appendChild(el(doc, "span", { className: "vw-plus", text: "+" }));
+        if (group.length === 1) {
+            addTerm(td, group[0]);
+        } else {
+            const box = el(doc, "span", { className: "vw-box" });
+            group.forEach((term, k) => {
+                if (k > 0) {
+                    box.appendChild(
+                        boxSeparator(group[k - 1], term) === "dot"
+                            ? el(doc, "span", { className: "vw-dot", text: "\u00b7" })
+                            : el(doc, "span", { className: "vw-gap" }),
+                    );
+                }
+                addTerm(box, term);
+            });
+            td.appendChild(box);
         }
     });
     return td;

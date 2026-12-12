@@ -128,6 +128,9 @@ pub fn insert_before(rule: impl Into<Rule>, p: &mut Prakriya, index: usize, agam
 }
 
 pub fn aadesha(rule: impl Into<Rule>, p: &mut Prakriya, i: usize, aadesha: Aadesha) {
+    if p.get(i).unwrap().has_tag(T::FlagAadeshaDone) {
+        return;
+    }
     let mut tmp_p: Prakriya = Prakriya::new();
     tmp_p.insert(0, aadesha);
     it_samjna::run(&mut tmp_p, 0).expect("should always succeed");
@@ -139,18 +142,34 @@ pub fn aadesha(rule: impl Into<Rule>, p: &mut Prakriya, i: usize, aadesha: Aades
         Some(t) if t.has_tag(T::Nit) => {
             p.run_at("1.1.53", i, antya_lopa);
         }
+        Some(t) if t.has_tag(T::Sit) => {
+            p.run_at("1.1.55", i, |t| {
+                t.set_text("");
+            });
+        }
+        Some(t) if t.has_text(aadesha.as_str()) && t.len() > 1 => {
+            p.run_at("1.1.55", i, |t| {
+                t.set_text("");
+            });
+        }
         _ => {
             p.run_at("1.1.52", i, antya_lopa);
         }
     }
     p.terms_mut().remove(i + 1);
-    p.set(i, |t| t.set_text(&format!("{}{}", t.text, next)));
+    p.set(i, |t| {
+        t.set_text(&format!("{}{}", t.text, next));
+        t.add_tag(T::FlagAadeshaDone);
+    });
 }
 
 /// Inserts after or before based on sutra 1.1.46
 ///  wit (टित्) before   (note: this does not do "iw","aw","Aw" for which insert_before exists)
 ///  kit (कित्) after   (note: this does not do puk yet)
 pub fn add_agama(rule: impl Into<Rule>, p: &mut Prakriya, i: usize, agama: Agama) {
+    if p.get(i).unwrap().has_tag(T::FlagAgamaMerged) {
+        return;
+    }
     let mut tmp_p: Prakriya = Prakriya::new();
     let rule: Rule = rule.into();
     tmp_p.insert(0, agama);

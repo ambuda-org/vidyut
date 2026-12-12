@@ -124,6 +124,40 @@ export function termsToShow(step) {
     return terms.concat(at(step.result.length));
 }
 
+/** The most terms that a display puts in one box. */
+export const MAX_GROUP = 3;
+
+/**
+ * Groups the `terms` of a step for display. A term with `joins: "previous"` (an Aadesha such as
+ * `uva~N`, or an Agama after its host) joins the group of the term before it. A term with
+ * `joins: "next"` (a wit Agama such as `iw`) joins the group of the term after it. A group never
+ * has more than MAX_GROUP terms. A display boxes a group of several terms and puts a plus between
+ * groups.
+ */
+export function termGroups(terms) {
+    const groups = [];
+    let open = false; // whether the term before was a "next" term waiting for its host
+    terms.forEach((term) => {
+        const last = groups[groups.length - 1];
+        const fits = last !== undefined && last.length < MAX_GROUP;
+        if (fits && (open || term.joins === "previous")) {
+            last.push(term);
+        } else {
+            groups.push([term]);
+        }
+        open = term.joins === "next";
+    });
+    return groups;
+}
+
+/**
+ * What goes between two terms that share a box: `"dot"` if either is an Agama, so that the Agama
+ * stands apart from its host, and `"gap"` otherwise (an Aadesha sits close to its term).
+ */
+export function boxSeparator(before, after) {
+    return before.isAgama || after.isAgama ? "dot" : "gap";
+}
+
 /**
  * Returns the HTML that stands for the elided `term`: the text that it had, struck through, if this
  * step elided it, and a mark otherwise. `labelOf` converts SLP1 text to the script of the page.

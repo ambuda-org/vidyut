@@ -293,6 +293,16 @@ fn sutra_7_1_25() {
     assert_has_sup_1s("anyatara", Napumsaka, &["anyatarat"]);
     assert_has_sup_1s("anya", Napumsaka, &["anyat"]);
 
+    // A stem that is derived with qatarac or qatamac.
+    let katara = taddhitanta("kim", T::qatarac);
+    assert_has_sup_1s(&katara, Napumsaka, &["katarat"]);
+    assert_has_sup_2s(&katara, Napumsaka, &["katarat"]);
+    let yatama = taddhitanta("yad", T::qatamac);
+    assert_has_sup_1s(&yatama, Napumsaka, &["yatamat"]);
+    // `ekatara` is the exception of 7.1.26.1, also when it is derived.
+    let ekatara = taddhitanta("eka", T::qatarac);
+    assert_has_sup_1s(&ekatara, Napumsaka, &["ekataram"]);
+
     assert_has_sup_1s("nema", Napumsaka, &["nemam"]);
     assert_has_sup_2s("nema", Napumsaka, &["nemam"]);
 }

@@ -340,10 +340,14 @@ fn sutra_5_3_93() {
     assert_has_artha_taddhita("tad", BahunamEka, T::qatamac, &["tatama"]);
 }
 
-#[ignore]
 #[test]
 fn sutra_5_3_94() {
     assert_has_artha_taddhita("eka", DvayorEka, T::qatarac, &["ekatara"]);
+}
+
+#[ignore]
+#[test]
+fn sutra_5_3_94_qatamac() {
     assert_has_artha_taddhita("eka", BahunamEka, T::qatamac, &["ekatama"]);
 }
 

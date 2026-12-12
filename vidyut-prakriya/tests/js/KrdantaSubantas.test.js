@@ -109,6 +109,15 @@ describe("the krdanta table of the page", () => {
     expect(page).toMatch(/<template x-for="\(krt, ri\) in createKrdantas\(\)">\s*<tbody>/);
   });
 
+  it("keeps the widget of the open row when another form of that row is chosen", () => {
+    const toggle = app.slice(app.indexOf("krdantaSubantaToggle(title"), app.indexOf("krdantaSubantaRender(container"));
+    // The panel of the row is not drawn again, so the widget must be given the new expression
+    // and the old one must not be destroyed first.
+    expect(toggle).toContain("const sameRow = this.krdantaSubantaIn(title) && krdantaHandle !== null;");
+    expect(toggle).toMatch(/if \(!sameRow\) \{\s*this\.krdantaSubantaClose\(\);\s*\}/);
+    expect(toggle).toMatch(/if \(sameRow\) \{\s*this\.krdantaSubantaRender\(\);\s*\}/);
+  });
+
   it("closes the subanta when the dhatu, its options or the tab change", () => {
     expect(app).toMatch(/\$watch\(\(\) => \[this\.upasarga, this\.sanadi, this\.activeDhatu, this\.activeTab\][^;]*krdantaSubantaClose/);
     expect(app).toContain("this.krdantaSubantaClose();\n    },\n\n    // The subanta links of the krdanta");

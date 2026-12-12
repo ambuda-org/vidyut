@@ -276,7 +276,7 @@ fn try_run_ghi_nadi_rules(p: &mut Prakriya, i: usize) -> Option<()> {
 }
 
 fn is_matvartha(t: &Term) -> bool {
-    t.is(D::matup) || t.is(D::vini) || t.is(D::valac)
+    t.is(D::matup) || t.is(D::qmatup) || t.is(D::vini) || t.is(D::valac)
 }
 
 /// Runs rules that add the "pada" or "bha" samjnas to various terms.
@@ -333,7 +333,13 @@ pub fn try_run_for_pada_or_bha(p: &mut Prakriya) -> Option<()> {
             } else if is_svadi && !last.has_tag(T::Sarvanamasthana) {
                 if next.has_adi('y') || next.has_adi(AC) {
                     p.add_tag_at("1.4.18", i, T::Bha);
-                } else if (t.has_antya('t') || t.has_antya('s')) && is_matvartha(next.first()) {
+                } else if (t.has_antya('t')
+                    || t.has_antya('s')
+                    // `qmatup` is qit, so 6.4.143 removes the final `a` (vetasa -> vetas) and the
+                    // stem then ends in `s`.
+                    || (next.first().is(D::qmatup) && t.has_antya('a') && (t.has_upadha('t') || t.has_upadha('s'))))
+                    && is_matvartha(next.first())
+                {
                     p.add_tag_at("1.4.19", i, T::Bha);
                 } else {
                     p.add_tag_at("1.4.17", i, T::Pada);

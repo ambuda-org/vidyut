@@ -60,6 +60,13 @@ pub struct WebStepTerm {
     text: String,
     /// Whether or not this term was changed from the previous step.
     wasChanged: bool,
+    /// How to join the term to a neighbour: `previous` (an Aadesha, or an Agama after its host) or
+    /// `next` (an Agama before its host). Left out if the term joins nothing.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    joins: String,
+    /// Whether the term is an Agama. Left out if false.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    isAgama: bool,
     /// The samjnas and it-markers of the term, in SLP1. Left out if empty.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     samjnas: Vec<&'static str>,
@@ -93,6 +100,8 @@ impl WebStepTerm {
         Self {
             text: x.text().to_string(),
             wasChanged: x.was_changed(),
+            joins: x.joins().to_string(),
+            isAgama: x.is_agama(),
             samjnas: s.samjnas,
             addedSamjnas: s.added,
             removedSamjnas: s.removed,
@@ -364,10 +373,14 @@ fn to_web_derivation(d: &lisp::Derivation) -> WebDerivation {
                     .terms
                     .iter()
                     .zip(&step.changed)
+                    .zip(&step.joins)
+                    .zip(&step.agama)
                     .zip(&step.samjnas)
-                    .map(|((text, changed), s)| WebStepTerm {
+                    .map(|((((text, changed), aadesha), agama), s)| WebStepTerm {
                         text: text.clone(),
                         wasChanged: *changed,
+                        joins: aadesha.clone(),
+                        isAgama: *agama,
                         samjnas: s.samjnas.clone(),
                         addedSamjnas: s.added.clone(),
                         removedSamjnas: s.removed.clone(),

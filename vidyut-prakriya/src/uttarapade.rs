@@ -1,6 +1,7 @@
 //! Adhyaya 6.3 of the Ashtadhyayi concerns itself with changes caused by a following word
 //! (*uttarpada*). For now, we keep those rule here.
 
+use crate::args::Aadesha::{kI, A, IS};
 use crate::args::BaseKrt as K;
 use crate::args::SamasaArtha;
 use crate::args::Sup;
@@ -491,11 +492,16 @@ pub fn run(p: &mut Prakriya) -> Option<()> {
         }
     } else if purva.has_text_in(&["idam", "kim"]) && is_drk_drsha_vatu() {
         // kIdfk, Idfk, ...
-        let sub = if purva.has_text("idam") { "I" } else { "kI" };
-        p.run_at("6.3.90", i_purva, |t| t.set_text(sub));
+        op::aadesha(
+            "6.3.90",
+            p,
+            i_purva,
+            if purva.has_text("idam") { IS } else { kI },
+        );
     } else if purva.is_sarvanama() && is_drk_drsha_vatu() {
         // tAdfk, ...
-        p.run_at("6.3.91", i_purva, |t| t.set_antya("A"));
+        op::aadesha("6.3.91", p, i_purva, A);
+        // p.run_at("6.3.91", i_purva, |t| t.set_antya("A"));
     } else if purva.has_text("ku") && p.is_tatpurusha() {
         if uttara.has_text_in(&["paTin", "akza"]) {
             // kApaTa, kAkza

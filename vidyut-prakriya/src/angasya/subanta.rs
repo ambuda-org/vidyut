@@ -860,10 +860,16 @@ pub fn run_before_stritva(p: &mut Prakriya) -> Option<()> {
             let anga = p.get(i_anga)?;
             if anga.has_antya('a') {
                 let mut done = false;
+                // The stem may also be derived with `qatarac` or `qatamac` (`kim` + `qatarac`), in
+                // which case it is the pratyaya that is the anga.
+                let is_datara = anga.is(D::qatarac) || anga.is(D::qatamac);
                 if anga.has_text_in(gana::USES_DATARA_DATAMA)
                     || anga.has_text_in(&["anya", "anyatara", "itara"])
+                    || is_datara
                 {
-                    if anga.has_text("ekatara") {
+                    let is_derived_eka = is_datara
+                        && p.has_prev_non_empty(i_anga, |t| t.has_text("ek") || t.has_text("eka"));
+                    if anga.has_text("ekatara") || is_derived_eka {
                         // ekataram
                         p.step(Varttika("7.1.26.1"));
                     } else {

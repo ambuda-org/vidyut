@@ -181,6 +181,49 @@ describe("derivation rows", () => {
   });
 });
 
+describe("the Aadesha in a prakriya", () => {
+  it("boxes an Aadesha with its term, and joins other terms with a plus", async () => {
+    const { container } = await rendered({
+      lisp: "(sup (:prAtipadika BrU) puM tftIyA eka)",
+      view: "derivation",
+      script: "slp1",
+    });
+    const boxes = [...container.querySelectorAll(".vw-box")];
+    expect(boxes.length).toBeGreaterThan(0);
+    // The box holds the term and the Aadesha, with no plus between them.
+    expect(boxes[0].textContent).toContain("BrU");
+    expect(boxes[0].textContent).toContain("uva~N");
+    expect(boxes[0].textContent).not.toContain("+");
+    // The sup stays outside the box, after a plus.
+    expect(boxes[0].parentElement.textContent).toContain("+A");
+    expect(boxes[0].nextElementSibling.className).toBe("vw-plus");
+  });
+
+  it("puts a faint dot between an Agama and its host in a box", async () => {
+    const { container } = await rendered({
+      lisp: "(tiN (:DAtu (BU BvAdi)) (la~N kartari prathama eka))",
+      view: "derivation",
+      script: "slp1",
+    });
+    const box = [...container.querySelectorAll(".vw-box")].find((b) => b.textContent.includes("aw"));
+    expect(box).toBeTruthy();
+    expect(box.querySelectorAll(".vw-dot").length).toBe(1);
+    // The Aadesha box has a gap and no dot.
+    const aadesha = await rendered({ lisp: "(sup (:prAtipadika BrU) puM tftIyA eka)", view: "derivation", script: "slp1" });
+    expect(aadesha.container.querySelectorAll(".vw-box .vw-dot").length).toBe(0);
+    expect(aadesha.container.querySelectorAll(".vw-box .vw-gap").length).toBeGreaterThan(0);
+  });
+
+  it("has no box where there is no Aadesha", async () => {
+    const { container } = await rendered({
+      lisp: "(sup (:prAtipadika rAma) puM tftIyA eka)",
+      view: "derivation",
+      script: "slp1",
+    });
+    expect(container.querySelectorAll(".vw-box").length).toBe(0);
+  });
+});
+
 describe("render", () => {
   it("shows the whole table by default", async () => {
     const { container } = await rendered({ lisp: RAMA, script: "slp1" });

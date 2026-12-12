@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALWAYS_SHOWN_SUTRAS, elidedHtml, firstStepWith, isAlwaysShownStep, samjnaHtml, stepRows, termsToShow, toggleSamjnas, withArthaHighlight } from "../../www/static/lisp-steps.js";
+import { ALWAYS_SHOWN_SUTRAS, elidedHtml, firstStepWith, isAlwaysShownStep, samjnaHtml, boxSeparator, stepRows, termGroups, termsToShow, toggleSamjnas, withArthaHighlight } from "../../www/static/lisp-steps.js";
 
 // A step with the given terms. `extra` can set `fragmentStart` or `finishedBase`.
 const step = (code, terms, extra = {}) => ({
@@ -205,5 +205,45 @@ describe("samjnaHtml", () => {
     toggleSamjnas(button);
     expect(button.nextElementSibling.hidden).toBe(true);
     expect(attributes["aria-expanded"]).toBe("false");
+  });
+});
+
+describe("termGroups", () => {
+  const texts = (terms) => termGroups(terms).map((g) => g.map((t) => t.text));
+  const prev = (text) => ({ text, joins: "previous" });
+  const next = (text) => ({ text, joins: "next" });
+
+  it("gives each ordinary term a group of its own", () => {
+    expect(texts([{ text: "BU" }, { text: "ti" }])).toEqual([["BU"], ["ti"]]);
+  });
+
+  it("puts an Aadesha, or an Agama after its host, with the term before it", () => {
+    expect(texts([{ text: "BrU" }, prev("uva~N"), { text: "A" }])).toEqual([["BrU", "uva~N"], ["A"]]);
+    expect(texts([{ text: "BU" }, prev("suk"), { text: "ti" }])).toEqual([["BU", "suk"], ["ti"]]);
+  });
+
+  it("puts a wit Agama with the term after it", () => {
+    expect(texts([next("aw"), { text: "BU" }, { text: "ti" }])).toEqual([["aw", "BU"], ["ti"]]);
+  });
+
+  it("allows up to three terms in a group", () => {
+    expect(texts([next("aw"), { text: "BU" }, prev("uva~N"), { text: "ti" }])).toEqual([["aw", "BU", "uva~N"], ["ti"]]);
+  });
+
+  it("starts a new group rather than put a fourth term in one", () => {
+    expect(texts([next("aw"), { text: "BU" }, prev("x"), prev("y"), { text: "ti" }])).toEqual([["aw", "BU", "x"], ["y"], ["ti"]]);
+  });
+
+  it("leaves a joiner alone when it has nothing to join", () => {
+    expect(texts([prev("uva~N")])).toEqual([["uva~N"]]);
+    expect(texts([{ text: "BU" }, next("iw")])).toEqual([["BU"], ["iw"]]);
+  });
+});
+
+describe("boxSeparator", () => {
+  it("is a dot beside an Agama and a gap beside an Aadesha", () => {
+    expect(boxSeparator({ text: "aw", isAgama: true, joins: "next" }, { text: "BU" })).toBe("dot");
+    expect(boxSeparator({ text: "BU" }, { text: "suk", isAgama: true, joins: "previous" })).toBe("dot");
+    expect(boxSeparator({ text: "BrU" }, { text: "uva~N", joins: "previous" })).toBe("gap");
   });
 });
