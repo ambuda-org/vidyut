@@ -214,9 +214,9 @@ pub fn run(tp: &mut TaddhitaPrakriya) {
             tp.try_add("5.2.39", vatup);
         } else if prati.has_text_in(&["kim", "idam"]) {
             let i_prati = tp.i_prati;
-            let done = tp.try_add("5.2.40.1", vatup);
+            let done = tp.try_add("5.2.40", vatup);
             if done {
-                tp.p.run_at("5.2.40.2", i_prati + 1, |t| t.set_adi("G"));
+                tp.p.run_at("5.2.40.1", i_prati + 1, |t| t.set_adi("G"));
             }
 
             let prati = tp.prati();

@@ -5555,7 +5555,11 @@ mod tests {
     fn an_aadesha_or_agama_term_says_how_it_joins() {
         let joined = |lisp: &str, code: &str| -> Vec<(String, String)> {
             let d = first_derivation(lisp);
-            let step = d.steps.iter().find(|s| s.code == code).expect("has the rule");
+            let step = d
+                .steps
+                .iter()
+                .find(|s| s.code == code)
+                .expect("has the rule");
             assert_eq!(step.terms.len(), step.joins.len());
             step.terms
                 .iter()
@@ -5568,7 +5572,10 @@ mod tests {
         let d = joined("(sup (:prAtipadika BrU) puM tftIyA eka)", "6.4.77");
         assert_eq!(d, vec![("uva~N".to_string(), "previous".to_string())]);
         // 6.4.71 puts the wit Agama `aw` before the dhatu: it joins the term after it.
-        let d = joined("(tiN (:DAtu (BU BvAdi)) (la~N kartari prathama eka))", "6.4.71");
+        let d = joined(
+            "(tiN (:DAtu (BU BvAdi)) (la~N kartari prathama eka))",
+            "6.4.71",
+        );
         assert_eq!(d, vec![("aw".to_string(), "next".to_string())]);
         let step = first_derivation("(tiN (:DAtu (BU BvAdi)) (la~N kartari prathama eka))")
             .steps
@@ -5578,7 +5585,10 @@ mod tests {
         assert_eq!(step.agama, vec![true, false, false, false]);
         // No other step of an ordinary derivation joins anything.
         let other = first_derivation("(sup (:prAtipadika rAma) puM praTamA eka)");
-        assert!(other.steps.iter().all(|s| s.joins.iter().all(|j| j.is_empty())));
+        assert!(other
+            .steps
+            .iter()
+            .all(|s| s.joins.iter().all(|j| j.is_empty())));
     }
 
     #[test]

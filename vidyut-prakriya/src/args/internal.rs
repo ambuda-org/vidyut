@@ -263,6 +263,9 @@ pub enum Aadesha {
     AnaN,
     iyaN,
     uvaN,
+    IS,
+    kI,
+    A,
 }
 
 public_morph!(Aadesha, {
@@ -270,6 +273,9 @@ public_morph!(Aadesha, {
     AnaN => "Ana~N",
     iyaN => "iya~N",
     uvaN => "uva~N",
+    IS => "IS",
+    kI => "kI",
+    A => "A",
 });
 
 /// An augment that adds sounds to an existing term.

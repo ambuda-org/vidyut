@@ -247,6 +247,7 @@ pub enum Tag {
     FlagVrddhi,
 
     FlagTrjvat,
+    FlagAadeshaDone, // Aadesha already applied
     FlagAgamaMerged, // Agama term has been merged
 
     FlagPratipadikaTiLopa,
@@ -491,6 +492,7 @@ impl Tag {
             | FlagGuna
             | FlagVrddhi
             | FlagTrjvat
+            | FlagAadeshaDone
             | FlagAgamaMerged
             | FlagPratipadikaTiLopa
             | FlagPratipadikaDeferredTiLopa
