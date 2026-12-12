@@ -931,13 +931,21 @@ const App = () => ({
             this.krdantaSubantaClose();
             return;
         }
-        // The widget of the row that was open is made again when the new one is drawn.
-        this.krdantaSubantaClose();
+        // A form of the row that is already open keeps its place under the row, so the panel is
+        // not drawn again: its widget is given the new expression instead. For another row the
+        // widget of the row that was open is made again when the new one is drawn.
+        const sameRow = this.krdantaSubantaIn(title) && krdantaHandle !== null;
+        if (!sameRow) {
+            this.krdantaSubantaClose();
+        }
         this.krdantaSubanta = {
             title,
             key: subantaLinkKey(title, padaIndex, link.linga, form),
             lisp: link.lisp,
         };
+        if (sameRow) {
+            this.krdantaSubantaRender();
+        }
     },
 
     // Shows the open subanta in `container`, or in the widget that is open if there is no container.
