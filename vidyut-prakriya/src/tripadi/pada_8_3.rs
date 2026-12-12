@@ -19,6 +19,8 @@ use crate::sounds as al;
 use crate::sounds::{s, Set, AC, HAL, IK, JHAL};
 use crate::tripadi::do_ru_adesha;
 
+/// The tags of a term whose `s` can be that of an adesha or a pratyaya (8.3.59).
+const PRATYAYA_S: [T; 3] = [T::Pratyaya, T::FlagSaAdeshadi, T::FlagPratyayaAbhyasa];
 const IN1: Set = s(&["iR"]);
 const IN2: Set = s(&["iR2"]);
 const IN_KU: Set = s(&["iR2", "ku~"]);
@@ -493,17 +495,9 @@ fn run_shatva_rules_at_char_index(sp: &mut ShaPrakriya) -> Option<()> {
     let i_char = sp.index.i_char;
     let t = sp.term();
 
-    // An abhyasa that copies `san` itself, as in pratIzizati (I + sa + sa). Its `s` is that of a
-    // pratyaya, so 8.3.59 applies to it. Such an abhyasa stands right before `san`, since the
-    // vowel of the dhatu comes before it (and may have merged into the upasarga by sandhi).
-    let copies_san = t.is_abhyasa()
-        && sp
-            .p
-            .find_next_where(i_term, |t| !t.is_empty())
-            .is_some_and(|i| sp.p.has(i, |t| t.is_san()));
-
-    // Skip other abhyasas since we handle these as part of the dhatu rules.
-    if t.is_abhyasa() && !t.has_tag(T::FlagSaAdeshadi) && !copies_san {
+    // Skip abhyasas since we handle these as part of the dhatu rules. An abhyasa that copies a
+    // pratyaya is the exception: its `s` is that of a pratyaya, so 8.3.59 applies to it.
+    if t.is_abhyasa() && !t.has_tag(T::FlagPratyayaAbhyasa) {
         return None;
     }
 
@@ -810,7 +804,7 @@ fn run_shatva_rules_at_char_index(sp: &mut ShaPrakriya) -> Option<()> {
         None => false,
     };
     let adesha_pratyaya = match &term_view {
-        Some(v) => copies_san || v.last().has_tag_in(&[T::Pratyaya, T::FlagSaAdeshadi]),
+        Some(v) => v.last().has_tag_in(&PRATYAYA_S),
         None => false,
     };
     let in_koh = match sp.p.find_prev_where(i_term, |t| !t.is_empty()) {
@@ -890,7 +884,7 @@ fn run_shatva_rules_at_char_index(sp: &mut ShaPrakriya) -> Option<()> {
     let is_antya = sp.p.next_char_index(&sp.index).is_none();
 
     let term = sp.p.pratyaya(i_term)?;
-    let is_pratyaya_s = copies_san || term.last().has_tag_in(&[T::Pratyaya, T::FlagSaAdeshadi]);
+    let is_pratyaya_s = term.last().has_tag_in(&PRATYAYA_S);
     if inku && is_pratyaya_s && !is_antya {
         // For zRus, etc. -- we want to change the first s here, not the second.
         let is_first_s_of_term = i_char == 0;

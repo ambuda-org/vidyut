@@ -103,7 +103,7 @@ fn try_dvitva(rule: Rule, p: &mut Prakriya, i_dhatu: usize) -> Option<()> {
                 p.run(Varttika("6.1.3.3"), |p| {
                     // Irzy + i + [sa] + sa
                     let mut abhyasa = Term::make_abhyasa(&p.get(i_pratyaya).expect("").text);
-                    abhyasa.add_tags(&[T::Abhyasa, T::FlagIttva]);
+                    abhyasa.add_tags(&[T::Abhyasa, T::FlagIttva, T::FlagPratyayaAbhyasa]);
                     p.insert_after(i_it, abhyasa);
                     mark_abhyasta(p, i_dhatu + 2, i_dhatu + 3);
                     p.set(i_dhatu, |t| t.add_tag(T::Dvitva));
@@ -145,6 +145,9 @@ fn try_dvitva(rule: Rule, p: &mut Prakriya, i_dhatu: usize) -> Option<()> {
 
         let dhatu = p.get(i_dhatu)?;
         let dhatu_len = dhatu.len();
+        if start >= dhatu_len {
+            abhyasa.add_tag(T::FlagPratyayaAbhyasa);
+        }
         p.set(i_dhatu, |t| t.set_text(&p_text[0..start]));
 
         if dhatu_len > start {

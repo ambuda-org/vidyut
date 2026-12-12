@@ -255,6 +255,9 @@ pub enum Tag {
     FlagPratipadikaNoTiLopa,
     /// 6.4.143 (`Ti`) was already applied to the term, before 6.4.148 (`yasyeti ca`).
     FlagTiLopaDone,
+    /// The abhyasa is a copy of (part of) a pratyaya, such as the `si` of pratIzizati
+    /// (I + sa + sa), so its `s` is that of a pratyaya for 8.3.59.
+    FlagPratyayaAbhyasa,
 
     /// The term's vowel was produced by a samjYA-based substitution (e.g. `guru -> gar` by
     /// 6.4.157), so it is not eligible for upadha-vrddhi (samjYApUrvako vidhir anityaH).
@@ -498,6 +501,7 @@ impl Tag {
             | FlagPratipadikaDeferredTiLopa
             | FlagPratipadikaNoTiLopa
             | FlagTiLopaDone
+            | FlagPratyayaAbhyasa
             | FlagSamjnaPurvaka
             | FlagpOzkarasAde
             | FlagNoRutva
