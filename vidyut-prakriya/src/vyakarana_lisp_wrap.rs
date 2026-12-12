@@ -5592,6 +5592,25 @@ mod tests {
     }
 
     #[test]
+    fn an_agama_does_not_join_once_its_host_is_elided() {
+        // 8.2.28 elides `sic`, the host of `iw`. 6.1.101 then puts `I` in the `iw` term and empties
+        // `Iw`, the Agama of `ti`. Neither may be shown with a term that was never its host.
+        let d = first_derivation("(tiN (:DAtu (hisi~ ruDAdi)) (lu~N kartari prathama eka))");
+        let after = d.steps.iter().position(|s| s.code == "6.1.101").expect("has 6.1.101");
+        for step in &d.steps[after..] {
+            let joined: Vec<&str> = step
+                .terms
+                .iter()
+                .zip(&step.joins)
+                .filter(|(_, j)| !j.is_empty())
+                .map(|(t, _)| t.as_str())
+                .collect();
+            // Only `aw`, whose host is still there.
+            assert_eq!(joined, vec!["a"], "{}", step.code);
+        }
+    }
+
+    #[test]
     fn a_namadhatu_derivation_has_no_artha_to_list() {
         let d = first_derivation("(tiN (:nAmaDAtu putra kyac) (la~w kartari praTama eka))");
         assert!(d.dhatus.iter().all(|x| !x.upadesha.is_empty()));
