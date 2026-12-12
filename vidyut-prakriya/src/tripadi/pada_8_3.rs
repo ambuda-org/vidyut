@@ -921,7 +921,28 @@ fn run_shatva_rules_at_char_index(sp: &mut ShaPrakriya) -> Option<()> {
     Some(())
 }
 
+/// 8.3.56 saheH sAqaH saH: the `s` of `sAq`, the form that `sah` takes before a pada boundary,
+/// becomes `z`, as in `turAzAw`. The other forms of `sah` keep `s`, as in `turAsAham`.
+fn try_shatva_of_saq(p: &mut Prakriya) {
+    for i in 0..p.terms().len() {
+        let t = &p.terms()[i];
+        let is_sah = (t.is_dhatu() && t.has_u_in(&["zaha~\\", "zaha~"]))
+            // A pratipadika that is given as such, such as `turAsAh`.
+            || t.u.as_ref().is_some_and(|u| u.ends_with("sAh"));
+        if is_sah && t.text.ends_with("sAq") {
+            p.run_at("8.3.56", i, |t| {
+                let stem = t.text.len() - "sAq".len();
+                let text = format!("{}zAq", &t.text[..stem]);
+                t.set_text(&text);
+            });
+        }
+    }
+}
+
 fn run_shatva_rules(p: &mut Prakriya) -> Option<()> {
+    // Before the other rules, so that 8.3.111 does not keep the `s` of a pada-initial `sAq`.
+    try_shatva_of_saq(p);
+
     // Iterate in reverse order so that we can produce `san` -> `zan`, which can then trigger
     // 8.3.61.
     //

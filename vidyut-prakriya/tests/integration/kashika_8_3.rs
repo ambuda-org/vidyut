@@ -388,6 +388,15 @@ fn sutra_8_3_55() {
 }
 
 #[test]
+fn sutra_8_3_56() {
+    // A pratipadika that is given as such.
+    assert_has_sup_1s("turAsAh", Pum, &["turAzAw"]);
+    assert_has_sup_1s("pftanAsAh", Pum, &["pftanAzAw"]);
+    // Not the `sAq` form, so the `s` stays.
+    assert_has_sup_2s("turAsAh", Pum, &["turAsAham"]);
+}
+
+#[test]
 fn sutra_8_3_58() {
     assert_has_sup_1p("Danus", Napumsaka, &["DanUMzi"]);
 }
