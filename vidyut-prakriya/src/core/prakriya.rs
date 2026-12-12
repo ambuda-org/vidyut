@@ -160,6 +160,8 @@ pub struct StepTerm {
     // NOTE: keep `tags` private.
     tags: EnumSet<Tag>,
     was_changed: bool,
+    joins: &'static str,
+    is_agama: bool,
 }
 
 impl StepTerm {
@@ -171,6 +173,18 @@ impl StepTerm {
     /// Whether the term was changed in the current step.
     pub fn was_changed(&self) -> bool {
         self.was_changed
+    }
+
+    /// How a display can join this term to a neighbour: `"previous"` for an Aadesha (`iya~N`,
+    /// `uva~N`, ...) or an Agama that follows its host, `"next"` for a wit Agama (such as `iw`)
+    /// that precedes its host, and `""` for any other term.
+    pub fn joins(&self) -> &'static str {
+        self.joins
+    }
+
+    /// Whether the term is an Agama. A display can mark an Agama off from its host.
+    pub fn is_agama(&self) -> bool {
+        self.is_agama
     }
 }
 
@@ -1327,6 +1341,8 @@ impl Prakriya {
                 text: t.text_with_svaras(),
                 tags: t.tags,
                 was_changed: false,
+                joins: t.joins(),
+                is_agama: t.is_agama(),
             })
             .collect();
         // Get the correct previous StepTerm in history by skipping "debug"
@@ -1443,6 +1459,8 @@ impl Prakriya {
                 text: text.as_ref().to_string(),
                 tags: EnumSet::new(),
                 was_changed: false,
+                joins: "",
+                is_agama: false,
             }],
         });
     }
@@ -1493,6 +1511,8 @@ mod samjna_tests {
             text: text.to_string(),
             tags: tags.iter().copied().collect(),
             was_changed: false,
+            joins: "",
+            is_agama: false,
         }
     }
 

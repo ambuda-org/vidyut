@@ -36,6 +36,8 @@
   --vt-border: #cbd5e1;
   --vt-muted: #64748b;
   --vt-radius: .5rem;
+  /* Room on each side of the `+` between the terms of a prakriya. */
+  --vt-plus-gap: .5em;
   --vt-shadow: 0 1px 2px rgba(15, 23, 42, .06);
 
   /* Tables */
@@ -92,6 +94,10 @@
   /* Prakriya */
   --vt-changed: #b91c1c;
   --vt-faint: #9ca3af;
+  /* The `+` between the terms of a prakriya. Darker than `faint`, which the Aadesha dot still uses. */
+  --vt-plus: #4b5563;
+  /* The box around a term and its Aadesha. */
+  --vt-box: #94a3b8;
   --vt-artha: #f97316;
   --vt-step-hover: #f6efd9;
   /* The wording of a samjna sutra (1.2.46, ...) and of a reversible one (7.2.67) */
@@ -193,6 +199,8 @@
   --vt-amber-hover: #4a2e20;
   --vt-changed: #fca5a5;
   --vt-faint: #9a8f6e;
+  --vt-plus: #c9bd96;
+  --vt-box: #8a7d57;
   --vt-artha: #fb923c;
   --vt-step-hover: #2c261a;
   --vt-samjna-text: #a9d98c;
@@ -284,6 +292,8 @@
     --vt-amber-hover: #4a2e20;
     --vt-changed: #fca5a5;
     --vt-faint: #9a8f6e;
+    --vt-plus: #c9bd96;
+    --vt-box: #8a7d57;
     --vt-artha: #fb923c;
     --vt-step-hover: #2c261a;
     --vt-samjna-text: #a9d98c;

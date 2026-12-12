@@ -35,7 +35,7 @@ describe("vidyut-theme.css", () => {
   });
 
   it("has a dark value for every color, except the ones that are the same", () => {
-    const same = ["--vt-radius"];
+    const same = ["--vt-radius", "--vt-plus-gap"];
     const missing = Object.keys(root).filter((name) => !(name in dark) && !same.includes(name));
     expect(missing).toEqual([]);
   });

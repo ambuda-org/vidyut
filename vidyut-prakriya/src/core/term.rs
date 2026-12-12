@@ -694,6 +694,18 @@ impl Term {
         matches!(self.morph, Morph::Agama(_))
     }
 
+    /// Returns how a display should join this term to a neighbour: `"previous"` for an Aadesha or
+    /// an Agama that comes after its host (such as a kit Agama), `"next"` for an Agama that comes
+    /// before its host (a wit Agama, whose upadesha ends in `w`), and `""` for any other term.
+    pub fn joins(&self) -> &'static str {
+        match self.morph {
+            Morph::Aadesha(_) => "previous",
+            Morph::Agama(a) if a.as_str().ends_with('w') => "next",
+            Morph::Agama(_) => "previous",
+            _ => "",
+        }
+    }
+
     /// Returns whether the term is an Adesha made from `Aadesha`.
     pub fn is_aadesha(&self) -> bool {
         matches!(self.morph, Morph::Aadesha(_))

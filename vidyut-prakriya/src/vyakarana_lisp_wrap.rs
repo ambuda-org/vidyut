@@ -1152,6 +1152,11 @@ pub struct Step {
     pub terms: Vec<String>,
     /// For each term in `terms`, whether it was changed from the previous step.
     pub changed: Vec<bool>,
+    /// For each term in `terms`, how a display can join it to a neighbour: `previous`, `next` or
+    /// empty (see `StepTerm::joins`).
+    pub joins: Vec<String>,
+    /// For each term in `terms`, whether it is an Agama.
+    pub agama: Vec<bool>,
     /// For each term in `terms`, its samjnas and the changes to them.
     pub samjnas: Vec<TermSamjnas>,
     /// The elided terms that this step elided or gave a samjna. `terms` leaves them out.
@@ -2424,6 +2429,8 @@ impl<'a> LispEvaluator<'a> {
                     source: rule_source(&step.rule()).to_string(),
                     terms: terms.iter().map(|t| lisp_term_text(t.text())).collect(),
                     changed: terms.iter().map(|t| t.was_changed()).collect(),
+                    joins: terms.iter().map(|t| t.joins().to_string()).collect(),
+                    agama: terms.iter().map(|t| t.is_agama()).collect(),
                     any_changed,
                     is_choice: p
                         .rule_choices()
@@ -5542,6 +5549,36 @@ mod tests {
             )))
         };
         assert_eq!(count("pAtra") + 1, count("vawa"));
+    }
+
+    #[test]
+    fn an_aadesha_or_agama_term_says_how_it_joins() {
+        let joined = |lisp: &str, code: &str| -> Vec<(String, String)> {
+            let d = first_derivation(lisp);
+            let step = d.steps.iter().find(|s| s.code == code).expect("has the rule");
+            assert_eq!(step.terms.len(), step.joins.len());
+            step.terms
+                .iter()
+                .cloned()
+                .zip(step.joins.iter().cloned())
+                .filter(|(_, j)| !j.is_empty())
+                .collect()
+        };
+        // 6.4.77 puts `uva~N` beside `BrU`: it joins the term before it.
+        let d = joined("(sup (:prAtipadika BrU) puM tftIyA eka)", "6.4.77");
+        assert_eq!(d, vec![("uva~N".to_string(), "previous".to_string())]);
+        // 6.4.71 puts the wit Agama `aw` before the dhatu: it joins the term after it.
+        let d = joined("(tiN (:DAtu (BU BvAdi)) (la~N kartari prathama eka))", "6.4.71");
+        assert_eq!(d, vec![("aw".to_string(), "next".to_string())]);
+        let step = first_derivation("(tiN (:DAtu (BU BvAdi)) (la~N kartari prathama eka))")
+            .steps
+            .into_iter()
+            .find(|s| s.code == "6.4.71")
+            .unwrap();
+        assert_eq!(step.agama, vec![true, false, false, false]);
+        // No other step of an ordinary derivation joins anything.
+        let other = first_derivation("(sup (:prAtipadika rAma) puM praTamA eka)");
+        assert!(other.steps.iter().all(|s| s.joins.iter().all(|j| j.is_empty())));
     }
 
     #[test]
