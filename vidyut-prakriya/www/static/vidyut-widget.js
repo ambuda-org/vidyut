@@ -52,7 +52,7 @@
 // - `onSelect`: a function that is called with `{ word, row, col }` (the row and column are
 //   1-based) when a form is chosen with the mouse. It only tells; the widget still opens the form.
 
-import { boxSeparator, stepRows, termGroups, termsToShow } from "./lisp-steps.js";
+import { abhyastaSpans, boxSeparator, stepRows, termGroups, termsToShow } from "./lisp-steps.js";
 
 // Theming
 // -------
@@ -504,10 +504,13 @@ const STYLE = `
 .vw th { background: var(--vt-head-bg, #f1f5f9); }
 .vw .vw-rowlabel { background: var(--vt-rowlabel-bg, #f8fafc); color: var(--vt-rowlabel-fg, #334155); }
 .vw .vw-changed { color: var(--vt-changed, #b91c1c); }
-.vw .vw-plus { color: var(--vt-plus, #4b5563); font-size: .875rem; margin: 0 var(--vt-plus-gap, .5em); }
+.vw .vw-plus { color: var(--vt-plus, #4b5563); font-size: .875rem; margin: 0 var(--vt-plus-gap, .3em); }
 .vw .vw-box { display: inline-block; border: 1px solid var(--vt-box, #94a3b8); border-radius: .3rem; padding: 0 .35em; }
 .vw .vw-gap { display: inline-block; width: .35em; }
 .vw .vw-dot { color: var(--vt-faint, #9ca3af); margin: 0 .2em; }
+.vw .vw-bracket { color: var(--vt-plus, #4b5563); }
+.vw .vw-bracket-open { margin-right: .15em; }
+.vw .vw-bracket-close { margin-left: .15em; }
 .vw .vw-artha { color: var(--vt-artha, #f97316); }
 /* The 8 by 3 table of forms: a soft card, as on the Dhatu tab of the demo. */
 .vw table.vw-paradigm { width: 100%; table-layout: fixed; margin: 1rem 0; border: 1px solid var(--vt-line, #e2e8f0); border-collapse: separate; border-spacing: 0; border-radius: var(--vt-radius, .5rem); overflow: hidden; box-shadow: var(--vt-shadow, 0 1px 2px rgba(15, 23, 42, .06)); background: var(--vt-paradigm-bg, #ffffff); text-align: left; font-size: 1.25rem; line-height: 1.75rem; }
@@ -738,7 +741,12 @@ function renderStepResult(doc, step, show, samjnas) {
     // Without the samjnas, only the terms with text are shown. With them, an elided term is also
     // shown where the step elided it or gave it a samjna, as in the Advanced tab.
     const terms = samjnas ? termsToShow(step) : step.result.filter((term) => term.text.length > 0);
+    // Square brackets enclose the abhyasta terms.
+    const spans = abhyastaSpans(terms);
+    const bracket = (parent, text, side) =>
+        parent.appendChild(el(doc, "span", { className: `vw-bracket vw-bracket-${side}`, title: "abhyasta", text }));
     const addTerm = (parent, term) => {
+        if (spans.some((s) => s.first === term)) bracket(parent, "[", "open");
         if (term.text.length === 0) {
             parent.appendChild(
                 term.elidedText
@@ -752,6 +760,7 @@ function renderStepResult(doc, step, show, samjnas) {
             const s = renderSamjnas(doc, term, show);
             if (s) parent.appendChild(s);
         }
+        if (spans.some((s) => s.last === term)) bracket(parent, "]", "close");
     };
     // A term and its Aadesha share a box; the groups are joined by a plus.
     termGroups(terms).forEach((group, k) => {

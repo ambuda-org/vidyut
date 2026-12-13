@@ -18,7 +18,7 @@
  *   hacky way if that fixes the problem.
  */
 
-import { ALWAYS_SHOWN_SUTRAS, boxSeparator, elidedHtml, isAlwaysShownStep, samjnaHtml, stepRows, termGroups, termsToShow, toggleSamjnas, withArthaHighlight } from './lisp-steps.js';
+import { ALWAYS_SHOWN_SUTRAS, abhyastaSpans, boxSeparator, elidedHtml, isAlwaysShownStep, samjnaHtml, stepRows, termGroups, termsToShow, toggleSamjnas, withArthaHighlight } from './lisp-steps.js';
 import { VidyutWidget } from './vidyut-widget.js';
 import { groupKrdantas, krdantaSubantaLinks, subantaLinkKey } from './krdanta-subantas.js';
 import { PADA_LABELS, PREVIEW_KRTS, UNADI_PRATYAYAS, defaultOpenSections, krdantaPreview, lakaraClass, tinantaHeadClass, tinantaTableClass, TINANTA_TABLE, TINANTA_CELL, unadiLabel, withOpen } from './dhatu-page.js';
@@ -1428,9 +1428,16 @@ const App = () => ({
         };
         // Traditional prakriyas leave out elided terms, so show one only when it is elided or gains
         // a samjna. A term and its Aadesha share a box; the groups are joined by a plus.
-        const plus = '<span class="text-sm text-vt-plus" style="margin: 0 var(--vt-plus-gap, .5em)">+</span>';
-        return termGroups(termsToShow(step)).map(group => {
-            const parts = group.map(termHtml);
+        const plus = '<span class="text-sm text-vt-plus" style="margin: 0 var(--vt-plus-gap, .3em)">+</span>';
+        // Square brackets enclose the abhyasta terms.
+        const terms = termsToShow(step);
+        const spans = abhyastaSpans(terms);
+        const bracket = (text, side) => `<span class="vt-abhyasta-bracket text-vt-plus" style="margin-${side}: .15em" title="abhyasta">${text}</span>`;
+        const bracketed = term => (spans.some(s => s.first === term) ? bracket('[', 'right') : '')
+            + termHtml(term)
+            + (spans.some(s => s.last === term) ? bracket(']', 'left') : '');
+        return termGroups(terms).map(group => {
+            const parts = group.map(bracketed);
             if (group.length === 1) {
                 return parts[0];
             }

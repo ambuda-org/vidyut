@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALWAYS_SHOWN_SUTRAS, elidedHtml, firstStepWith, isAlwaysShownStep, samjnaHtml, boxSeparator, stepRows, termGroups, termsToShow, toggleSamjnas, withArthaHighlight } from "../../www/static/lisp-steps.js";
+import { ALWAYS_SHOWN_SUTRAS, elidedHtml, firstStepWith, isAlwaysShownStep, samjnaHtml, boxSeparator, abhyastaSpans, stepRows, termGroups, termsToShow, toggleSamjnas, withArthaHighlight } from "../../www/static/lisp-steps.js";
 
 // A step with the given terms. `extra` can set `fragmentStart` or `finishedBase`.
 const step = (code, terms, extra = {}) => ({
@@ -245,5 +245,33 @@ describe("boxSeparator", () => {
     expect(boxSeparator({ text: "aw", isAgama: true, joins: "next" }, { text: "BU" })).toBe("dot");
     expect(boxSeparator({ text: "BU" }, { text: "suk", isAgama: true, joins: "previous" })).toBe("dot");
     expect(boxSeparator({ text: "BrU" }, { text: "uva~N", joins: "previous" })).toBe("gap");
+  });
+});
+
+describe("abhyastaSpans", () => {
+  const abhyasta = (text) => ({ text, samjnas: ["aByasta"] });
+
+  it("runs from the first abhyasta term to the last, over an Agama between them", () => {
+    const terms = [{ text: "prati" }, abhyasta("ca"), { text: "r", isAgama: true }, abhyasta("kf"), { text: "ti" }];
+    expect(abhyastaSpans(terms)).toEqual([{ first: terms[1], last: terms[3] }]);
+  });
+
+  it("keeps two runs apart where another term is between them", () => {
+    const terms = [abhyasta("si"), abhyasta("z"), { text: "Am" }, abhyasta("ba"), abhyasta("BUv"), { text: "a" }];
+    expect(abhyastaSpans(terms)).toEqual([{ first: terms[0], last: terms[1] }, { first: terms[3], last: terms[4] }]);
+  });
+
+  it("goes on over an elided term, and leaves a trailing Agama outside", () => {
+    const terms = [abhyasta("ba"), { text: "" }, abhyasta("BUv"), { text: "iw", isAgama: true }, { text: "Ta" }];
+    expect(abhyastaSpans(terms)).toEqual([{ first: terms[0], last: terms[2] }]);
+  });
+
+  it("is one term if only that term is abhyasta", () => {
+    const terms = [abhyasta("jAgar"), { text: "ti" }];
+    expect(abhyastaSpans(terms)).toEqual([{ first: terms[0], last: terms[0] }]);
+  });
+
+  it("is empty without an abhyasta term", () => {
+    expect(abhyastaSpans([{ text: "Bav", samjnas: ["DAtu"] }, { text: "ti" }])).toEqual([]);
   });
 });

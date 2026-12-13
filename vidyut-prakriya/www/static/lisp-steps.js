@@ -159,6 +159,34 @@ export function boxSeparator(before, after) {
 }
 
 /**
+ * Returns the runs of `terms` that have the abhyasta samjna, each as `{ first, last }`. A display
+ * puts "[" before `first` and "]" after `last`; the two are the same term if the run is one term
+ * (such as `jAgf`, by 6.1.6).
+ *
+ * A term without the samjna ends a run, so that two dvitvas are bracketed apart (such as those of
+ * san and of the anuprayoga in pratIzizAmbaBUva, which have `Am` between them). The exceptions are
+ * an Agama (such as the `ru~k` of an abhyasa) and an elided term, which stay inside a run that goes
+ * on after them.
+ */
+export function abhyastaSpans(terms) {
+    const spans = [];
+    let open = null; // the run that the next abhyasta term would extend
+    terms.forEach((term) => {
+        if ((term.samjnas || []).includes("aByasta")) {
+            if (open) {
+                open.last = term;
+            } else {
+                open = { first: term, last: term };
+                spans.push(open);
+            }
+        } else if (!term.isAgama && term.text !== "") {
+            open = null;
+        }
+    });
+    return spans;
+}
+
+/**
  * Returns the HTML that stands for the elided `term`: the text that it had, struck through, if this
  * step elided it, and a mark otherwise. `labelOf` converts SLP1 text to the script of the page.
  */

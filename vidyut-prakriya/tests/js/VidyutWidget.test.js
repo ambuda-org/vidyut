@@ -644,3 +644,44 @@ describe("the light and dark look", () => {
     }
   });
 });
+
+describe("the abhyasta terms in a prakriya", () => {
+  const lastResult = async (lisp) => {
+    const { container } = await rendered({ lisp, view: "derivation", script: "slp1" });
+    const cells = [...container.querySelectorAll(".vw-result")];
+    return cells[cells.length - 1];
+  };
+
+  it("are enclosed in square brackets", async () => {
+    const cell = await lastResult("(tiN (:DAtu (BU BvAdi)) (li~w kartari prathama eka))");
+    const brackets = [...cell.querySelectorAll(".vw-bracket")];
+    expect(brackets.map((b) => b.textContent)).toEqual(["[", "]"]);
+    // The abhyasa and the dhatu are inside; the pratyaya is after the closing bracket.
+    expect(brackets[0].nextElementSibling.textContent).toBe("ba");
+    const follows = (a, b) => Boolean(a.compareDocumentPosition(b) & 4);
+    const dhatu = [...cell.querySelectorAll("span")].find((e) => e.textContent === "BUv");
+    const lastPlus = [...cell.querySelectorAll(".vw-plus")].at(-1);
+    expect(follows(dhatu, brackets[1])).toBe(true);
+    expect(follows(brackets[1], lastPlus)).toBe(true);
+  });
+
+  it("are bracketed apart where a term is between two dvitvas", async () => {
+    const cell = await lastResult("(tiN (:DAtu (i\\R adAdi) (upasarga prati) (sanAdi san)) (li~w kartari prathama eka))");
+    const brackets = [...cell.querySelectorAll(".vw-bracket")];
+    expect(brackets.map((b) => b.textContent)).toEqual(["[", "]", "[", "]"]);
+    const follows = (a, b) => Boolean(a.compareDocumentPosition(b) & 4);
+    const am = [...cell.querySelectorAll("span")].find((e) => e.textContent === "Am");
+    expect(follows(brackets[1], am)).toBe(true);
+    expect(follows(am, brackets[2])).toBe(true);
+  });
+
+  it("include the Agama of an abhyasa", async () => {
+    const cell = await lastResult("(tiN (:DAtu (qukf\\Y tanAdi) (sanAdi yaNluk)) (la~w kartari prathama eka))");
+    expect([...cell.querySelectorAll(".vw-bracket")].map((b) => b.textContent)).toEqual(["[", "]"]);
+  });
+
+  it("have no brackets where no term is abhyasta", async () => {
+    const cell = await lastResult("(sup (:prAtipadika rAma) puM tftIyA eka)");
+    expect(cell.querySelectorAll(".vw-bracket").length).toBe(0);
+  });
+});
