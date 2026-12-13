@@ -20,7 +20,7 @@ use crate::sounds::{s, Set, AC, HAL, IK, JHAL};
 use crate::tripadi::do_ru_adesha;
 
 /// The tags of a term whose `s` can be that of an adesha or a pratyaya (8.3.59).
-const PRATYAYA_S: [T; 3] = [T::Pratyaya, T::FlagSaAdeshadi, T::FlagPratyayaAbhyasa];
+const PRATYAYA_S: [T; 2] = [T::Pratyaya, T::FlagSaAdeshadi];
 const IN1: Set = s(&["iR"]);
 const IN2: Set = s(&["iR2"]);
 const IN_KU: Set = s(&["iR2", "ku~"]);
@@ -497,7 +497,7 @@ fn run_shatva_rules_at_char_index(sp: &mut ShaPrakriya) -> Option<()> {
 
     // Skip abhyasas since we handle these as part of the dhatu rules. An abhyasa that copies a
     // pratyaya is the exception: its `s` is that of a pratyaya, so 8.3.59 applies to it.
-    if t.is_abhyasa() && !t.has_tag(T::FlagPratyayaAbhyasa) {
+    if t.is_abhyasa() && !t.has_tag(T::Pratyaya) {
         return None;
     }
 
