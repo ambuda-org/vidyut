@@ -463,7 +463,7 @@ pub fn try_et_adesha_and_abhyasa_lopa_for_lit(p: &mut Prakriya, i: usize) -> Opt
 }
 
 fn has_antya_a_asiddhavat(t: &Term) -> bool {
-    t.has_antya('a') && !t.has_tag_in(&[T::FlagNaLopa, T::FlagValiLopa])
+    t.has_antya('a') && !t.has_tag(T::FlagNaLopa)
 }
 
 fn option_block(p: &mut Prakriya, func: impl Fn(&mut Prakriya) -> Option<()>) {
@@ -683,7 +683,8 @@ pub fn run_before_guna(p: &mut Prakriya, i: usize) -> Option<()> {
         }
 
         let anga = p.get(i)?;
-        if has_antya_a_asiddhavat(anga) {
+        // An `a` left by 6.1.66 was not there when the ardhadhatuka was introduced.
+        if has_antya_a_asiddhavat(anga) && !anga.has_tag(T::FlagValiLopa) {
             p.run_at("6.4.48", i, |t| {
                 t.antya_lopa();
                 t.add_tag(T::FlagAtLopa);

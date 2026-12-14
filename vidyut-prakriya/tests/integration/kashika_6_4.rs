@@ -1622,6 +1622,10 @@ fn sutra_6_4_105() {
     // taparakaraRa
     assert_has_hi(&[], &d("lUY", Kryadi), &["lunIhi", "lunItAt"]);
     assert_has_hi(&[], &d("pUY", Kryadi), &["punIhi", "punItAt"]);
+
+    // The `a` that 6.1.66 leaves at the end of the dhatu takes this rule.
+    let vay = yan_luk(&d("vaya~\\", Bhvadi));
+    assert_has_hi(&[], &vay, &["vAva", "vAvatAt"]);
 }
 
 #[test]
