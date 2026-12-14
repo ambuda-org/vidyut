@@ -1,4 +1,5 @@
-// Types of the Node.js API of vidyut-prakriya. All Sanskrit text is in SLP1.
+// Types of the Node.js API of vidyut-prakriya. Sanskrit text is in SLP1, except as `toDevanagari`
+// and `toSlp1` say.
 import type {
     Antargana, BaseKrt, DhatuPada, Gana, Lakara, Linga, Prayoga, Purusha, Sanadi, Taddhita, Unadi,
     Vacana, Vibhakti,
@@ -199,6 +200,10 @@ export function createWasmKrdanta(args: KrdantaArgs): WasmKrdanta;
 export function dataPath(name: string): string;
 export function loadBundledData(vidyut: Vidyut): boolean;
 export function ruleText(rule: Rule): string | null;
+/** Converts SLP1 text to Devanagari. */
+export function toDevanagari(text: string): string;
+/** Converts Devanagari text to SLP1. ASCII characters are kept as they are. */
+export function toSlp1(text: string): string;
 
 export class Vidyut {
     constructor();

@@ -108,6 +108,32 @@ for (const [, expression, expected] of examples) {
     assert.deepEqual([...new Set(found)], [expected], expression);
 }
 
+// Devanagari.
+const { toDevanagari, toSlp1 } = api;
+assert.equal(toDevanagari("Bavati"), "भवति");
+assert.equal(toSlp1("भवति"), "Bavati");
+assert.equal(toDevanagari("qukf\\Y"), "डुकृ\u0952ञ्");
+assert.equal(toSlp1("(sup (:prAtipadika राम) puM तृतीया ३)"), "(sup (:prAtipadika rAma) puM tftIyA 3)");
+assert.throws(() => toSlp1(null), TypeError);
+assert.throws(() => toDevanagari(1), TypeError);
+let trips = 0;
+for (const name of ["dhatupatha", "sutrapatha", "varttikas", "unadipatha"]) {
+    for (const row of readFileSync(api.dataPath(name), "utf8").split("\n").slice(1).filter(Boolean)) {
+        const text = row.split("\t")[1];
+        if (!text || text === "-") continue;
+        assert.equal(toSlp1(toDevanagari(text)), text, `${name}: ${text}`);
+        trips += 1;
+    }
+}
+console.log(`SLP1 to Devanagari and back: ${trips}`);
+if (process.env.VIDYUT_CLI) {
+    const expression = "(tiN (:DAtu (BU BvAdi)) (la~w kartari praTama eka))";
+    const rust = execFileSync(process.env.VIDYUT_CLI, [expression], {
+        encoding: "utf8", env: { ...process.env, VIDYUT_OUTPUT: "devanagari" },
+    });
+    assert.equal(rust.split("\n")[0], toDevanagari("Bavati"));
+}
+
 // The type declarations name every method.
 const declarations = readFileSync(
     new URL("./node_modules/@ambuda/vidyut-prakriya/lib/index.d.ts", import.meta.url), "utf8");

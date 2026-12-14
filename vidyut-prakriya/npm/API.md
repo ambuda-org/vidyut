@@ -1,6 +1,7 @@
 # API
 
-All Sanskrit text is in SLP1. Types are in `lib/index.d.ts`.
+All Sanskrit text that the methods take and return is in SLP1; see
+[Devanagari](#devanagari). Types are in `lib/index.d.ts`.
 
 ## Setup
 
@@ -218,11 +219,31 @@ imported as `@ambuda/vidyut-prakriya/data/<name>.tsv`.
 Returns the steps as readable text. `vidyut.logger` is the `CircularBufferLogger` it writes to,
 which holds the last 200 lines.
 
+## Devanagari
+
+### `toDevanagari(text)` and `toSlp1(text)`
+
+Convert between SLP1 and Devanagari with `vidyut-lipi`, as the command line does.
+
+```js
+import { toDevanagari, toSlp1 } from "@ambuda/vidyut-prakriya";
+
+toDevanagari("Bavati");  // भवति
+toSlp1("भवति");          // Bavati
+```
+
+- `toSlp1` keeps ASCII as it is, so it can be applied to a whole expression that has Devanagari in
+  it: `toSlp1("(sup (:prAtipadika राम) puM तृतीया ३)")` gives
+  `(sup (:prAtipadika rAma) puM tftIyA 3)`. Use it before `evaluateLisp` or `encodeLisp`.
+- `toDevanagari` converts every letter, digit and full stop, so apply it only to Sanskrit text: not
+  to an expression or a rule code.
+- Vedic accents are converted: `\\` is the anudatta and `^` the svarita.
+
 ## Not supported
 
 - The embeddable browser widget and the web demo.
-- The WebAssembly bindings of `vidyut-lipi` (transliteration), `vidyut-sandhi` and
-  `vidyut-chandas`.
+- Scripts other than Devanagari.
+- The WebAssembly bindings of `vidyut-sandhi` and `vidyut-chandas`.
 - Typed methods for samasas and sentences; see
   [Compounds, sentences and chaining](#compounds-sentences-and-chaining).
 - Browsers and bundlers: this build loads its `.wasm` file from disk.

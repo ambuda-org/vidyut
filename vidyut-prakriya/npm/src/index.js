@@ -1,10 +1,12 @@
 // The Node.js API of vidyut-prakriya.
 //
-// It is the wrapper of the web demo (vidyut-prakriya.js) with three additions:
+// It is the wrapper of the web demo (vidyut-prakriya.js) with four additions:
 // - arguments are checked first, since the WebAssembly module panics on many invalid ones,
 // - `deriveTaddhitantas` and `deriveStryantas`,
-// - access to the bundled data files.
+// - access to the bundled data files,
+// - transliteration between SLP1 and Devanagari, by vidyut-lipi.
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
 import { Vidyut as WebVidyut, createWasmKrdanta as createKrdanta } from "./vidyut-prakriya.js";
@@ -279,4 +281,29 @@ export function ruleText({ source, code }) {
     // A unadi code can have a suffix after a colon.
     const key = source === "unadi" ? code.split(":")[0] : code;
     return ruleTable(file).get(key) ?? null;
+}
+
+// Transliteration
+// ---------------
+
+let lipiModule = null;
+
+// Loaded on first use, since most programs do not need it.
+function transliterate(text, from, to) {
+    if (typeof text !== "string") fail("`text` must be a string");
+    lipiModule ??= createRequire(import.meta.url)("../lipi/vidyut_lipi.js");
+    const { Scheme } = lipiModule;
+    return lipiModule.transliterate(text, Scheme[from], Scheme[to]);
+}
+
+/** Converts SLP1 text to Devanagari. */
+export function toDevanagari(text) {
+    return transliterate(text, "Slp1", "Devanagari");
+}
+
+/** Converts Devanagari text to SLP1. ASCII characters are kept as they are. */
+export function toSlp1(text) {
+    // The transliterator writes an accent before a nasal mark (`U^~`), but the engine reads the
+    // nasal mark first (`U~^`).
+    return transliterate(text, "Devanagari", "Slp1").replace(/([\\^])~/g, "~$1");
 }

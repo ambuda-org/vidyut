@@ -19,5 +19,5 @@
     "./data/*": "./data/*",
     "./package.json": "./package.json"
   },
-  "files": ["lib", "pkg", "data", "examples", "README.md", "API.md", "EXPRESSIONS.md", "LICENSE"]
+  "files": ["lib", "pkg", "lipi", "data", "examples", "README.md", "API.md", "EXPRESSIONS.md", "LICENSE"]
 }

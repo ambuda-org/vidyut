@@ -26,10 +26,14 @@ mkdirSync(join(out, "data"));
 mkdirSync(dist);
 
 run("wasm-pack", ["build", "--target", "nodejs", "--release", "--out-dir", join(out, "pkg"), "--", "--features", "serde"], crate);
-// wasm-pack writes a .gitignore of "*", which would keep every file out of the package.
-for (const file of [".gitignore", "README.md"]) rmSync(join(out, "pkg", file), { force: true });
-// The module is CommonJS, unlike the rest of the package.
-writeFileSync(join(out, "pkg", "package.json"), '{ "type": "commonjs" }\n');
+// The transliterator, for toDevanagari and toSlp1.
+run("wasm-pack", ["build", "--target", "nodejs", "--release", "--out-dir", join(out, "lipi")], join(crate, "..", "vidyut-lipi"));
+for (const module of ["pkg", "lipi"]) {
+    // wasm-pack writes a .gitignore of "*", which would keep every file out of the package.
+    for (const file of [".gitignore", "README.md"]) rmSync(join(out, module, file), { force: true });
+    // The modules are CommonJS, unlike the rest of the package.
+    writeFileSync(join(out, module, "package.json"), '{ "type": "commonjs" }\n');
+}
 
 copy(join(npm, "src", "index.js"), "lib/index.js");
 copy(join(npm, "src", "index.d.ts"), "lib/index.d.ts");

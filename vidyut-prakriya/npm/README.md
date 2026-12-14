@@ -42,7 +42,8 @@ console.log(prakriyas.map((p) => p.text)); // [ 'Bavati' ]
 ```
 
 All Sanskrit text, both arguments and results, is in
-[SLP1](https://en.wikipedia.org/wiki/SLP1). The package does not transliterate.
+[SLP1](https://en.wikipedia.org/wiki/SLP1). `toSlp1` and `toDevanagari` convert to and from
+Devanagari.
 
 The package is an ES module. CommonJS code can load it with `require()`.
 
