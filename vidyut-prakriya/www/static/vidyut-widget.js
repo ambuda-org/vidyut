@@ -504,7 +504,7 @@ const STYLE = `
 .vw th { background: var(--vt-head-bg, #f1f5f9); }
 .vw .vw-rowlabel { background: var(--vt-rowlabel-bg, #f8fafc); color: var(--vt-rowlabel-fg, #334155); }
 .vw .vw-changed { color: var(--vt-changed, #b91c1c); }
-.vw .vw-plus { color: var(--vt-plus, #4b5563); font-size: .875rem; margin: 0 var(--vt-plus-gap, .3em); }
+.vw .vw-plus { color: var(--vt-plus, #4b5563); font-size: .75rem; margin: 0 var(--vt-plus-gap, .3em); }
 .vw .vw-box { display: inline-block; border: 1px solid var(--vt-box, #94a3b8); border-radius: .3rem; padding: 0 .35em; }
 .vw .vw-gap { display: inline-block; width: .35em; }
 .vw .vw-dot { color: var(--vt-faint, #9ca3af); margin: 0 .2em; }
@@ -527,7 +527,7 @@ const STYLE = `
 .vw table.vw-prakriya thead { font-weight: 600; border-bottom: 1px solid var(--vt-line, #e2e8f0); }
 .vw table.vw-prakriya thead th { background: var(--vt-card-head-bg, #e6d9b8); color: var(--vt-card-head-fg, #3b2f14); padding: .5rem 1rem; }
 .vw table.vw-prakriya tr.vw-step:hover { background: var(--vt-step-hover, #f6efd9); }
-.vw table.vw-prakriya td.vw-result { padding: .5rem 1rem; font-size: 1.25rem; line-height: 1.75rem; border-right: 1px solid var(--vt-line, #e2e8f0); }
+.vw table.vw-prakriya td.vw-result { padding: .5rem 1rem; font-size: 1rem; line-height: 1.5rem; border-right: 1px solid var(--vt-line, #e2e8f0); }
 .vw table.vw-prakriya td.vw-rule { padding: .5rem 1rem; font-size: 1.125rem; line-height: 1.75rem; }
 .vw table.vw-prakriya td.vw-rule a { color: inherit; text-decoration: none; }
 .vw table.vw-prakriya td.vw-number { font-size: .875rem; text-align: right; padding: 0; }
@@ -556,9 +556,9 @@ const STYLE = `
 .vw a { color: var(--vt-link, #2563eb); }
 .vw .vw-elided { color: var(--vt-faint, #9ca3af); }
 .vw .vw-elided.vw-changed { color: var(--vt-changed, #b91c1c); text-decoration: line-through; }
-.vw .vw-samjna-toggle { vertical-align: super; font-size: .75rem; color: var(--vt-samjna-toggle, #2563eb); background: none; border: 0; padding: 0 .25rem; cursor: pointer; }
+.vw .vw-samjna-toggle { vertical-align: super; font-size: .625rem; color: var(--vt-samjna-toggle, #2563eb); background: none; border: 0; padding: 0 .25rem; cursor: pointer; }
 .vw .vw-samjna-toggle:hover { text-decoration: underline; }
-.vw .vw-samjna-list { font-size: .875rem; }
+.vw .vw-samjna-list { font-size: .75rem; vertical-align: super; }
 .vw .vw-samjna-list .vw-samjna-old { color: var(--vt-samjna-old, #6b7280); }
 .vw .vw-samjna-list .vw-samjna-new { color: var(--vt-changed, #b91c1c); }
 .vw .vw-samjna-list .vw-samjna-gone { color: var(--vt-changed, #b91c1c); text-decoration: line-through; }
@@ -741,12 +741,11 @@ function renderStepResult(doc, step, show, samjnas) {
     // Without the samjnas, only the terms with text are shown. With them, an elided term is also
     // shown where the step elided it or gave it a samjna, as in the Advanced tab.
     const terms = samjnas ? termsToShow(step) : step.result.filter((term) => term.text.length > 0);
-    // Square brackets enclose the abhyasta terms.
+    // Square brackets enclose the abhyasta terms. They go outside a box, not within it.
     const spans = abhyastaSpans(terms);
     const bracket = (parent, text, side) =>
         parent.appendChild(el(doc, "span", { className: `vw-bracket vw-bracket-${side}`, title: "abhyasta", text }));
     const addTerm = (parent, term) => {
-        if (spans.some((s) => s.first === term)) bracket(parent, "[", "open");
         if (term.text.length === 0) {
             parent.appendChild(
                 term.elidedText
@@ -760,11 +759,11 @@ function renderStepResult(doc, step, show, samjnas) {
             const s = renderSamjnas(doc, term, show);
             if (s) parent.appendChild(s);
         }
-        if (spans.some((s) => s.last === term)) bracket(parent, "]", "close");
     };
     // A term and its Aadesha share a box; the groups are joined by a plus.
     termGroups(terms).forEach((group, k) => {
         if (k > 0) td.appendChild(el(doc, "span", { className: "vw-plus", text: "+" }));
+        if (spans.some((s) => group.includes(s.first))) bracket(td, "[", "open");
         if (group.length === 1) {
             addTerm(td, group[0]);
         } else {
@@ -781,6 +780,7 @@ function renderStepResult(doc, step, show, samjnas) {
             });
             td.appendChild(box);
         }
+        if (spans.some((s) => group.includes(s.last))) bracket(td, "]", "close");
     });
     return td;
 }

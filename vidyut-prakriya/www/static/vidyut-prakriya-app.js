@@ -1428,16 +1428,13 @@ const App = () => ({
         };
         // Traditional prakriyas leave out elided terms, so show one only when it is elided or gains
         // a samjna. A term and its Aadesha share a box; the groups are joined by a plus.
-        const plus = '<span class="text-sm text-vt-plus" style="margin: 0 var(--vt-plus-gap, .3em)">+</span>';
-        // Square brackets enclose the abhyasta terms.
+        const plus = '<span class="text-xs text-vt-plus" style="margin: 0 var(--vt-plus-gap, .3em)">+</span>';
+        // Square brackets enclose the abhyasta terms. They go outside a box, not within it.
         const terms = termsToShow(step);
         const spans = abhyastaSpans(terms);
         const bracket = (text, side) => `<span class="vt-abhyasta-bracket text-vt-plus" style="margin-${side}: .15em" title="abhyasta">${text}</span>`;
-        const bracketed = term => (spans.some(s => s.first === term) ? bracket('[', 'right') : '')
-            + termHtml(term)
-            + (spans.some(s => s.last === term) ? bracket(']', 'left') : '');
-        return termGroups(terms).map(group => {
-            const parts = group.map(bracketed);
+        const boxed = group => {
+            const parts = group.map(termHtml);
             if (group.length === 1) {
                 return parts[0];
             }
@@ -1445,7 +1442,10 @@ const App = () => ({
                 + parts.map((html, k) => k === 0 ? html : (boxSeparator(group[k - 1], group[k]) === 'dot'
                     ? '<span class="text-vt-faint" style="margin: 0 .2em" aria-hidden="true">\u00b7</span>'
                     : '<span style="margin-left: .35em"></span>') + html).join('') + '</span>';
-        }).join(plus);
+        };
+        return termGroups(terms).map(group => (spans.some(s => group.includes(s.first)) ? bracket('[', 'right') : '')
+            + boxed(group)
+            + (spans.some(s => group.includes(s.last)) ? bracket(']', 'left') : '')).join(plus);
     },
 
     /// Create all tinantas allowed by the given `args`.

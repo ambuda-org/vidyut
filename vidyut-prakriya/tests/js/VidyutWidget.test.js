@@ -680,6 +680,18 @@ describe("the abhyasta terms in a prakriya", () => {
     expect([...cell.querySelectorAll(".vw-bracket")].map((b) => b.textContent)).toEqual(["[", "]"]);
   });
 
+  it("put a bracket outside the box of an Agama, not within it", async () => {
+    const { container } = await rendered({
+      lisp: "(tiN (:DAtu (BU BvAdi) (sanAdi yaNluk)) (lu~N kartari prathama eka))",
+      view: "derivation",
+      script: "slp1",
+    });
+    expect(container.querySelectorAll(".vw-box .vw-bracket").length).toBe(0);
+    const box = [...container.querySelectorAll(".vw-box")].find((b) => b.textContent.includes("vu~k"));
+    expect(box.nextElementSibling.textContent).toBe("]");
+    expect(box.nextElementSibling.nextElementSibling.className).toBe("vw-plus");
+  });
+
   it("have no brackets where no term is abhyasta", async () => {
     const cell = await lastResult("(sup (:prAtipadika rAma) puM tftIyA eka)");
     expect(cell.querySelectorAll(".vw-bracket").length).toBe(0);

@@ -102,9 +102,9 @@ export function samjnaHtml(term, labelOf) {
     const items = current
         .map(name => span(added.has(name) ? 'text-vt-changed' : 'text-vt-muted', name))
         .concat(removed.map(name => span('text-vt-changed line-through', name)));
-    return '<button type="button" class="samjna-toggle align-super text-xs text-vt-link hover:underline px-1"'
+    return '<button type="button" class="samjna-toggle align-super text-[10px] text-vt-link hover:underline px-1"'
         + ` title="Samjnas" aria-expanded="false">${current.length}</button>`
-        + `<span class="samjna-list text-sm" hidden>[${items.join(' · ')}]</span>`;
+        + `<span class="samjna-list align-super text-xs" hidden>[${items.join(' · ')}]</span>`;
 }
 
 /**

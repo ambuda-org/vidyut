@@ -5615,6 +5615,53 @@ mod tests {
     }
 
     #[test]
+    fn an_agama_does_not_join_an_abhyasa_that_dvitva_puts_beside_it() {
+        // The derivation of `form`.
+        let derivation = |lisp_text: &str, form: &str| {
+            let r = lisp().evaluate_str(lisp_text).unwrap();
+            match &r.blocks[0].sections[0].body {
+                SectionBody::Derivations(ds) => ds
+                    .iter()
+                    .find(|d| d.text == form)
+                    .expect("has form")
+                    .clone(),
+                SectionBody::Table(_) => panic!("expected derivations"),
+            }
+        };
+        // How `agama` joins at the last step of `code`.
+        let joins = |d: &Derivation, code: &str, agama: &str| {
+            let step = d
+                .steps
+                .iter()
+                .rev()
+                .find(|s| s.code == code)
+                .expect("has step");
+            let i = step
+                .terms
+                .iter()
+                .position(|t| t == agama)
+                .expect("has Agama");
+            step.joins[i].to_string()
+        };
+
+        // A + p + e: dvitva puts `pi` between `A` and its `pu~k`.
+        let d = derivation(
+            "(tiN (:DAtu (i\\N adAdi) (upasarga aDi) (sanAdi Ric san)) (la~w kartari praTama eka))",
+            "aDyApipayizati",
+        );
+        assert_eq!(joins(&d, "3.1.7", "p"), "previous");
+        assert_eq!(joins(&d, "6.1.5", "p"), "");
+
+        // Irzy + i + sa: dvitva puts the abhyasa `si` between `iw` and its `sa`.
+        let d = derivation(
+            "(tiN (:DAtu (Irzya~ BvAdi) (sanAdi san)) (la~w kartari praTama eka))",
+            "Irzyizizati",
+        );
+        assert_eq!(joins(&d, "7.2.35", "iw"), "next");
+        assert_eq!(joins(&d, "1.4.14", "i"), "");
+    }
+
+    #[test]
     fn the_saq_of_a_krdanta_of_sah_takes_za() {
         // 8.3.56: `sah` with Ric and kvip after the upapada `turA`.
         let d = first_derivation(

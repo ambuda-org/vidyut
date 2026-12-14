@@ -187,7 +187,7 @@ describe("samjnaHtml", () => {
       name => name.toUpperCase(),
     );
     expect(html).toContain('aria-expanded="false">2</button>');
-    expect(html).toContain('class="samjna-list text-sm" hidden>');
+    expect(html).toContain('class="samjna-list align-super text-xs" hidden>');
     expect(html).toContain('<span class="text-vt-muted">PRATYAYA</span>');
     expect(html).toContain('<span class="text-vt-changed">TIN</span>');
     expect(html).toContain('<span class="text-vt-changed line-through">BA</span>');
