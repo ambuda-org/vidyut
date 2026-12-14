@@ -678,7 +678,9 @@ pub fn run_before_guna(p: &mut Prakriya, i: usize) -> Option<()> {
                 p.optional_run_at("6.4.50", i, |t| t.set_adi(""));
             } else {
                 // beBiditA, ...
-                p.run_at("6.4.49", i, |t| t.set_adi(""));
+                // Only the `y` of the final `ya` is lost. It begins the term for `yaN`, but
+                // not for `kAmyac` (kAmya -> kAma).
+                p.run_at("6.4.49", i, op::upadha_lopa);
             }
         }
 
