@@ -898,7 +898,7 @@ fn try_ric_agama(p: &mut Prakriya) {
             op::insert_after("7.3.36", p, i, A::puk);
         } else if dhatu.has_text("pA") && dhatu.has_gana(Adadi) {
             // pAlayati
-            op::add_agama("7.3.36", p, i, A::luk);
+            op::add_agama(Varttika("7.3.37.1"), p, i, A::luk);
         } else if dhatu.has_u("YiBI\\") && dhatu.has_tag(T::ArthaHetubhaya) {
             // BIzayate
             op::add_agama("7.3.40", p, i, A::zuk);

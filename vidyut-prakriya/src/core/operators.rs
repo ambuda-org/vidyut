@@ -201,8 +201,14 @@ pub fn add_agama(rule: impl Into<Rule>, p: &mut Prakriya, i: usize, agama: Agama
     });
 }
 /// This is used only for Ric puk agama due as there is more guna and lopvyorvali
-/// karya required ... for eg. knopayati for knuyI
-/// Todo: Figure out how to replace this one usecase with add_agama
+/// karya required ... for e।g. knopayati for knuyI
+/// Todo(tbdasap) : Address the Use cases below so that add_agama could be used
+///          provided it did the work for knuyI and vlI (i.e. 6.1.66 and 7.4.86)
+///  zWA + Ric + lun  where 7.4.5 converts  sTA to sTI
+///  aDi + iN + Ric + san  (breaks in many ways)
+///       TermView does seems to always think that Ric is the last pratyaya
+///       because the it-Agama before san causes TermView to stop.
+///       The intent of TermView in that case requires clarification.
 pub fn insert_after(rule: impl Into<Rule>, p: &mut Prakriya, i: usize, agama: Agama) {
     p.insert_after(i, agama);
     p.step(rule);
