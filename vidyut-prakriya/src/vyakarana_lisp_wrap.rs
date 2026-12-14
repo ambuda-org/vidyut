@@ -5592,6 +5592,92 @@ mod tests {
     }
 
     #[test]
+    fn an_agama_does_not_join_once_its_host_is_elided() {
+        // 8.2.28 elides `sic`, the host of `iw`. 6.1.101 then puts `I` in the `iw` term and empties
+        // `Iw`, the Agama of `ti`. Neither may be shown with a term that was never its host.
+        let d = first_derivation("(tiN (:DAtu (hisi~ ruDAdi)) (lu~N kartari prathama eka))");
+        let after = d
+            .steps
+            .iter()
+            .position(|s| s.code == "6.1.101")
+            .expect("has 6.1.101");
+        for step in &d.steps[after..] {
+            let joined: Vec<&str> = step
+                .terms
+                .iter()
+                .zip(&step.joins)
+                .filter(|(_, j)| !j.is_empty())
+                .map(|(t, _)| t.as_str())
+                .collect();
+            // Only `aw`, whose host is still there.
+            assert_eq!(joined, vec!["a"], "{}", step.code);
+        }
+    }
+
+    #[test]
+    fn an_agama_does_not_join_an_abhyasa_that_dvitva_puts_beside_it() {
+        // The derivation of `form`.
+        let derivation = |lisp_text: &str, form: &str| {
+            let r = lisp().evaluate_str(lisp_text).unwrap();
+            match &r.blocks[0].sections[0].body {
+                SectionBody::Derivations(ds) => ds
+                    .iter()
+                    .find(|d| d.text == form)
+                    .expect("has form")
+                    .clone(),
+                SectionBody::Table(_) => panic!("expected derivations"),
+            }
+        };
+        // How `agama` joins at the last step of `code`.
+        let joins = |d: &Derivation, code: &str, agama: &str| {
+            let step = d
+                .steps
+                .iter()
+                .rev()
+                .find(|s| s.code == code)
+                .expect("has step");
+            let i = step
+                .terms
+                .iter()
+                .position(|t| t == agama)
+                .expect("has Agama");
+            step.joins[i].to_string()
+        };
+
+        // A + p + e: dvitva puts `pi` between `A` and its `pu~k`.
+        let d = derivation(
+            "(tiN (:DAtu (i\\N adAdi) (upasarga aDi) (sanAdi Ric san)) (la~w kartari praTama eka))",
+            "aDyApipayizati",
+        );
+        assert_eq!(joins(&d, "3.1.7", "p"), "previous");
+        assert_eq!(joins(&d, "6.1.5", "p"), "");
+
+        // Irzy + i + sa: dvitva puts the abhyasa `si` between `iw` and its `sa`.
+        let d = derivation(
+            "(tiN (:DAtu (Irzya~ BvAdi) (sanAdi san)) (la~w kartari praTama eka))",
+            "Irzyizizati",
+        );
+        assert_eq!(joins(&d, "7.2.35", "iw"), "next");
+        assert_eq!(joins(&d, "1.4.14", "i"), "");
+    }
+
+    #[test]
+    fn the_saq_of_a_krdanta_of_sah_takes_za() {
+        // 8.3.56: `sah` with Ric and kvip after the upapada `turA`.
+        let d = first_derivation(
+            "(sup (:kft (:DAtu (zaha~\\ BvAdi) (sanAdi Ric)) kvip (upapada turA)) puM praTamA eka)",
+        );
+        assert!(d.steps.iter().any(|s| s.code == "8.3.56"));
+        assert!(d
+            .steps
+            .last()
+            .expect("has steps")
+            .terms
+            .concat()
+            .starts_with("turAzA"));
+    }
+
+    #[test]
     fn a_namadhatu_derivation_has_no_artha_to_list() {
         let d = first_derivation("(tiN (:nAmaDAtu putra kyac) (la~w kartari praTama eka))");
         assert!(d.dhatus.iter().all(|x| !x.upadesha.is_empty()));

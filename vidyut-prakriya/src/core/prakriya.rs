@@ -4,7 +4,7 @@ Manages the derivation state.
 Users interested in understanding this module should start by reading the comments on the
 `Prakriya` struct, which manages a derivation from start to finish.
 */
-use crate::args::{Artha, TaddhitaArtha};
+use crate::args::{Agama as A, Artha, TaddhitaArtha};
 use crate::core::{PrakriyaTag, PrakriyaTag as PT, Tag, Term, TermView};
 use crate::sounds::Set;
 use enumset::{enum_set, EnumSet};
@@ -1328,6 +1328,38 @@ impl Prakriya {
         })
     }
 
+    /// How the term at `i` joins a neighbour in the current state (see `Term::joins`). A term joins
+    /// only if both it and that neighbour have text: once a host is elided (such as `sic` by
+    /// 8.2.28), its Agama must not be shown with whatever term now comes next.
+    ///
+    /// Dvitva can also put an abhyasa between an Agama and its host, such as the `pi` of
+    /// aDyApipayizati, between `A` and its `pu~k`. So an Agama that is never an abhyasa's own
+    /// (`iw`, `pu~k`, `yu~k`, `vu~k`) does not join one.
+    fn joins_at(&self, i: usize) -> &'static str {
+        let has_text = |j: Option<usize>| {
+            j.and_then(|j| self.terms.get(j))
+                .is_some_and(|t| !t.text.is_empty())
+        };
+        let joins = self.terms[i].joins();
+        let neighbour = match joins {
+            "next" => Some(i + 1),
+            "previous" => i.checked_sub(1),
+            _ => return "",
+        };
+        let term = &self.terms[i];
+        let never_of_abhyasa =
+            term.is_it_agama() || term.is(A::puk) || term.is(A::yuk) || term.is(A::vuk);
+        let is_apart = never_of_abhyasa
+            && neighbour
+                .and_then(|j| self.terms.get(j))
+                .is_some_and(|t| t.is_abhyasa());
+        if has_text(Some(i)) && has_text(neighbour) && !is_apart {
+            joins
+        } else {
+            ""
+        }
+    }
+
     /// Adds `rule` and the current derivation state to the derivation history.
     pub(crate) fn step(&mut self, rule: impl Into<Rule>) {
         if !self.config.log_steps {
@@ -1337,11 +1369,12 @@ impl Prakriya {
         let mut result: Vec<StepTerm> = self
             .terms
             .iter()
-            .map(|t| StepTerm {
+            .enumerate()
+            .map(|(i, t)| StepTerm {
                 text: t.text_with_svaras(),
                 tags: t.tags,
                 was_changed: false,
-                joins: t.joins(),
+                joins: self.joins_at(i),
                 is_agama: t.is_agama(),
             })
             .collect();

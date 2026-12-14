@@ -103,10 +103,7 @@ fn try_dvitva(rule: Rule, p: &mut Prakriya, i_dhatu: usize) -> Option<()> {
                 p.run(Varttika("6.1.3.3"), |p| {
                     // Irzy + i + [sa] + sa
                     let mut abhyasa = Term::make_abhyasa(&p.get(i_pratyaya).expect("").text);
-                    abhyasa.add_tags(&[T::Abhyasa, T::FlagIttva]);
-                    if abhyasa.has_adi('s') {
-                        abhyasa.add_tag(T::FlagSaAdeshadi);
-                    }
+                    abhyasa.add_tags(&[T::Abhyasa, T::FlagIttva, T::Pratyaya]);
                     p.insert_after(i_it, abhyasa);
                     mark_abhyasta(p, i_dhatu + 2, i_dhatu + 3);
                     p.set(i_dhatu, |t| t.add_tag(T::Dvitva));
@@ -117,18 +114,27 @@ fn try_dvitva(rule: Rule, p: &mut Prakriya, i_dhatu: usize) -> Option<()> {
 
         // Case 1b: other dhatus
         let mut p_text = String::from("");
+        // Where each pratyaya is in `p_text`.
+        let mut pratyaya_spans = Vec::new();
         for t in p.terms() {
             if t.is_upasarga() || t.is_lupta() {
                 continue;
             }
+            let from = p_text.len();
             if !t.sthanivat().is_empty() {
                 p_text.push_str(t.sthanivat());
             } else {
                 p_text.push_str(&t.text);
             }
+            if t.is_pratyaya() {
+                pratyaya_spans.push(from..p_text.len());
+            }
         }
 
         let (start, end) = find_abhyasa_span(&p_text)?;
+        // Whether the copy starts in a pratyaya (the `sa` of I + sa), and not in the dhatu or
+        // in an Agama (the `pe` of A + p + e, from `pu~k`).
+        let copies_pratyaya = pratyaya_spans.iter().any(|span| span.contains(&start));
 
         // Term up to and including last vowel before abhyasa.
         let mut abhyasa = Term::make_abhyasa(&p_text[start..=end]);
@@ -147,20 +153,10 @@ fn try_dvitva(rule: Rule, p: &mut Prakriya, i_dhatu: usize) -> Option<()> {
         }
 
         let dhatu = p.get(i_dhatu)?;
-        // For zatva in 8.3.55 specifically only the following dhatus seem to trigger
-        // it.
-        // Bhvadi    -> "uN" 01.1102 san
-        // Divadi    -> "IN" 04.0038 san
-        // Kryadi    -> "F"  09.0032 san
-        if abhyasa.has_adi('s') && !dhatu.text.contains('s') {
-            // Todo: This is a HACK. These are coming from the san pratyaya
-            // duplication but it is unclear how to tag it.
-            // Nevertheless this needs Satva (षत्व).
-            // It is abhyasa but what else ? which could trigger 8.3.56-59 rules
-            abhyasa.add_tag(T::FlagSaAdeshadi);
-        }
-
         let dhatu_len = dhatu.len();
+        if copies_pratyaya {
+            abhyasa.add_tag(T::Pratyaya);
+        }
         p.set(i_dhatu, |t| t.set_text(&p_text[0..start]));
 
         if dhatu_len > start {

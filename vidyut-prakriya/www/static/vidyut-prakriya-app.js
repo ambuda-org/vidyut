@@ -18,7 +18,7 @@
  *   hacky way if that fixes the problem.
  */
 
-import { ALWAYS_SHOWN_SUTRAS, boxSeparator, elidedHtml, isAlwaysShownStep, samjnaHtml, stepRows, termGroups, termsToShow, toggleSamjnas, withArthaHighlight } from './lisp-steps.js';
+import { ALWAYS_SHOWN_SUTRAS, abhyastaSpans, boxSeparator, elidedHtml, isAlwaysShownStep, samjnaHtml, stepRows, termGroups, termsToShow, toggleSamjnas, withArthaHighlight, withElidedYan } from './lisp-steps.js';
 import { VidyutWidget } from './vidyut-widget.js';
 import { groupKrdantas, krdantaSubantaLinks, subantaLinkKey } from './krdanta-subantas.js';
 import { PADA_LABELS, PREVIEW_KRTS, UNADI_PRATYAYAS, defaultOpenSections, krdantaPreview, lakaraClass, tinantaHeadClass, tinantaTableClass, TINANTA_TABLE, TINANTA_CELL, unadiLabel, withOpen } from './dhatu-page.js';
@@ -1223,7 +1223,8 @@ const App = () => ({
             allPrakriyas = this.vidyut.deriveKrdantas(pada.args);
         }
 
-        return allPrakriyas.find((p) => p.text === target_text);
+        const found = allPrakriyas.find((p) => p.text === target_text);
+        return found && { ...found, history: withElidedYan(found.history) };
     },
 
     // Render the given SLP1 text in Devanagari.
@@ -1428,8 +1429,12 @@ const App = () => ({
         };
         // Traditional prakriyas leave out elided terms, so show one only when it is elided or gains
         // a samjna. A term and its Aadesha share a box; the groups are joined by a plus.
-        const plus = '<span class="text-sm text-vt-plus" style="margin: 0 var(--vt-plus-gap, .5em)">+</span>';
-        return termGroups(termsToShow(step)).map(group => {
+        const plus = '<span class="text-xs text-vt-plus" style="margin: 0 var(--vt-plus-gap, .3em)">+</span>';
+        // Square brackets enclose the abhyasta terms. They go outside a box, not within it.
+        const terms = termsToShow(step);
+        const spans = abhyastaSpans(terms);
+        const bracket = (text, side) => `<span class="vt-abhyasta-bracket text-vt-plus" style="margin-${side}: .15em" title="abhyasta">${text}</span>`;
+        const boxed = group => {
             const parts = group.map(termHtml);
             if (group.length === 1) {
                 return parts[0];
@@ -1438,7 +1443,10 @@ const App = () => ({
                 + parts.map((html, k) => k === 0 ? html : (boxSeparator(group[k - 1], group[k]) === 'dot'
                     ? '<span class="text-vt-faint" style="margin: 0 .2em" aria-hidden="true">\u00b7</span>'
                     : '<span style="margin-left: .35em"></span>') + html).join('') + '</span>';
-        }).join(plus);
+        };
+        return termGroups(terms).map(group => (spans.some(s => group.includes(s.first)) ? bracket('[', 'right') : '')
+            + boxed(group)
+            + (spans.some(s => group.includes(s.last)) ? bracket(']', 'left') : '')).join(plus);
     },
 
     /// Create all tinantas allowed by the given `args`.

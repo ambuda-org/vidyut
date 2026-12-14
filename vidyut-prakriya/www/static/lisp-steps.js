@@ -41,6 +41,43 @@ export function firstStepWith(history, upadesha) {
 }
 
 /**
+ * Returns `history` with the `yaN` that was elided by luk (2.4.74) still shown, as ∅, in the steps
+ * up to the dvitva that it causes (6.1.9, by 1.1.62 pratyayalopa pratyayalakzaRam). This is the
+ * order of yaN-luk. Elsewhere the history is returned as it is: where `yaN` is elided after dvitva
+ * (as before `ac`), it is still there for 6.1.9.
+ */
+export function withElidedYan(history) {
+    const luk = history.findIndex(step => step.rule.code === "2.4.74");
+    const dvitva = history.findIndex((step, i) => i > luk && step.rule.code === "6.1.9");
+    if (luk < 0 || dvitva < 0) {
+        return history;
+    }
+
+    const isYan = e => e.elidedText === "ya";
+    const fromElided = (history[luk].elided || []).find(isYan);
+    const position = fromElided ? fromElided.position : history[luk].result.findIndex(isYan);
+    const yan = fromElided || history[luk].result[position];
+    if (!yan) {
+        return history;
+    }
+
+    const isLuk = t => t.text === "" && (t.samjnas || []).includes("luk");
+    return history.map((step, i) => {
+        if (i <= luk || i > dvitva) {
+            return step;
+        }
+        // A derivation of the Dhatu tab keeps the elided term in `result`. One of the Advanced tab
+        // leaves it out, so put it after the dhatu.
+        if (step.result.some(isLuk)) {
+            return { ...step, result: step.result.map(t => isLuk(t) ? { ...t, keepElided: true } : t) };
+        }
+        const afterDhatu = step.result.reduce((p, t, j) => (t.samjnas || []).includes("DAtu") ? j + 1 : p, position);
+        const entry = { position: afterDhatu, text: "", samjnas: yan.samjnas, keepElided: true };
+        return { ...step, elided: [...(step.elided || []), entry] };
+    });
+}
+
+/**
  * Returns the rows of a table: each step, whether a blank row goes before it, the text of that
  * row, and the dhatus that are shown before it.
  *
@@ -54,6 +91,8 @@ export function firstStepWith(history, upadesha) {
  *
  * `isHidden(step)` says whether a step is hidden. `labelOf(text)` renders the text of a finished
  * base for the blank row.
+ *
+ * The step of a row can have the elided `yaN` added to it: see `withElidedYan`.
  */
 export function stepRows(history, dhatus, isHidden, labelOf) {
     const dhatuAt = new Map();
@@ -66,7 +105,7 @@ export function stepRows(history, dhatus, isHidden, labelOf) {
     let shown = false;
     let pending = false;
     let label = '';
-    return history.map((step, i) => {
+    return withElidedYan(history).map((step, i) => {
         pending = pending || !!step.fragmentStart || !!step.finishedBase;
         label = step.finishedBase ? 'Base: ' + labelOf(step.finishedBase) : label;
         const here = dhatuAt.get(i) || [];
@@ -102,9 +141,9 @@ export function samjnaHtml(term, labelOf) {
     const items = current
         .map(name => span(added.has(name) ? 'text-vt-changed' : 'text-vt-muted', name))
         .concat(removed.map(name => span('text-vt-changed line-through', name)));
-    return '<button type="button" class="samjna-toggle align-super text-xs text-vt-link hover:underline px-1"'
+    return '<button type="button" class="samjna-toggle align-super text-[10px] text-vt-link hover:underline px-1"'
         + ` title="Samjnas" aria-expanded="false">${current.length}</button>`
-        + `<span class="samjna-list text-sm" hidden>[${items.join(' · ')}]</span>`;
+        + `<span class="samjna-list align-super text-xs" hidden>[${items.join(' · ')}]</span>`;
 }
 
 /**
@@ -118,7 +157,7 @@ export function termsToShow(step) {
     const elided = step.elided || [];
     const at = i => elided.filter(e => e.position === i).map(e => ({ ...e, text: '', wasChanged: true }));
     const terms = step.result.flatMap((term, i) => {
-        const shown = term.text !== '' || !!term.elidedText || (term.addedSamjnas || []).length > 0;
+        const shown = term.text !== '' || !!term.elidedText || !!term.keepElided || (term.addedSamjnas || []).length > 0;
         return [...at(i), ...(shown ? [term] : [])];
     });
     return terms.concat(at(step.result.length));
@@ -156,6 +195,34 @@ export function termGroups(terms) {
  */
 export function boxSeparator(before, after) {
     return before.isAgama || after.isAgama ? "dot" : "gap";
+}
+
+/**
+ * Returns the runs of `terms` that have the abhyasta samjna, each as `{ first, last }`. A display
+ * puts "[" before `first` and "]" after `last`; the two are the same term if the run is one term
+ * (such as `jAgf`, by 6.1.6).
+ *
+ * A term without the samjna ends a run, so that two dvitvas are bracketed apart (such as those of
+ * san and of the anuprayoga in pratIzizAmbaBUva, which have `Am` between them). The exceptions are
+ * an Agama (such as the `ru~k` of an abhyasa) and an elided term, which stay inside a run that goes
+ * on after them.
+ */
+export function abhyastaSpans(terms) {
+    const spans = [];
+    let open = null; // the run that the next abhyasta term would extend
+    terms.forEach((term) => {
+        if ((term.samjnas || []).includes("aByasta")) {
+            if (open) {
+                open.last = term;
+            } else {
+                open = { first: term, last: term };
+                spans.push(open);
+            }
+        } else if (!term.isAgama && term.text !== "") {
+            open = null;
+        }
+    });
+    return spans;
 }
 
 /**

@@ -19,6 +19,8 @@ use crate::sounds as al;
 use crate::sounds::{s, Set, AC, HAL, IK, JHAL};
 use crate::tripadi::do_ru_adesha;
 
+/// The tags of a term whose `s` can be that of an adesha or a pratyaya (8.3.59).
+const PRATYAYA_S: [T; 2] = [T::Pratyaya, T::FlagSaAdeshadi];
 const IN1: Set = s(&["iR"]);
 const IN2: Set = s(&["iR2"]);
 const IN_KU: Set = s(&["iR2", "ku~"]);
@@ -493,9 +495,9 @@ fn run_shatva_rules_at_char_index(sp: &mut ShaPrakriya) -> Option<()> {
     let i_char = sp.index.i_char;
     let t = sp.term();
 
-    // Skip abhyasas since we handle these as part of the dhatu rules.
-    // Check for SaAdeshadi for Irzyi[zi]zati
-    if t.is_abhyasa() && !t.has_tag(T::FlagSaAdeshadi) {
+    // Skip abhyasas since we handle these as part of the dhatu rules. An abhyasa that copies a
+    // pratyaya is the exception: its `s` is that of a pratyaya, so 8.3.59 applies to it.
+    if t.is_abhyasa() && !t.has_tag(T::Pratyaya) {
         return None;
     }
 
@@ -802,7 +804,7 @@ fn run_shatva_rules_at_char_index(sp: &mut ShaPrakriya) -> Option<()> {
         None => false,
     };
     let adesha_pratyaya = match &term_view {
-        Some(v) => v.last().has_tag_in(&[T::Pratyaya, T::FlagSaAdeshadi]),
+        Some(v) => v.last().has_tag_in(&PRATYAYA_S),
         None => false,
     };
     let in_koh = match sp.p.find_prev_where(i_term, |t| !t.is_empty()) {
@@ -882,7 +884,8 @@ fn run_shatva_rules_at_char_index(sp: &mut ShaPrakriya) -> Option<()> {
     let is_antya = sp.p.next_char_index(&sp.index).is_none();
 
     let term = sp.p.pratyaya(i_term)?;
-    if inku && term.last().has_tag_in(&[T::Pratyaya, T::FlagSaAdeshadi]) && !is_antya {
+    let is_pratyaya_s = term.last().has_tag_in(&PRATYAYA_S);
+    if inku && is_pratyaya_s && !is_antya {
         // For zRus, etc. -- we want to change the first s here, not the second.
         let is_first_s_of_term = i_char == 0;
 
@@ -921,7 +924,28 @@ fn run_shatva_rules_at_char_index(sp: &mut ShaPrakriya) -> Option<()> {
     Some(())
 }
 
+/// 8.3.56 saheH sAqaH saH: the `s` of `sAq`, the form that `sah` takes before a pada boundary,
+/// becomes `z`, as in `turAzAw`. The other forms of `sah` keep `s`, as in `turAsAham`.
+fn try_shatva_of_saq(p: &mut Prakriya) {
+    for i in 0..p.terms().len() {
+        let t = &p.terms()[i];
+        let is_sah = (t.is_dhatu() && t.has_u_in(&["zaha~\\", "zaha~"]))
+            // A pratipadika that is given as such, such as `turAsAh`.
+            || t.u.as_ref().is_some_and(|u| u.ends_with("sAh"));
+        if is_sah && t.text.ends_with("sAq") {
+            p.run_at("8.3.56", i, |t| {
+                let stem = t.text.len() - "sAq".len();
+                let text = format!("{}zAq", &t.text[..stem]);
+                t.set_text(&text);
+            });
+        }
+    }
+}
+
 fn run_shatva_rules(p: &mut Prakriya) -> Option<()> {
+    // Before the other rules, so that 8.3.111 does not keep the `s` of a pada-initial `sAq`.
+    try_shatva_of_saq(p);
+
     // Iterate in reverse order so that we can produce `san` -> `zan`, which can then trigger
     // 8.3.61.
     //

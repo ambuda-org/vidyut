@@ -525,7 +525,11 @@ fn try_run_for_dhatu_pratyaya(p: &mut Prakriya, i: usize) -> Option<()> {
         } else {
             // Suffixes introduced before "dhAtoH" are not called ArdhadhAtuka.
             // So they will not cause guNa and will not condition iT-Agama.
-            if pratyaya.has_tag(T::FlagNoArdhadhatuka) {
+            //
+            // An abhyasa copied from a pratyaya (the `si` of pratIzizati) is skipped too. It is
+            // not enjoined as a pratyaya in its own right, and as an ardhadhatuka it would cause
+            // guNa of the dhatu before it.
+            if pratyaya.has_tag(T::FlagNoArdhadhatuka) || pratyaya.is_abhyasa() {
                 // do nothing
             } else if !pratyaya.is_empty() && !pratyaya.is_ardhadhatuka() {
                 // Check `is_empty` to avoid including luk, etc.
