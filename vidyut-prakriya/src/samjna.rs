@@ -160,7 +160,7 @@ fn try_run_for_pratipadika_at_index(p: &mut Prakriya, i: usize) -> Option<()> {
         } else if prati.is_any_phit(gana::SARVADI) {
             // "eka" and "dvi" are Sarvanama also
             // NOTE: Overgenerates for vacana. Filtering may be done on the output.
-            p.add_tag_at("1.1.23", i, T::Sarvanama);
+            p.add_tag_at("1.1.27", i, T::Sarvanama);
         }
         // A sankhya such as `viMSati` or `bahu` is also nadI or ghi.
         let prati = p.get(i)?;
