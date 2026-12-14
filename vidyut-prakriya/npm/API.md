@@ -125,7 +125,8 @@ The expression for the inflected forms of a krdanta in `linga` (`"puM"`, `"strI"
 
 ## Expressions
 
-See [EXPRESSIONS.md](EXPRESSIONS.md) for the language.
+See [EXPRESSIONS.md](EXPRESSIONS.md) for the language. The build adds that file to the package
+from `vidyut-prakriya/examples/lisp_expression.md`.
 
 ### `loadDhatupatha(tsv)`
 

@@ -50,10 +50,11 @@ The package is an ES module. CommonJS code can load it with `require()`.
 ## Documentation
 
 - [API.md](API.md): every method, its arguments and results.
-- [EXPRESSIONS.md](EXPRESSIONS.md): the expression language of `evaluateLisp`.
+- [EXPRESSIONS.md](EXPRESSIONS.md): the expression language of `evaluateLisp`. The build adds this
+  file to the package from `vidyut-prakriya/examples/lisp_expression.md`.
 - [examples/](examples): runnable scripts.
 
 ## Licence and credits
 
-MIT; see [LICENSE](LICENSE). Most of the data files in `data/` come from
+MIT; see [LICENSE](LICENSE), which the build copies from `bindings-python/LICENSE.md`. Most of the data files in `data/` come from
 [ashtadhyayi.com](https://ashtadhyayi.com), whose author agreed to share them under the MIT licence.

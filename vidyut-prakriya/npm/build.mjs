@@ -45,9 +45,18 @@ copy(join(npm, "README.md"), "README.md");
 copy(join(npm, "API.md"), "API.md");
 copy(join(crate, "..", "bindings-python", "LICENSE.md"), "LICENSE");
 
-// The links of the expression guide open the web demo, which the package does not have.
+// The expression guide is written for the command line and the web demo. Say how to read it here,
+// and remove its links, which open the web demo.
+const NOTE = [
+    "> **In this package:** pass these expressions to `vidyut.evaluateLisp` (see [API.md](API.md)).",
+    "> Ignore what is said about `vidyut_cli`, `cargo`, the web app and test files.",
+].join("\n");
 const guide = readFileSync(join(crate, "examples", "lisp_expression.md"), "utf8");
-writeFileSync(join(out, "EXPRESSIONS.md"), guide.replace(/\[(`[^\]]*`)\]\(index\.html[^)]*\)/g, "$1"));
+const title = /^# .*$/m;
+if (!title.test(guide)) throw new Error("lisp_expression.md has no title");
+writeFileSync(join(out, "EXPRESSIONS.md"), guide
+    .replace(title, (heading) => `${heading}\n\n${NOTE}`)
+    .replace(/\[(`[^\]]*`)\]\(index\.html[^)]*\)/g, "$1"));
 
 // The version is that of the crate.
 const manifest = JSON.parse(readFileSync(join(npm, "package.json"), "utf8"));
