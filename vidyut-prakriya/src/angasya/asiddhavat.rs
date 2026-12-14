@@ -463,7 +463,7 @@ pub fn try_et_adesha_and_abhyasa_lopa_for_lit(p: &mut Prakriya, i: usize) -> Opt
 }
 
 fn has_antya_a_asiddhavat(t: &Term) -> bool {
-    t.has_antya('a') && !t.has_tag(T::FlagNaLopa)
+    t.has_antya('a') && !t.has_tag_in(&[T::FlagNaLopa, T::FlagValiLopa])
 }
 
 fn option_block(p: &mut Prakriya, func: impl Fn(&mut Prakriya) -> Option<()>) {
@@ -672,7 +672,7 @@ pub fn run_before_guna(p: &mut Prakriya, i: usize) -> Option<()> {
 
         if anga.has_text("Brasj") {
             p.optional_run_at("6.4.47", i, op::text("Barj"));
-        } else if anga.ends_with("ya") && is_halah(p, i) {
+        } else if anga.ends_with("ya") && !anga.has_tag(T::FlagValiLopa) && is_halah(p, i) {
             if anga.is_any_sanadi(&[S::kyac, S::kyaN]) || anga.has_u("kyaz") {
                 // samiDyitA, samiDitA; ...
                 p.optional_run_at("6.4.50", i, |t| t.set_adi(""));

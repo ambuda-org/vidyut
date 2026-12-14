@@ -233,6 +233,13 @@ fn sutra_7_2_9() {
     // kfti?
     assert_has_lat(&[], &d("rudi~r", Adadi), &["roditi"]);
     assert_has_lat(&[], &d("Yizva\\pa~", Adadi), &["svapiti"]);
+
+    // 7.2.9.1: the grah group takes iw.
+    assert_has_krdanta(&["vi"], &d("graha~^", Kryadi), Krt::ktin, &["vigfhIti"]);
+    assert_has_krdanta(&["upa"], &d("zRi\\ha~", Divadi), Krt::ktin, &["upasnihiti"]);
+    assert_has_krdanta(&["ni"], &d("kuca~", Bhvadi), Krt::ktin, &["nikuciti"]);
+    assert_has_krdanta(&["ni"], &d("kuca~", Tudadi), Krt::ktin, &["nikuciti"]);
+    assert_has_krdanta(&["ni"], &d("paWa~", Bhvadi), Krt::ktin, &["nipaWiti"]);
 }
 
 #[test]

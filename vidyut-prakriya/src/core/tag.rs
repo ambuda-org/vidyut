@@ -309,6 +309,8 @@ pub enum Tag {
     FlagNoNic,
     /// Indicates deletion of a term's final "n" in the asiddhavat section.
     FlagNaLopa,
+    /// Indicates that 6.1.66 has left a term ending in an `a` that it did not end in before.
+    FlagValiLopa,
     /// Indicates that a dhatu ends in `z` in upadesha.
     FlagShanta,
     /// Indicates the application of samprasarana.
@@ -517,6 +519,7 @@ impl Tag {
             | FlagEcYavayav
             | FlagNoNic
             | FlagNaLopa
+            | FlagValiLopa
             | FlagShanta
             | FlagSamprasarana
             | FlagNoSamprasarana
