@@ -2133,7 +2133,6 @@ fn sutra_6_4_134() {
     assert_has_sup_4s("takzan", Pum, &["takzRe"]);
 }
 
-#[ignore]
 #[test]
 fn sutra_6_4_135() {
     use TaddhitaArtha::TasyaApatyam;

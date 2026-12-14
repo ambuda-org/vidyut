@@ -1226,9 +1226,11 @@ fn try_bhasya_for_index(p: &mut Prakriya, i: usize) -> Option<()> {
         if taddhita {
             let n = bha.len();
             let ani = next.is(D::aR);
-            if ani && (n > 3 && bha.get(n - 3)? == 'z')
-                || bha.has_text("han")
-                || bha.has_text("DftarAjan")
+            if ani
+                && ((n > 3 && bha.get(n - 3)? == 'z')
+                    // By upadesha, since vrddhi may already have changed the text.
+                    || bha.is_u(Au::hana)
+                    || bha.has_u("DftarAjan"))
             {
                 p.run_at("6.4.135", i, op::upadha_lopa);
             } else if bha.has_u_in(&[
