@@ -264,11 +264,12 @@ fn try_natva_for_span(
         let is_samana_pada = !(i_x..i_y).any(|k| {
             let t = &ip.p.terms()[k];
             // The sup that was elided before the sanadi of a nama-dhatu does not split the pada.
+            // `kyaz` (3.1.13) is not a `Sanadi`, so match it by its upadesha.
             let before_sanadi = t.is_sup()
                 && t.is_empty()
-                && ip
-                    .p
-                    .has(k + 1, |x| x.is_any_sanadi(&[S::kyac, S::kyaN, S::kAmyac]));
+                && ip.p.has(k + 1, |x| {
+                    x.is_any_sanadi(&[S::kyac, S::kyaN, S::kAmyac, S::Ric]) || x.has_u("kyaz")
+                });
             !before_sanadi
                 && (t.has_tag_in(&[T::Sup, T::Tin])
                     || (t.has_tag(T::Pada) && !t.is_pratipadika() && !t.is_nyap_pratyaya()))

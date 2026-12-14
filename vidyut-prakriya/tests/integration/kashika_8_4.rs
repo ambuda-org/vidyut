@@ -73,7 +73,7 @@ fn sutra_8_4_2() {
 
 // 8.4.3 - 8.4.13 are for a pUrvapada.
 
-/// The case ending elided before `kyac` or `kAmyac` does not split the pada for 8.4.2.
+/// The case ending elided before a sanadi of a nama-dhatu does not split the pada for 8.4.2.
 #[test]
 fn natva_in_a_nama_dhatu() {
     use Sanadi::*;
@@ -82,6 +82,18 @@ fn natva_in_a_nama_dhatu() {
     assert_has_krdanta(&[], &nama("putra", kAmyac), Krt::anIyar, &["putrakAmaRIya"]);
     assert_has_krdanta(&[], &nama("putra", kAmyac), Krt::lyuw, &["putrakAmaRa"]);
     assert_has_krdanta(&[], &nama("putra", kyac), Krt::lyuw, &["putrIyaRa"]);
+
+    // Ric
+    assert_has_krdanta(&[], &nama("kzipra", Ric), Krt::anIyar, &["kzepaRIya"]);
+    assert_has_krdanta(&[], &nama("kzipra", Ric), Krt::lyuw, &["kzepaRa"]);
+    assert_has_krdanta(&[], &nama("priya", Ric), Krt::anIyar, &["prApaRIya"]);
+    assert_has_krdanta(&[], &nama("vfzaBa", Ric), Krt::anIyar, &["vfzaBaRIya"]);
+    // The `d` still blocks Natva.
+    assert_has_krdanta(&[], &nama("kzudra", Ric), Krt::anIyar, &["kzodanIya"]);
+
+    // kyaz, which 3.1.13 adds after a word of the lohitadi group.
+    let hari = Dhatu::nama(Pratipadika::basic("hari".try_into().expect("ok")), None);
+    assert_has_krdanta(&[], &hari, Krt::anIyar, &["harIyaRIya"]);
 }
 
 #[test]
