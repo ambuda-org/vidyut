@@ -3611,6 +3611,55 @@ mod tests {
         assert_eq!(sup_forms(&s), vec!["OpagavaH".to_string()]);
     }
 
+    // The terms inside a finished base are not given `Bha` or `Pada` again in a later pass. With
+    // `Bha`, the bhasya rules ran on them again: the `an` of `ana` (lyuw) was lost before `Ca`
+    // once a sup or another taddhita was added. With `Pada` (before an elided pratyaya), the
+    // tripadi treated the stem as the end of a word, and `n` was lost or `t` became `d`.
+    #[test]
+    fn a_later_pratyaya_does_not_retag_the_terms_inside_a_base() {
+        let lyuw = r"(:kft (:DAtu (qukf\Y tanAdi)) lyuw)";
+        let cha = format!("(:tadDita {lyuw} Ca)");
+        let pada = "(:sup (:prAtipadika rAjan) puM zazWI eka)";
+        for (expression, expected) in [
+            // 6.4.144 removed `an` here.
+            (format!("(sup {cha} puM praTamA eka)"), "karaRIyaH"),
+            (format!("(tadDita {cha} tva)"), "karaRIyatva"),
+            (
+                format!("(sup (:tadDita {lyuw} Wak) puM praTamA eka)"),
+                "kAraRikaH",
+            ),
+            (
+                format!("(samAsa tatpuruza {pada} (:sup {cha} puM praTamA eka))"),
+                "rAjakaraRIya",
+            ),
+            (
+                "(sup (:tadDita (:kft (:DAtu (BU BvAdi)) lyuw) Ca) puM praTamA eka)".to_string(),
+                "BavanIyaH",
+            ),
+            // 6.4.135 and 7.3.54 changed `han` here.
+            (
+                r"(sup (:tadDita (:kft (:DAtu (ha\na~ adAdi)) ac) Ca) puM praTamA eka)".to_string(),
+                "hanIyaH",
+            ),
+            // 8.2.7 removed the `n` here.
+            (
+                "(sup (:strI (:tadDita (:prAtipadika devana) aR)) strI praTamA eka)".to_string(),
+                "dEvanI",
+            ),
+            // 8.2.39 changed `t` to `d` here.
+            (
+                "(sup (:strI (:tadDita (:kft (:DAtu (BU BvAdi)) kta) aR)) strI praTamA eka)"
+                    .to_string(),
+                "BOtI",
+            ),
+        ] {
+            // Two sutras can add the same pratyaya (4.2.47 and 4.4.2 add `Wak`).
+            let mut forms = derived_forms(&expression);
+            forms.dedup();
+            assert_eq!(forms, vec![expected], "{expression}");
+        }
+    }
+
     #[test]
     fn sup_expands_each_form_of_a_nested_base() {
         let s =

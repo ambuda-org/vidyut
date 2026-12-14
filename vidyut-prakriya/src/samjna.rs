@@ -331,8 +331,14 @@ pub fn try_run_for_pada_or_bha(p: &mut Prakriya) -> Option<()> {
             if last.has_tag(T::sit) {
                 p.add_tag_at("1.4.16", i, T::Pada);
             } else if is_svadi && !last.has_tag(T::Sarvanamasthana) {
+                // A pair inside a finished base had its samjnas in the derivation of the base,
+                // and is not given `Bha` or `Pada` again (see `Prakriya::absorb`). A pratyaya
+                // that the base has elided would otherwise make the stem before it a `pada`.
+                let is_inside_base = p.is_settled_pair(i);
                 if next.has_adi('y') || next.has_adi(AC) {
-                    p.add_tag_at("1.4.18", i, T::Bha);
+                    if !is_inside_base {
+                        p.add_tag_at("1.4.18", i, T::Bha);
+                    }
                 } else if (t.has_antya('t')
                     || t.has_antya('s')
                     // `qmatup` is qit, so 6.4.143 removes the final `a` (vetasa -> vetas) and the
@@ -340,9 +346,13 @@ pub fn try_run_for_pada_or_bha(p: &mut Prakriya) -> Option<()> {
                     || (next.first().is(D::qmatup) && t.has_antya('a') && (t.has_upadha('t') || t.has_upadha('s'))))
                     && is_matvartha(next.first())
                 {
-                    p.add_tag_at("1.4.19", i, T::Bha);
+                    if !is_inside_base {
+                        p.add_tag_at("1.4.19", i, T::Bha);
+                    }
                 } else {
-                    p.add_tag_at("1.4.17", i, T::Pada);
+                    if !is_inside_base {
+                        p.add_tag_at("1.4.17", i, T::Pada);
+                    }
                 }
             }
         }
