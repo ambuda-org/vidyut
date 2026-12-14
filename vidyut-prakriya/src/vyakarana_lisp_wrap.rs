@@ -3660,6 +3660,23 @@ mod tests {
         }
     }
 
+    // 7.3.54 needs a Yit or Rit pratyaya that is taught after a dhatu. It also applied before a
+    // taddhita, which gave GAna for hAna.
+    #[test]
+    fn a_taddhita_does_not_give_han_the_kutva_of_7_3_54() {
+        let ac = r"(:kft (:DAtu (ha\na~ adAdi)) ac)";
+        for (expression, expected) in [
+            (format!("(tadDita {ac} aR)"), "hAna"),
+            (format!("(sup (:tadDita {ac} aR) puM praTamA eka)"), "hAnaH"),
+            // A krt still gets it.
+            (r"(kft (:DAtu (ha\na~ adAdi)) GaY)".to_string(), "GAta"),
+        ] {
+            let mut forms = derived_forms(&expression);
+            forms.dedup();
+            assert_eq!(forms, vec![expected], "{expression}");
+        }
+    }
+
     #[test]
     fn sup_expands_each_form_of_a_nested_base() {
         let s =

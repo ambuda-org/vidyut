@@ -431,8 +431,12 @@ fn try_change_cu_to_ku(p: &mut Prakriya, i: usize) -> Option<()> {
     } else if anga.is_u(Au::hana) && anga.has_adi('h') {
         if anga.is_abhyasta() {
             p.run_at("7.3.55", i, op::adi("G"));
-        } else if n.last().has_tag_in(&[T::Yit, T::Rit]) || anga.has_text("hn") {
+        } else if (n.last().has_tag_in(&[T::Yit, T::Rit]) && !n.last().is_taddhita())
+            || anga.has_text("hn")
+        {
             // GAtaka, Gnanti, ...
+            // A Yit or Rit must be a pratyaya that is taught after a dhatu (dhAtoH
+            // svarUpagrahaNe tatpratyaye kAryavijYAnam), so a taddhita does not count: hAna.
             p.run_at("7.3.54", i, op::adi("G"));
         }
     } else if anga.is_u(Au::hi) && anga.is_abhyasta() && !n.last().is(V::caN) {
