@@ -53,6 +53,9 @@ pub fn try_lopo_vyor_vali(p: &mut Prakriya) {
             let y = ip.char_at(&i_y);
             if VAL.contains(y) {
                 ip.run_for_char("6.1.66", i_x, "");
+                if ip.p.has(i_x.i_term, |t| t.has_antya('a')) {
+                    ip.p.set(i_x.i_term, |t| t.add_tag(T::FlagValiLopa));
+                }
             }
         }
 

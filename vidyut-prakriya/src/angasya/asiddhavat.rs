@@ -672,7 +672,7 @@ pub fn run_before_guna(p: &mut Prakriya, i: usize) -> Option<()> {
 
         if anga.has_text("Brasj") {
             p.optional_run_at("6.4.47", i, op::text("Barj"));
-        } else if anga.ends_with("ya") && is_halah(p, i) {
+        } else if anga.ends_with("ya") && !anga.has_tag(T::FlagValiLopa) && is_halah(p, i) {
             if anga.is_any_sanadi(&[S::kyac, S::kyaN]) || anga.has_u("kyaz") {
                 // samiDyitA, samiDitA; ...
                 p.optional_run_at("6.4.50", i, |t| t.set_adi(""));
@@ -683,7 +683,8 @@ pub fn run_before_guna(p: &mut Prakriya, i: usize) -> Option<()> {
         }
 
         let anga = p.get(i)?;
-        if has_antya_a_asiddhavat(anga) {
+        // An `a` left by 6.1.66 was not there when the ardhadhatuka was introduced.
+        if has_antya_a_asiddhavat(anga) && !anga.has_tag(T::FlagValiLopa) {
             p.run_at("6.4.48", i, |t| {
                 t.antya_lopa();
                 t.add_tag(T::FlagAtLopa);

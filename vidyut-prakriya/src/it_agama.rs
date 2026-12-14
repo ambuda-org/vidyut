@@ -467,7 +467,15 @@ fn run_valadau_ardhadhatuke_before_attva_for_term(ip: &mut ItPrakriya) -> Option
         //
         // > auṇādikasya eva taśabdasya grahaṇam iṣyate, na punaḥ ktasya
         // -- Kashika Vrtti
-        ip.try_block("7.2.9");
+        // The varttika excludes the grah group before `ti`, `tu`, `tra`, `ta` and `Ta`.
+        let is_grahadi = anga.has_u_in(&["graha~^", "zRi\\ha~", "kuca~", "paWa~"])
+            && n.has_text_in(&["ti", "tu", "tra", "ta", "Ta"]);
+        if is_grahadi {
+            // nigfhIti, upasnihiti, nikuciti, nipaWiti
+            ip.try_add(Varttika("7.2.9.1"));
+        } else {
+            ip.try_block("7.2.9");
+        }
     } else if (is_hacky_eka_ac(ip.p, ip.i_anga) || anga.has_text("UrRu"))
         && sri_uk
         && n.has_tag(T::kit)

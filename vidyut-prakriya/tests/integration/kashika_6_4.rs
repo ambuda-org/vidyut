@@ -746,6 +746,10 @@ fn sutra_6_4_49() {
     // halaH?
     assert_has_krdanta(&[], &yan(&d("lUY", Kryadi)), Krt::tfc, &["lolUyitf"]);
     assert_has_krdanta(&[], &yan(&d("pUY", Kryadi)), Krt::tfc, &["popUyitf"]);
+
+    // The `a` that 6.1.66 leaves at the end of the dhatu is not lost by 6.4.48 or 6.4.49.
+    assert_has_krdanta(&[], &d("vyaya~^", Bhvadi), Krt::ktin, &["vyati"]);
+    assert_has_krdanta(&[], &d("daya~\\", Bhvadi), Krt::ktin, &["dati"]);
 }
 
 #[test]
@@ -1618,6 +1622,10 @@ fn sutra_6_4_105() {
     // taparakaraRa
     assert_has_hi(&[], &d("lUY", Kryadi), &["lunIhi", "lunItAt"]);
     assert_has_hi(&[], &d("pUY", Kryadi), &["punIhi", "punItAt"]);
+
+    // The `a` that 6.1.66 leaves at the end of the dhatu takes this rule.
+    let vay = yan_luk(&d("vaya~\\", Bhvadi));
+    assert_has_hi(&[], &vay, &["vAva", "vAvatAt"]);
 }
 
 #[test]
