@@ -8,7 +8,8 @@ use vidyut_prakriya::args::Gana::*;
 use vidyut_prakriya::args::Lakara::*;
 use vidyut_prakriya::args::Linga::*;
 use vidyut_prakriya::args::{
-    BaseKrt as Krt, Dhatu, Lakara, Pratipadika, Prayoga, Purusha, Sanadi, Taddhita, Tinanta, Vacana,
+    BaseKrt as Krt, Dhatu, Lakara, Pratipadika, Prayoga, Purusha, Sanadi, Taddhita, Tinanta,
+    Vacana, Vibhakti,
 };
 use vidyut_prakriya::args::{Krdanta, SamasaArtha, Unadi};
 use vidyut_prakriya::{Rule, Vyakarana};
@@ -527,6 +528,24 @@ fn eka_dvi_as_sarvanama() {
     assert_has_sup_1d("dvi", Napumsaka, &["dve"]);
     assert_has_sup_2p("tri", Napumsaka, &["trIRi"]);
     assert_has_sup_1p("tri", Napumsaka, &["trIRi"]);
+}
+
+#[test]
+fn eka_sarvanama_trace_uses_1_1_27() {
+    let args = pada("eka", Pum, Vibhakti::Caturthi, Vacana::Eka);
+    let prakriyas = Vyakarana::new().derive_subantas(&args);
+    let p = prakriyas
+        .iter()
+        .find(|p| p.text() == "ekasmE")
+        .expect("ekasmE should be generated");
+    let count = |code| {
+        p.history()
+            .iter()
+            .filter(|s| s.rule().code() == code)
+            .count()
+    };
+    assert_eq!(count("1.1.23"), 1);
+    assert_eq!(count("1.1.27"), 1);
 }
 
 #[test]
