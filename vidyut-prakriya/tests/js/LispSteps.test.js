@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALWAYS_SHOWN_SUTRAS, elidedHtml, firstStepWith, isAlwaysShownStep, samjnaHtml, boxSeparator, abhyastaSpans, stepRows, termGroups, termsToShow, toggleSamjnas, withArthaHighlight } from "../../www/static/lisp-steps.js";
+import { ALWAYS_SHOWN_SUTRAS, elidedHtml, firstStepWith, isAlwaysShownStep, samjnaHtml, boxSeparator, abhyastaSpans, stepRows, termGroups, termsToShow, toggleSamjnas, withArthaHighlight, withElidedYan } from "../../www/static/lisp-steps.js";
 
 // A step with the given terms. `extra` can set `fragmentStart` or `finishedBase`.
 const step = (code, terms, extra = {}) => ({
@@ -273,5 +273,37 @@ describe("abhyastaSpans", () => {
 
   it("is empty without an abhyasta term", () => {
     expect(abhyastaSpans([{ text: "Bav", samjnas: ["DAtu"] }, { text: "ti" }])).toEqual([]);
+  });
+});
+
+describe("withElidedYan", () => {
+  const at = (code, result, extra = {}) => ({ rule: { code }, result, ...extra });
+  const bhu = { text: "BU", samjnas: ["DAtu"] };
+  const yan = { position: 1, samjnas: ["pratyaya", "luk"], elidedText: "ya" };
+  const shown = history => history.map(step => termsToShow(step).map(t => t.text || "0").join(" "));
+
+  it("shows the elided yaN after the dhatu until 6.1.9", () => {
+    const history = [
+      at("2.4.74", [bhu], { elided: [yan] }),
+      at("1.4.13", [bhu]),
+      at("6.1.9", [{ text: "BU" }, bhu]),
+      at("7.4.59", [{ text: "Bu" }, bhu]),
+    ];
+    expect(shown(withElidedYan(history))).toEqual(["BU 0", "BU 0", "BU BU 0", "Bu BU"]);
+  });
+
+  it("keeps the elided yaN of a result that has it", () => {
+    const gone = { text: "", samjnas: ["luk"] };
+    const history = [
+      at("2.4.74", [bhu, { text: "", elidedText: "ya", samjnas: ["luk"] }]),
+      at("6.1.9", [{ text: "BU" }, bhu, gone]),
+      at("7.4.59", [{ text: "Bu" }, bhu, gone]),
+    ];
+    expect(shown(withElidedYan(history))).toEqual(["BU 0", "BU BU 0", "Bu BU"]);
+  });
+
+  it("leaves a history alone where yaN is elided after dvitva", () => {
+    const history = [at("6.1.9", [bhu]), at("2.4.74", [bhu], { elided: [yan] })];
+    expect(withElidedYan(history)).toBe(history);
   });
 });

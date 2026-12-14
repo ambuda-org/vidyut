@@ -697,3 +697,22 @@ describe("the abhyasta terms in a prakriya", () => {
     expect(cell.querySelectorAll(".vw-bracket").length).toBe(0);
   });
 });
+
+describe("the yaN of a yaN-luk", () => {
+  it("is shown as a mark until the dvitva that it causes", async () => {
+    for (const samjnas of [true, false]) {
+      const { container } = await rendered({
+        lisp: "(kft (:DAtu (BU BvAdi) (sanAdi yaNluk)) ac)",
+        view: "derivation",
+        script: "slp1",
+        samjnas,
+      });
+      // Whether each of the rows of `code` shows the mark of an elided term.
+      const marked = (code) => [...container.querySelectorAll("tr.vw-step")]
+        .filter((row) => row.textContent.endsWith(code))
+        .map((row) => row.querySelector(".vw-elided:not(.vw-changed)") !== null);
+      expect(marked("6.1.9")).toEqual([true]);
+      expect(marked("7.4.59")).toEqual([false]);
+    }
+  });
+});

@@ -18,7 +18,7 @@
  *   hacky way if that fixes the problem.
  */
 
-import { ALWAYS_SHOWN_SUTRAS, abhyastaSpans, boxSeparator, elidedHtml, isAlwaysShownStep, samjnaHtml, stepRows, termGroups, termsToShow, toggleSamjnas, withArthaHighlight } from './lisp-steps.js';
+import { ALWAYS_SHOWN_SUTRAS, abhyastaSpans, boxSeparator, elidedHtml, isAlwaysShownStep, samjnaHtml, stepRows, termGroups, termsToShow, toggleSamjnas, withArthaHighlight, withElidedYan } from './lisp-steps.js';
 import { VidyutWidget } from './vidyut-widget.js';
 import { groupKrdantas, krdantaSubantaLinks, subantaLinkKey } from './krdanta-subantas.js';
 import { PADA_LABELS, PREVIEW_KRTS, UNADI_PRATYAYAS, defaultOpenSections, krdantaPreview, lakaraClass, tinantaHeadClass, tinantaTableClass, TINANTA_TABLE, TINANTA_CELL, unadiLabel, withOpen } from './dhatu-page.js';
@@ -1223,7 +1223,8 @@ const App = () => ({
             allPrakriyas = this.vidyut.deriveKrdantas(pada.args);
         }
 
-        return allPrakriyas.find((p) => p.text === target_text);
+        const found = allPrakriyas.find((p) => p.text === target_text);
+        return found && { ...found, history: withElidedYan(found.history) };
     },
 
     // Render the given SLP1 text in Devanagari.

@@ -740,7 +740,7 @@ function renderStepResult(doc, step, show, samjnas) {
     const td = el(doc, "td", { className: "vw-result" });
     // Without the samjnas, only the terms with text are shown. With them, an elided term is also
     // shown where the step elided it or gave it a samjna, as in the Advanced tab.
-    const terms = samjnas ? termsToShow(step) : step.result.filter((term) => term.text.length > 0);
+    const terms = samjnas ? termsToShow(step) : termsToShow(step).filter((term) => term.text.length > 0 || term.keepElided);
     // Square brackets enclose the abhyasta terms. They go outside a box, not within it.
     const spans = abhyastaSpans(terms);
     const bracket = (parent, text, side) =>
