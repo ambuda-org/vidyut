@@ -73,6 +73,17 @@ fn sutra_8_4_2() {
 
 // 8.4.3 - 8.4.13 are for a pUrvapada.
 
+/// The case ending elided before `kyac` or `kAmyac` does not split the pada for 8.4.2.
+#[test]
+fn natva_in_a_nama_dhatu() {
+    use Sanadi::*;
+    let nama =
+        |prati: &str, s| Dhatu::nama(Pratipadika::basic(prati.try_into().expect("ok")), Some(s));
+    assert_has_krdanta(&[], &nama("putra", kAmyac), Krt::anIyar, &["putrakAmaRIya"]);
+    assert_has_krdanta(&[], &nama("putra", kAmyac), Krt::lyuw, &["putrakAmaRa"]);
+    assert_has_krdanta(&[], &nama("putra", kyac), Krt::lyuw, &["putrIyaRa"]);
+}
+
 #[test]
 fn sutra_8_4_8() {
     let vah = d("va\\ha~^", Bhvadi);

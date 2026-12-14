@@ -34,10 +34,6 @@ extern "C" {
     /// Exposes `console.error` in case we need to log anything to the JS console.
     #[wasm_bindgen(js_namespace = console, js_name = error)]
     fn error(s: &str);
-
-    /// Exposes `console.error` in case we need to log anything to the JS console.
-    #[wasm_bindgen(js_namespace = console, js_name = debug)]
-    fn debug(s: &str);
 }
 
 /// A rule that was applied in the derivation.
@@ -572,7 +568,6 @@ impl DhatuArgs {
                 None => Dhatu::mula(aupadeshika_slp, gana),
             }
         } else if let Some(pratipadikaargs) = self.pratipadika {
-            // debug(&format!("[vidyut] Debugging 001"));
             let pratipadika = match *pratipadikaargs {
                 PratipadikaArgs {
                     basic: Some(basic),
@@ -607,7 +602,6 @@ impl DhatuArgs {
                 "pratipadika or aupadeshika required",
             ));
         }
-        // debug(&format!("[vidyut] Debugging: dhatu --> {:?}", dhatu));
         dhatu = dhatu
             .with_prefixes(&self.prefixes)
             .with_sanadi(&self.sanadi);
@@ -640,10 +634,6 @@ impl KrdantaArgs {
                     error("[vidyut] Missing upapada linga, vibhakti or vacana");
                     return Err(Error::missing_required_field("upapada"));
                 };
-                debug(&format!(
-                    "[vidyut debug] upapada:v={}, l={}",
-                    vibhakti, linga
-                ));
                 let pratipadika = Pratipadika::basic(Slp1String::from(stem_val)?);
 
                 let subanta = Subanta::new(pratipadika, linga, vibhakti, vacana);
@@ -1009,13 +999,6 @@ impl Vidyut {
             }
         };
 
-        debug(&format!(
-            "[vidyut] deriveStryantas js_args: basic={:?}, nyap={:?}, krdanta={:?}",
-            js_args.basic,
-            js_args.nyap,
-            js_args.krdanta.is_some()
-        ));
-
         let pratipadika = match js_args {
             PratipadikaArgs {
                 basic: Some(basic),
@@ -1029,10 +1012,7 @@ impl Vidyut {
                 krdanta: Some(krt),
                 taddhitanta: None,
             } => match krt.into_rust() {
-                Ok(k) => {
-                    debug("[vidyut] deriveStryantas krdanta conversion successful");
-                    Pratipadika::Krdanta(Box::new(k))
-                }
+                Ok(k) => Pratipadika::Krdanta(Box::new(k)),
                 Err(e) => {
                     error(&format!("[vidyut] Krdanta conversion error: {:?}", e));
                     return serde_wasm_bindgen::to_value(&Vec::<WebPrakriya>::new()).expect("wasm");
@@ -1045,10 +1025,6 @@ impl Vidyut {
         };
 
         let prakriyas = v.derive_stryantas(&pratipadika);
-        debug(&format!(
-            "[vidyut] deriveStryantas produced {} results",
-            prakriyas.len()
-        ));
         let web_prakriyas = to_web_prakriyas(&prakriyas);
         serde_wasm_bindgen::to_value(&web_prakriyas).expect("wasm")
     }

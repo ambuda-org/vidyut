@@ -678,7 +678,9 @@ pub fn run_before_guna(p: &mut Prakriya, i: usize) -> Option<()> {
                 p.optional_run_at("6.4.50", i, |t| t.set_adi(""));
             } else {
                 // beBiditA, ...
-                p.run_at("6.4.49", i, |t| t.set_adi(""));
+                // Only the `y` of the final `ya` is lost. It begins the term for `yaN`, but
+                // not for `kAmyac` (kAmya -> kAma).
+                p.run_at("6.4.49", i, op::upadha_lopa);
             }
         }
 
@@ -1226,9 +1228,11 @@ fn try_bhasya_for_index(p: &mut Prakriya, i: usize) -> Option<()> {
         if taddhita {
             let n = bha.len();
             let ani = next.is(D::aR);
-            if ani && (n > 3 && bha.get(n - 3)? == 'z')
-                || bha.has_text("han")
-                || bha.has_text("DftarAjan")
+            if ani
+                && ((n > 3 && bha.get(n - 3)? == 'z')
+                    // By upadesha, since vrddhi may already have changed the text.
+                    || bha.is_u(Au::hana)
+                    || bha.has_u("DftarAjan"))
             {
                 p.run_at("6.4.135", i, op::upadha_lopa);
             } else if bha.has_u_in(&[

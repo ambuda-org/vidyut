@@ -1087,6 +1087,9 @@ impl Prakriya {
             // The base is finished, so the work of its anga is done. A pratyaya that is added to
             // the base marks it as an anga again (1.4.13).
             t.remove_tag(Tag::Anga);
+            // Likewise, a term inside the base is no longer `Bha` for a pratyaya of the base.
+            // Otherwise, the bhasya rules run on it again (`kar + an + Iya` would lose `an`).
+            t.remove_tag(Tag::Bha);
             t.seal();
             self.terms.push(t);
             self.has_siddha = true;

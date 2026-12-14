@@ -1,0 +1,23 @@
+{
+  "name": "@ambuda/vidyut-prakriya",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A Sanskrit word generator that shows the Paninian derivation of each word",
+  "keywords": ["sanskrit", "panini", "grammar", "wasm"],
+  "license": "MIT",
+  "homepage": "https://github.com/ambuda-org/vidyut",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ambuda-org/vidyut.git",
+    "directory": "vidyut-prakriya/npm"
+  },
+  "type": "module",
+  "engines": { "node": ">=20.19" },
+  "types": "./lib/index.d.ts",
+  "exports": {
+    ".": { "types": "./lib/index.d.ts", "default": "./lib/index.js" },
+    "./data/*": "./data/*",
+    "./package.json": "./package.json"
+  },
+  "files": ["lib", "pkg", "lipi", "data", "examples", "README.md", "API.md", "EXPRESSIONS.md", "LICENSE"]
+}

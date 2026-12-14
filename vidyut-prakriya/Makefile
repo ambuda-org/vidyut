@@ -153,6 +153,14 @@ wasm_dev:
 	wasm-pack build --target web --debug -- --features serde
 	wasm-pack build --target nodejs --out-dir tests/js/pkg-node --debug -- --features serde
 
+# Builds the npm package (npm/dist/*.tgz). Nothing is published.
+npm_pack:
+	node npm/build.mjs
+
+# Builds the npm package, installs it in a temporary project and tests it.
+npm_test:
+	node npm/test/smoke.mjs
+
 # Renders examples/lisp_expression.md to www/expression_help.html (needs `pip install markdown`).
 expression_help:
 	python3 scripts/make_expression_help.py

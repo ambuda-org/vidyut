@@ -3,6 +3,7 @@ use std::sync::OnceLock;
 use crate::args::BaseKrt::lyuw;
 use crate::args::Gana;
 use crate::args::Lakara::*;
+use crate::args::Sanadi as S;
 use crate::args::Sup;
 use crate::args::Upasarga as U;
 use crate::args::Vikarana as V;
@@ -260,9 +261,17 @@ fn try_natva_for_span(
     } else {
         // 8.4.1 states *samAna-pade*, which means that the span must not cross a pada.
         // 8.4.12 is for non-samAna-pade ekAc
-        let is_samana_pada = !ip.p.terms()[i_x..i_y].iter().any(|t| {
-            t.has_tag_in(&[T::Sup, T::Tin])
-                || (t.has_tag(T::Pada) && !t.is_pratipadika() && !t.is_nyap_pratyaya())
+        let is_samana_pada = !(i_x..i_y).any(|k| {
+            let t = &ip.p.terms()[k];
+            // The sup that was elided before the sanadi of a nama-dhatu does not split the pada.
+            let before_sanadi = t.is_sup()
+                && t.is_empty()
+                && ip
+                    .p
+                    .has(k + 1, |x| x.is_any_sanadi(&[S::kyac, S::kyaN, S::kAmyac]));
+            !before_sanadi
+                && (t.has_tag_in(&[T::Sup, T::Tin])
+                    || (t.has_tag(T::Pada) && !t.is_pratipadika() && !t.is_nyap_pratyaya()))
         });
         // Allow "carman -> carmaRA" but disallow "sruGna -> *sruGRa"
         let is_within_basic_phit = ip.p.has(i_x, |t| {
