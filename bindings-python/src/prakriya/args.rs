@@ -1955,7 +1955,7 @@ impl PyPratipadika {
         prayoga: Option<PyPrayoga>,
         lakara: Option<PyLakara>,
         upapada: Option<String>,
-    ) -> Self {
+    ) -> PyResult<Self> {
         let krt = match krt {
             PyKrtOrUnadi::Krt(k) => RustKrt::Base(k.into()),
             PyKrtOrUnadi::Unadi(unadi) => RustKrt::Unadi(unadi.into()),
@@ -1968,19 +1968,36 @@ impl PyPratipadika {
             builder = builder.lakara(lakara.into());
         }
         if let Some(upapada) = upapada {
-            if let Ok(s) = Slp1String::from(upapada) {
-                let sub = Subanta::new(
-                    Pratipadika::basic(s),
-                    Linga::Pum,
-                    Vibhakti::Prathama,
-                    Vacana::Eka,
-                );
-                builder = builder.upapada(sub);
-            }
+            let s = match Slp1String::from(upapada.clone()) {
+                Ok(s) => s,
+                Err(_) => {
+                    return Err(PyValueError::new_err(format!(
+                        "{upapada} must be an SLP1 string."
+                    )))
+                }
+            };
+            let sub = Subanta::new(
+                Pratipadika::basic(s),
+                Linga::Pum,
+                Vibhakti::Prathama,
+                Vacana::Eka,
+            );
+            builder = builder.upapada(sub);
         }
         let krdanta = builder.build().expect("Missing required field");
-        Self {
+        Ok(Self {
             pratipadika: Pratipadika::Krdanta(krdanta.into()),
+            text: "".to_string(),
+        })
+    }
+
+    /// Create a new pratipadika that is a stryanta, i.e. `pratipadika` with its
+    /// *strI-pratyaya*.
+    #[staticmethod]
+    pub fn stryanta(pratipadika: PyPratipadika) -> Self {
+        let stryanta = Stryanta::new(pratipadika.pratipadika);
+        Self {
+            pratipadika: Pratipadika::Stryanta(stryanta.into()),
             text: "".to_string(),
         }
     }

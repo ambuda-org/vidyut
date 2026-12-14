@@ -2,14 +2,19 @@ use crate::kosha::entries::{PyDhatuEntry, PyPadaEntry, PyPratipadikaEntry};
 use crate::macro_utils::py_only_enum;
 use pyo3::exceptions::{PyFileNotFoundError, PyValueError};
 use pyo3::prelude::*;
+use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::OnceLock;
 use vidyut_prakriya::args::{Pratipadika, Subanta, Tinanta};
 use vidyut_prakriya::{Dhatupatha, Vyakarana};
 use vidyut_prakriya::{Prakriya, Step};
 
 pub mod args;
+pub mod data;
+pub mod expression;
 pub mod morph;
 use args::*;
+use expression::PyEvaluation;
 
 /// Renders a string Pythonically.
 fn py_repr_string(text: &str) -> String {
@@ -31,7 +36,7 @@ fn py_repr_bool(val: bool) -> &'static str {
 
 /// Defines the source of some rule.
 #[pyclass(name = "Source", eq, ord, frozen, hash)]
-#[derive(Copy, Clone, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[derive(Copy, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum PySource {
     Ashtadhyayi,
     Dhatupatha,
@@ -248,15 +253,95 @@ impl PyDhatupathaEntry {
     }
 }
 
+/// The files that `load_sutras` reads, with the source of the rules in each.
+const SUTRA_FILES: [(PySource, &str); 8] = [
+    (PySource::Ashtadhyayi, "sutrapatha.tsv"),
+    (PySource::Dhatupatha, "dhatupatha-ganasutras.tsv"),
+    (PySource::Kashika, "kashika.tsv"),
+    (PySource::Kaumudi, "kaumudi.tsv"),
+    (PySource::Linganushasana, "linganushasanam.tsv"),
+    (PySource::Phit, "phit-sutras.tsv"),
+    (PySource::Unadipatha, "unadipatha.tsv"),
+    (PySource::Varttika, "varttikas.tsv"),
+];
+
+/// Parses a two-column TSV of rules, which has a header row.
+fn parse_sutras(source: PySource, filename: &str, text: &str) -> PyResult<Vec<PySutra>> {
+    text.lines()
+        .skip(1)
+        .map(|line| {
+            let fields: Vec<_> = line.split('\t').collect();
+            match fields[..] {
+                [code, text] => Ok(PySutra::new(source, code.to_string(), text.to_string())),
+                _ => Err(PyValueError::new_err(format!(
+                    "Could not parse `{}`",
+                    filename
+                ))),
+            }
+        })
+        .collect()
+}
+
+/// Returns the text of the rule `code` from `source`, or `None` if it is not known.
+///
+/// `source` and `code` are those of a `Step` or `DerivationStep`. The text is in SLP1.
+#[pyfunction]
+pub fn rule_text(source: PySource, code: &str) -> Option<String> {
+    static RULES: OnceLock<HashMap<(PySource, String), String>> = OnceLock::new();
+
+    // Some rules of other sources carry their text in the code, after a comma.
+    if source == PySource::Anyatra {
+        return code.split(',').nth(1).map(str::to_string);
+    }
+    let rules = RULES.get_or_init(|| {
+        SUTRA_FILES
+            .iter()
+            .flat_map(|(source, filename)| {
+                let text = data::bundled(filename).expect("bundled");
+                parse_sutras(*source, filename, text).expect("the bundled rules are valid")
+            })
+            .map(|s| ((s.source, s.code), s.text))
+            .collect()
+    });
+    // A unadi code can have a suffix after a colon.
+    let code = match source {
+        PySource::Unadipatha => code.split(':').next().unwrap_or(code),
+        _ => code,
+    };
+    rules.get(&(source, code.to_string())).cloned()
+}
+
 /// Provides an interface to various data files.
+///
+/// By default, this uses the data files that are compiled into the package.
 #[pyclass(name = "Data")]
-pub struct PyData(PathBuf);
+pub struct PyData(Option<PathBuf>);
+
+impl PyData {
+    /// Returns the text of `filename`, either from our directory or from the bundled files.
+    fn read(&self, filename: &str) -> PyResult<String> {
+        match &self.0 {
+            Some(dir) => {
+                let path = dir.join(filename);
+                std::fs::read_to_string(&path).map_err(|e| {
+                    // Keep the kind, which decides the Python exception, and name the file.
+                    let message = format!("Could not read '{}': {}", path.display(), e);
+                    std::io::Error::new(e.kind(), message).into()
+                })
+            }
+            None => Ok(data::bundled(filename).expect("bundled").to_string()),
+        }
+    }
+}
 
 #[pymethods]
 impl PyData {
-    /// Create a new dhatupatha instance from the given `path`.
+    /// Create a new interface to the data files.
     ///
-    /// `path` should point to a 3-column TSV with columns `code`, `dhatu`, and `artha`.
+    /// If `path` is `None`, use the data files that are compiled into the package. Otherwise,
+    /// `path` is a directory that contains `dhatupatha.tsv` and the rule files.
+    ///
+    /// `dhatupatha.tsv` is a 3-column TSV with columns `code`, `dhatu`, and `artha`.
     ///
     /// - `code` should be a number in the format "X.Y", such as "01.0001".
     ///
@@ -267,41 +352,49 @@ impl PyData {
     ///
     /// Exceptions:
     ///
-    /// - :exc:`FileNotFoundError` if the file does not exist.
-    /// - :exc:`ValueError` if the function cannot parse the input file.
+    /// - :exc:`FileNotFoundError` if `path` does not exist.
     #[new]
-    pub fn new(path: PathBuf) -> PyResult<Self> {
-        if !path.exists() {
-            let message = format!("No such file: '{}'", path.display());
-            return Err(PyFileNotFoundError::new_err(message));
+    #[pyo3(signature = (path=None))]
+    pub fn new(path: Option<PathBuf>) -> PyResult<Self> {
+        if let Some(path) = &path {
+            if !path.exists() {
+                let message = format!("No such file: '{}'", path.display());
+                return Err(PyFileNotFoundError::new_err(message));
+            }
         }
         Ok(Self(path))
     }
 
     /// Return all entries defined in the Dhatupatha.
+    ///
+    /// Exceptions:
+    ///
+    /// - :exc:`ValueError` if the function cannot parse the input file.
     pub fn load_dhatu_entries(&self) -> PyResult<Vec<PyDhatupathaEntry>> {
-        let path = self.0.join("dhatupatha.tsv");
-        match Dhatupatha::from_path(&path) {
-            Ok(dhatupatha) => {
-                let mut ret = Vec::new();
-                for entry in dhatupatha.iter() {
-                    ret.push(PyDhatupathaEntry {
-                        code: entry.code().to_string(),
-                        dhatu: entry.dhatu().clone().into(),
-                        artha: entry.artha().to_string(),
-                    });
-                }
-                Ok(ret)
+        let parsed;
+        let dhatupatha = match &self.0 {
+            Some(dir) => {
+                let path = dir.join("dhatupatha.tsv");
+                parsed = Dhatupatha::from_path(&path).map_err(|e| {
+                    PyValueError::new_err(format!(
+                        "Could not parse file '{}'. Error was: `{}`",
+                        path.display(),
+                        e
+                    ))
+                })?;
+                &parsed
             }
-            Err(e) => {
-                let message = format!(
-                    "Could not parse file '{}'. Error was: `{}`",
-                    path.display(),
-                    e
-                );
-                Err(PyValueError::new_err(message))
-            }
-        }
+            None => data::dhatupatha(),
+        };
+
+        Ok(dhatupatha
+            .iter()
+            .map(|entry| PyDhatupathaEntry {
+                code: entry.code().to_string(),
+                dhatu: entry.dhatu().clone().into(),
+                artha: entry.artha().to_string(),
+            })
+            .collect())
     }
 
     /// Return all sutras used as rules.
@@ -314,35 +407,8 @@ impl PyData {
     /// - various varttikas
     pub fn load_sutras(&self) -> PyResult<Vec<PySutra>> {
         let mut sutras = Vec::new();
-
-        for (source, filename) in &[
-            (PySource::Ashtadhyayi, "sutrapatha.tsv"),
-            (PySource::Dhatupatha, "dhatupatha-ganasutras.tsv"),
-            (PySource::Kashika, "kashika.tsv"),
-            (PySource::Kaumudi, "kaumudi.tsv"),
-            (PySource::Linganushasana, "linganushasanam.tsv"),
-            (PySource::Phit, "phit-sutras.tsv"),
-            (PySource::Unadipatha, "unadipatha.tsv"),
-            (PySource::Varttika, "varttikas.tsv"),
-        ] {
-            let path = self.0.join(filename);
-            let text = std::fs::read_to_string(path)?;
-
-            for (i, line) in text.lines().enumerate() {
-                if i == 0 {
-                    // Skip headers.
-                    continue;
-                }
-                let fields: Vec<_> = line.split('\t').collect();
-                if let &[code, text] = &fields[..] {
-                    sutras.push(PySutra::new(*source, code.to_string(), text.to_string()))
-                } else {
-                    return Err(PyValueError::new_err(format!(
-                        "Could not parse `{}`",
-                        filename
-                    )));
-                }
-            }
+        for (source, filename) in &SUTRA_FILES {
+            sutras.extend(parse_sutras(*source, filename, &self.read(filename)?)?);
         }
         Ok(sutras)
     }
@@ -397,6 +463,10 @@ impl PyVyakarana {
             }
             Pratipadika::Taddhitanta(t) => {
                 let results = self.0.derive_taddhitantas(t);
+                to_py_prakriyas(results)
+            }
+            Pratipadika::Stryanta(s) => {
+                let results = self.0.derive_stryantas(s.as_ref().clone());
                 to_py_prakriyas(results)
             }
             _ => Vec::new(),
@@ -509,9 +579,22 @@ impl PyVyakarana {
             Derivable::Pratipadika(p) => self.derive_pratipadikas(&p),
             Derivable::Pada(p) => self.derive_padas(p),
             Derivable::DhatuEntry(d) => self.derive_dhatus(&d.to_prakriya_args()),
-            Derivable::PratipadikaEntry(p) => self.derive_pratipadikas(&p.to_prakriya_args()),
+            Derivable::PratipadikaEntry(p) => self.derive_pratipadikas(&p.to_prakriya_args()?),
             Derivable::PadaEntry(p) => self.derive_padas(p.to_prakriya_args()?),
         };
         Ok(ret)
+    }
+
+    /// Evaluate an SLP1 expression, such as ``(tiN (:DAtu (BU BvAdi)) (la~w kartari))``.
+    ///
+    /// Expressions can describe compounds, sentences and chains of derivations that `derive`
+    /// cannot. A dhatu can be written without its svaras, since it is looked up in the bundled
+    /// dhatupatha.
+    ///
+    /// Exceptions:
+    ///
+    /// - :exc:`ValueError` if the expression is not valid.
+    pub fn evaluate(&self, expression: &str) -> PyResult<PyEvaluation> {
+        expression::evaluate(&self.0, expression)
     }
 }
