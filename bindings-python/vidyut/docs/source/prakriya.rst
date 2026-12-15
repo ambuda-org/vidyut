@@ -259,6 +259,24 @@ Likewise, we can declare that a :class:`Pratipadika` is a *krdanta*:
     bhu = Dhatu.mula(aupadeshika="BU", gana=Gana.Bhvadi)
     bhavat = Pratipadika.krdanta(bhu, Krt.Satf)
 
+A *krdanta* can also use an *Uṇādi* suffix. Just pass a :class:`Unadi` instead of
+a :class:`Krt`. Here, `tija~` and `Unadi.asun` give *tejas*:
+
+.. testcode::
+
+    tij = Dhatu.mula("tija~", Gana.Curadi)
+    tejas = Pratipadika.krdanta(tij, Unadi.asun)
+    assert v.derive(tejas)[0].text == "tejas"
+
+The *gaṇa* matters here. The *bhvādi* `tija~\\` gives a different stem with the
+same suffix, *titikṣas*.
+
+.. testcode::
+
+    bhvadi = Dhatu.mula("tija~\\", Gana.Bhvadi)
+    titiksas = Pratipadika.krdanta(bhvadi, Unadi.asun)
+    assert v.derive(titiksas)[0].text == "titikzas"
+
 Or a *stryanta*, which has a feminine suffix:
 
 .. testcode::
@@ -272,6 +290,7 @@ Or a *taddhitanta*:
 
     guru = Pratipadika.basic("guru")
     gaurava = Pratipadika.taddhitanta(guru, Taddhita.aR)
+    assert v.derive(gaurava)[0].text == "gOrava"
 
 These pratipadikas can likewise be used to create more complex forms:
 
@@ -567,18 +586,56 @@ Generate all krdantas for some dhatu
     v = Vyakarana()
     bhu = Dhatu.mula("BU", Gana.Bhvadi)
 
+    texts = set()
     for krt in Krt.choices():
         anga = Pratipadika.krdanta(bhu, krt)
         prakriyas = v.derive(anga)
         for p in prakriyas:
             print(krt, p.text)
-        else:
+            texts.add(p.text)
+        if not prakriyas:
             print(f"- (no results for BU + {krt})")
+
+    assert "Bava" in texts
 
 .. testoutput::
    :hide:
    :options: +IGNORE_RESULT
 
+
+
+Generate a krdanta with an Unadi suffix
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. testcode::
+
+    from vidyut.prakriya import *
+
+    v = Vyakarana()
+
+    # tija~ (curAdi, "niSAne") + Unadi asun
+    tij = Dhatu.mula("tija~", Gana.Curadi)
+    tejas = Pratipadika.krdanta(tij, Unadi.asun)
+
+    # The stem itself, with the rules that derive it.
+    prakriyas = v.derive(tejas)
+    assert [p.text for p in prakriyas] == ["tejas"]
+    for step in prakriyas[0].history:
+        print(step.code, " + ".join(t.text for t in step.result))
+    assert "4.188" in [step.code for step in prakriyas[0].history]
+
+    # Inflected forms of the stem (neuter).
+    for vibhakti, expected in [
+        (Vibhakti.Prathama, "tejaH"),
+        (Vibhakti.Trtiya, "tejasA"),
+        (Vibhakti.Saptami, "tejasi"),
+    ]:
+        pada = Pada.Subanta(tejas, Linga.Napumsaka, vibhakti, Vacana.Eka)
+        assert {p.text for p in v.derive(pada)} == {expected}
+
+.. testoutput::
+   :hide:
+   :options: +IGNORE_RESULT
 
 
 Generate all taddhitantas for some pratipadika
@@ -591,13 +648,17 @@ Generate all taddhitantas for some pratipadika
     v = Vyakarana()
     guru = Pratipadika.basic("guru")
 
+    texts = set()
     for taddhita in Taddhita.choices():
         anga = Pratipadika.taddhitanta(guru, taddhita)
         prakriyas = v.derive(anga)
         for p in prakriyas:
             print(taddhita, p.text)
-        else:
+            texts.add(p.text)
+        if not prakriyas:
             print(f"- (no results for guru + {taddhita})")
+
+    assert "gOrava" in texts
 
 .. testoutput::
    :hide:
