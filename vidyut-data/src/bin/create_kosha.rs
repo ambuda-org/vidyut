@@ -1,6 +1,6 @@
 //! Creates a kosha of Sanskrit words and writes the results to disk.
 use clap::Parser;
-use log::info;
+use log::{info, warn};
 use rayon::prelude::*;
 use serde::Deserialize;
 use std::collections::{HashMap, HashSet};
@@ -10,7 +10,7 @@ use vidyut_kosha::entries::{
     DhatuEntry, DhatuMeta, PadaEntry, PratipadikaEntry, SubantaEntry, TinantaEntry,
 };
 use vidyut_kosha::packing::PackedEntry;
-use vidyut_kosha::Builder;
+use vidyut_kosha::{Builder, Error};
 use vidyut_prakriya::args::*;
 use vidyut_prakriya::{Dhatupatha, Vyakarana};
 
@@ -458,6 +458,7 @@ fn create_inflected_krt_subantas(builder: &mut Builder, all_krdantas: &[Krdanta]
         .collect();
 
     let mut entries = Vec::new();
+    let mut num_without_paradigm = 0;
     for (krdanta, padas) in paradigms {
         let phit: Pratipadika = krdanta.into();
         let phit_entry = (&phit).try_into().expect("ok");
@@ -473,8 +474,24 @@ fn create_inflected_krt_subantas(builder: &mut Builder, all_krdantas: &[Krdanta]
             }
         }
 
-        if common_prefix.len() < 2 {
-            // Often 0 for kvip-pratyayas (Duk, duhAm), etc.
+        // Often 0 for kvip-pratyayas (Duk, duhAm), etc.
+        let paradigm = if common_prefix.len() < 2 {
+            None
+        } else {
+            let entry = (&phit).try_into().expect("ok");
+            match builder.register_subanta_paradigm(&entry, &padas) {
+                Ok(x) => Some(x),
+                Err(Error::TooManyParadigms) => {
+                    num_without_paradigm += 1;
+                    None
+                }
+                Err(e) => panic!("Could not register paradigm: {e:?}"),
+            }
+        };
+
+        if let Some((key, value)) = paradigm {
+            entries.push((key, value));
+        } else {
             for (text, linga, vibhakti, vacana) in padas {
                 let entry = PadaEntry::Subanta(SubantaEntry::new(
                     phit_entry.clone(),
@@ -485,13 +502,11 @@ fn create_inflected_krt_subantas(builder: &mut Builder, all_krdantas: &[Krdanta]
                 let packed_semantics = builder.pack(&entry).expect("valid");
                 entries.push((text, packed_semantics));
             }
-        } else {
-            let (key, value) = builder
-                .register_subanta_paradigm(&(&phit).try_into().expect("ok"), &padas)
-                .expect("ok");
-
-            entries.push((key, value));
         }
+    }
+
+    if num_without_paradigm > 0 {
+        warn!("Paradigm table is full: stored {num_without_paradigm} krdantas pada by pada.");
     }
 
     // Needed to avoid spurious optional rules, which cause the dhatu set to
@@ -595,7 +610,14 @@ fn read_basic_pratipadikas(
             continue;
         }
 
-        let stem = Slp1String::from(stem).expect("ok");
+        let stem = match Slp1String::from(&stem) {
+            Ok(x) => x,
+            Err(e) => {
+                // e.g. `X`, a sound that the grammar does not have.
+                warn!("Skipping pratipadika `{stem}`: {e:?}");
+                continue;
+            }
+        };
         let pratipadika =
             if lingas == &[Linga::Stri] && (stem.ends_with('A') || stem.ends_with('I')) {
                 // senA, devI, ...

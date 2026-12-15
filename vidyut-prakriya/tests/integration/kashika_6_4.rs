@@ -285,6 +285,11 @@ fn sutra_6_4_19() {
     assert_has_krdanta(&[], &div, Krt::kta, &["dyUta", "dyUna"]);
     assert_has_krdanta(&[], &div, Krt::ktavatu, &["dyUtavat", "dyUnavat"]);
     assert_has_krdanta(&[], &div, Krt::ktvA, &["dyUtvA", "devitvA"]);
+
+    // The `v` is also seen by `kvip` once `Ric` or the `a` of `yaN` is elided.
+    let bhavi = nic(&d("BU", Bhvadi));
+    assert_has_krdanta(&["pra"], &bhavi, Krt::kvip, &["praBO"]);
+    assert_has_krdanta(&[], &yan(&div), Krt::kvip, &["dedyU"]);
 }
 
 #[test]

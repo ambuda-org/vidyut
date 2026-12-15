@@ -1807,7 +1807,7 @@ fn try_add_strilinga_pratyayas(kp: &mut KrtPrakriya) -> Option<bool> {
         }
     } else if dhatu.has_u("izu~") && kp.krt == Sa {
         // icCA
-        kp.do_nipatana("3.3.101", "icCA");
+        kp.do_nipatana_dhatu("3.3.101", "icCA");
     } else if dhatu.is(S::Ric) || dhatu.has_u_in(&["Asa~\\", "SranTa~"]) {
         // kAraRA, hAraRA, ...
         // (blocks 3.3.102)
