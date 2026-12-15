@@ -34,6 +34,34 @@ for (const pratipadika of [
 assert.ok(texts(vidyut.deriveKrdantas({ dhatu: bhu, krt: Krt.tavya })).includes("Bavitavya"));
 assert.ok(texts(vidyut.deriveKrdantas({ dhatu: { aupadeshika: "qukf\\Y", gana: Gana.Tanadi }, unadi: Unadi.uR })).includes("kAru"));
 assert.ok(texts(vidyut.deriveTaddhitantas({ pratipadika: { basic: "upagu" }, taddhita: Taddhita.aR })).includes("Opagava"));
+// All taddhitas of one stem and all krts of one root, as in the Python recipes.
+const members = (enumeration) => Object.values(enumeration).filter((v) => typeof v === "number");
+const everyTaddhita = members(Taddhita).map((taddhita) =>
+    texts(vidyut.deriveTaddhitantas({ pratipadika: { basic: "guru" }, taddhita })));
+assert.equal(everyTaddhita.length, 181);
+assert.equal(everyTaddhita.filter((forms) => forms.length === 0).length, 137);
+assert.ok(everyTaddhita.flat().includes("gOrava"));
+const everyKrt = members(Krt).map((krt) => texts(vidyut.deriveKrdantas({ dhatu: bhu, krt })));
+assert.equal(everyKrt.length, 123);
+assert.equal(everyKrt.filter((forms) => forms.length === 0).length, 93);
+assert.ok(everyKrt.flat().includes("Bava"));
+
+// An Unadi suffix: the gana of tija~ decides the stem.
+const tij = { aupadeshika: "tija~", gana: Gana.Curadi };
+const tejas = vidyut.deriveKrdantas({ dhatu: tij, unadi: Unadi.asun });
+assert.deepEqual(texts(tejas), ["tejas"]);
+assert.ok(tejas[0].history.some((step) => step.rule.code === "4.188"));
+assert.deepEqual(texts(vidyut.deriveKrdantas({
+    dhatu: { aupadeshika: "tija~\\", gana: Gana.Bhvadi }, unadi: Unadi.asun,
+})), ["titikzas"]);
+for (const [vibhakti, expected] of [
+    [Vibhakti.Prathama, "tejaH"], [Vibhakti.Trtiya, "tejasA"], [Vibhakti.Saptami, "tejasi"],
+]) {
+    assert.deepEqual(texts(vidyut.deriveSubantas({
+        pratipadika: { krdanta: { dhatu: tij, unadi: Unadi.asun } },
+        linga: Linga.Napumsaka, vibhakti, vacana: Vacana.Eka,
+    })), [expected]);
+}
 assert.ok(texts(vidyut.deriveStryantas({ basic: "aja" })).includes("ajA"));
 assert.ok(texts(vidyut.deriveDhatus({ ...bhu, sanadi: [Sanadi.san] })).includes("buBUza"));
 assert.deepEqual(texts(vidyut.deriveTinantas({
