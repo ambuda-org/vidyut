@@ -119,9 +119,9 @@ pub fn create_dhatu(aupadeshika: impl AsRef<str>, gana: Gana, number: u16) -> Re
 impl Dhatupatha {
     /// Loads a dhatupatha from a TSV file.
     ///
-    /// This function expects a TSV with headers and at least two columns. The first column is a
-    /// short numeric code associated with the dhatu (e.g. `"01.0001"`), and the second column is
-    /// the upadesha (e.g. `"BU"`).
+    /// This function expects a TSV with headers and at least three columns. The first column is a
+    /// short numeric code associated with the dhatu (e.g. `"01.0001"`), the second column is the
+    /// upadesha (e.g. `"BU"`), and the third column is the dhatu's meaning (e.g. `"sattAyAm"`).
     ///
     /// # Example
     ///
@@ -221,6 +221,9 @@ impl Dhatupatha {
     }
 
     /// Gets the dhatu with the given code.
+    ///
+    /// This method returns the [`Dhatu`] itself rather than its full [`Entry`]. To access
+    /// Dhatupatha metadata such as the entry's meaning, use [`Dhatupatha::iter`].
     pub fn get(&self, code: &str) -> Option<&Dhatu> {
         match self.0.binary_search_by_key(&code, |d| &d.code) {
             Ok(i) => Some(&self.0.get(i)?.dhatu),
@@ -228,7 +231,18 @@ impl Dhatupatha {
         }
     }
 
-    /// Returns an iterator over all dhatus in the Dhatupatha.
+    /// Returns an iterator over all entries in the Dhatupatha.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// # use vidyut_prakriya::Error;
+    /// # use vidyut_prakriya::dhatupatha::Dhatupatha;
+    /// let d = Dhatupatha::from_text("code\tdhatu\tartha\n01.0001\tBU\tsattAyAm")?;
+    /// let entry = d.iter().find(|e| e.code() == "01.0001").expect("entry");
+    /// assert_eq!(entry.artha(), "sattAyAm");
+    /// # Ok::<(), Error>(())
+    /// ```
     pub fn iter(&self) -> std::slice::Iter<Entry> {
         self.0.iter()
     }
