@@ -727,6 +727,8 @@ fn sutra_3_3_100() {
 #[test]
 fn sutra_3_3_101() {
     assert_has_krdanta(&[], &d("izu~", Tudadi), K::Sa, &["icCA"]);
+    // The upasarga is kept.
+    assert_has_krdanta(&["anu"], &d("izu~", Tudadi), K::Sa, &["anvicCA"]);
 }
 
 #[test]
