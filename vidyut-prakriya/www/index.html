@@ -522,7 +522,8 @@
   <!-- Subantani tab: the forms of a word, shown by the embeddable widget (static/vidyut-widget.js). -->
   <section x-show="activeTab === 'subanta'">
     <div x-show="!subantaStem">
-      <p class="my-4">Click on a word to see its forms. Click on a form to see its prakriya.</p>
+      <p class="my-4">Click on a word to see its forms. Click on a form to see its prakriya. Words are a small subset of the
+        <a class="underline" href="https://ashtadhyayi.com/shabda" target="_blank" rel="noopener noreferrer">Ashtadhyayi Shabdapatha</a>.</p>
       <input type="text" x-model="shabdaFilter" class="w-full border p-1 my-2"
         placeholder="Type query (राम, rAma, strI, meaning, etc.)"/>
       <ol>
