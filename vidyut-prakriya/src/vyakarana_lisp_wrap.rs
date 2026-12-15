@@ -684,8 +684,8 @@ pub struct Completions {
     pub lingas: Vec<String>,
     /// Ganas.
     pub ganas: Vec<String>,
-    /// Antaganas.
-    pub antaganas: Vec<String>,
+    /// Antarganas.
+    pub antarganas: Vec<String>,
     /// Sanādi-pratyayas (for `(sanAdi ...)`).
     pub sanadis: Vec<String>,
     /// The sanādi-pratyayas that a `:nAmaDAtu` takes directly.
@@ -741,7 +741,7 @@ pub fn completions() -> Completions {
         vibhaktis: labels(Vibhakti::iter(), |x| x.as_str().to_string()),
         lingas: labels(Linga::iter(), |x| x.as_str().to_string()),
         ganas: labels(Gana::iter(), |x| x.as_str().to_string()),
-        antaganas: labels(Antargana::iter(), |x| x.as_str().to_string()),
+        antarganas: labels(Antargana::iter(), |x| x.as_str().to_string()),
         sanadis: labels(Sanadi::iter(), |x| x.as_str().to_string()),
         nama_sanadis: labels(
             Sanadi::iter().filter(|s| s.is_namadhatu() || *s == Sanadi::Ric),
@@ -6566,7 +6566,7 @@ mod tests {
         for x in &c.ganas {
             assert!(parse_enum!(Gana, x).is_ok(), "gana {}", x);
         }
-        for x in &c.antaganas {
+        for x in &c.antarganas {
             assert!(parse_enum!(Antargana, x).is_ok(), "antargana {}", x);
         }
         for x in &c.sanadis {

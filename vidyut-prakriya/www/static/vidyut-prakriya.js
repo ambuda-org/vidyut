@@ -244,7 +244,7 @@ export class Vidyut {
      * suggests them. All labels are SLP1 (the lakaras and prayogas are variant names).
      *
      * Returns `{ krts, taddhitas, lakaras, prayogas, purushas, vacanas, vibhaktis, lingas, ganas,
-     * antaganas, sanadis, namaSanadis, samasaTypes, krtArthas, taddhitaArthas, dhatuArthas, striArthas, samasaArthas }`, each a list of
+     * antarganas, sanadis, namaSanadis, samasaTypes, krtArthas, taddhitaArthas, dhatuArthas, striArthas, samasaArthas }`, each a list of
      * strings.
      */
     lispCompletions() {

@@ -173,7 +173,7 @@ export interface Completions {
     vibhaktis: string[];
     lingas: string[];
     ganas: string[];
-    antaganas: string[];
+    antarganas: string[];
     sanadis: string[];
     namaSanadis: string[];
     samasaTypes: string[];

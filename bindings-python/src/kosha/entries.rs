@@ -221,10 +221,10 @@ impl PyPratipadikaEntry {
     }
 
     /// Convert this entry to a :class:`~vidyut.prakriya.Pratipadika`.
-    pub fn to_prakriya_args(&self) -> PyPratipadika {
+    pub fn to_prakriya_args(&self) -> PyResult<PyPratipadika> {
         use PyPratipadikaEntry as PE;
         match self {
-            PE::Basic { pratipadika, .. } => pratipadika.clone(),
+            PE::Basic { pratipadika, .. } => Ok(pratipadika.clone()),
             PE::Krdanta {
                 dhatu_entry,
                 krt,
@@ -426,7 +426,7 @@ impl TryFrom<&PyPadaEntry> for PyPada {
                 vibhakti,
                 vacana,
             } => PyPada::Subanta {
-                pratipadika: pratipadika_entry.to_prakriya_args(),
+                pratipadika: pratipadika_entry.to_prakriya_args()?,
                 linga: *linga,
                 vibhakti: *vibhakti,
                 vacana: *vacana,

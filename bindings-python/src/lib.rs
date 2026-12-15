@@ -148,6 +148,29 @@ fn py_prakriya(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<prakriya::PyPrakriya>()?;
     m.add_class::<prakriya::PyStep>()?;
     m.add_class::<prakriya::PyTerm>()?;
+    m.add_function(wrap_pyfunction!(prakriya::rule_text, m)?)?;
+
+    // Expressions.
+    m.add_class::<prakriya::expression::PyEvaluation>()?;
+    m.add_class::<prakriya::expression::PyBlock>()?;
+    m.add_class::<prakriya::expression::PySection>()?;
+    m.add_class::<prakriya::expression::PyTable>()?;
+    m.add_class::<prakriya::expression::PyDerivation>()?;
+    m.add_class::<prakriya::expression::PyDerivationStep>()?;
+    m.add_class::<prakriya::expression::PyDerivationTerm>()?;
+    m.add_class::<prakriya::expression::PyElidedTerm>()?;
+    m.add_class::<prakriya::expression::PyDhatuInfo>()?;
+    m.add_class::<prakriya::expression::PyVigrahaStep>()?;
+    m.add_class::<prakriya::expression::PyCompletions>()?;
+    m.add_function(wrap_pyfunction!(prakriya::expression::completions, m)?)?;
+    m.add_function(wrap_pyfunction!(
+        prakriya::expression::encode_expression,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        prakriya::expression::decode_expression,
+        m
+    )?)?;
 
     // Argument types.
     // For details on these symbols, see the comments in `py_kosha`.

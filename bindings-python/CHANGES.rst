@@ -8,6 +8,17 @@ Unreleased
 ----------
 
 vidyut.prakriya:
+
+- Add `Vyakarana.evaluate`, which evaluates Lisp-style expressions, and the
+  functions `completions`, `encode_expression` and `decode_expression`.
+- Add `Pratipadika.stryanta` to derive stems with a feminine suffix.
+- Add `rule_text` to look up the text of a rule.
+- Build the Dhatupatha and rule files into the package. `Data()` uses them, and
+  `Data(path)` still reads a directory of your own.
+- `Pratipadika.krdanta` now raises `ValueError` for an `upapada` that is not
+  SLP1, instead of ignoring it.
+- Rewrite the type stubs in `prakriya.pyi`, which listed methods and classes
+  that do not exist.
 - Add `Krt.Rac` (3.3.43).
 - Add the `Taddhita` variants `qAc`, `urac`, `va` and `zac`, and the `Agama`
   variants `kuk`, `wuk`, `Nuw`, `Ruw`, `Duk` and `guk`.
@@ -26,15 +37,18 @@ vidyut.prakriya:
 Released 2025-01-21.
 
 vidyut.kosha:
+
 - Include dhatus that never use upasargas. These were previously omitted due
   to a bug.
 - Add more metadata, including dhatu meanings in Sanskrit, Hindi, and English.
 - Use a more space-efficient storage approach for tinantas.
 
 vidyut.lipi:
+
 - Add basic support for Grantha pluta.
 
 vidyut.prakriya:
+
 - Fix some buggy behavior for nāmadhātus.
 - Add `drshya` and `anubandhas` methods to most types.
 - Add `nyap` constructor and bindings.

@@ -528,7 +528,7 @@ mod tests {
             &c.vibhaktis,
             &c.lingas,
             &c.ganas,
-            &c.antaganas,
+            &c.antarganas,
             &c.sanadis,
             &c.samasa_types,
             &c.krt_arthas,

@@ -117,16 +117,16 @@ This produces the following output:
     3.4.78    : BU + tip
     1.3.3     : BU + tip
     1.3.9     : BU + ti
-    3.4.113   : BU + ti
     3.1.68    : BU + Sap + ti
     1.3.3     : BU + Sap + ti
     1.3.8     : BU + Sap + ti
     1.3.9     : BU + a + ti
     3.4.113   : BU + a + ti
+    3.4.113   : BU + a + ti
     1.4.13    : BU + a + ti
     7.3.84    : Bo + a + ti
-    1.4.14    : Bo + a + ti
     6.1.78    : Bav + a + ti
+    1.4.14    : Bav + a + ti
     8.4.68    : Bav + a + ti
 
 
@@ -221,10 +221,10 @@ For example, we can modify a :class:`Dhatu` to use one or more prefixes:
 .. testcode::
 
     bhu = Dhatu.mula("BU", Gana.Bhvadi)
-    abhibhu = Dhatu.mula("BU", Gana.Bhvadi, prefixes=["abhi"])
+    abhibhu = Dhatu.mula("BU", Gana.Bhvadi, prefixes=["aBi"])
 
     # Or, use the shorthand method `with_prefixes`:
-    paribhu = bhu.with_prefixes(["abhi"])
+    paribhu = bhu.with_prefixes(["pari"])
 
 Or one or more :class:`Sanadi` suffixes:
 
@@ -259,12 +259,38 @@ Likewise, we can declare that a :class:`Pratipadika` is a *krdanta*:
     bhu = Dhatu.mula(aupadeshika="BU", gana=Gana.Bhvadi)
     bhavat = Pratipadika.krdanta(bhu, Krt.Satf)
 
+A *krdanta* can also use an *Uṇādi* suffix. Just pass a :class:`Unadi` instead of
+a :class:`Krt`. Here, `tija~` and `Unadi.asun` give *tejas*:
+
+.. testcode::
+
+    tij = Dhatu.mula("tija~", Gana.Curadi)
+    tejas = Pratipadika.krdanta(tij, Unadi.asun)
+    assert v.derive(tejas)[0].text == "tejas"
+
+The *gaṇa* matters here. The *bhvādi* `tija~\\` gives a different stem with the
+same suffix, *titikṣas*.
+
+.. testcode::
+
+    bhvadi = Dhatu.mula("tija~\\", Gana.Bhvadi)
+    titiksas = Pratipadika.krdanta(bhvadi, Unadi.asun)
+    assert v.derive(titiksas)[0].text == "titikzas"
+
+Or a *stryanta*, which has a feminine suffix:
+
+.. testcode::
+
+    aja = Pratipadika.stryanta(Pratipadika.basic("aja"))
+    assert v.derive(aja)[0].text == "ajA"
+
 Or a *taddhitanta*:
 
 .. testcode::
 
     guru = Pratipadika.basic("guru")
     gaurava = Pratipadika.taddhitanta(guru, Taddhita.aR)
+    assert v.derive(gaurava)[0].text == "gOrava"
 
 These pratipadikas can likewise be used to create more complex forms:
 
@@ -279,25 +305,91 @@ These pratipadikas can likewise be used to create more complex forms:
     assert prakriyas[0].text == 'BavantO'
 
 
-Working with data files
------------------------
+Evaluating expressions
+----------------------
 
-`vidyut.prakriya` is more interesting when used with the side data provided in
-Vidyut's official data download. We expose this data through the :class:`Data`
-object, whose main methods are :meth:`~Data.load_dhatu_entries` and
-:meth:`~Data.load_sutras`.
+:meth:`~Vyakarana.evaluate` takes a Lisp-style expression in SLP1. Expressions
+can describe compounds, sentences and chains of derivations that
+:meth:`~Vyakarana.derive` cannot. For the full grammar, see the `expression
+guide`_.
 
-:meth:`~Data.load_dhatu_entries` loads all dhatus from the Dhatupatha along
-with their meanings::
+.. _expression guide: https://github.com/ambuda-org/vidyut/blob/main/vidyut-prakriya/examples/lisp_expression.md
+
+.. testcode::
 
     from vidyut.prakriya import *
 
-    data = Data("/path/to/dhatupatha.tsv")
-    dhatus = [e.dhatu for e in data.load_dhatu_entries()]
+    v = Vyakarana()
+    result = v.evaluate(
+        "(samAsa tatpuruza"
+        " (:sup (:prAtipadika rAjan) puM zazWI eka)"
+        " (:sup (:prAtipadika puruza) puM praTamA eka))"
+    )
+    derivation = result.blocks[0].sections[0].derivations[0]
+    assert derivation.text == "rAjapuruza"
+    assert result.vigraha[0].vigrahas == ["rAjYaH puruzaH"]
+
+An :class:`Evaluation` has a list of :class:`Block` objects, one per stem, and
+each block has a list of :class:`Section` objects. A section has either
+``derivations`` or, for an expression that leaves some values out, a
+:class:`Table` of forms:
+
+.. testcode::
+
+    result = v.evaluate("(tiN (:DAtu (BU BvAdi)) (la~w kartari))")
+    table = result.blocks[0].sections[0].table
+    for label, row in zip(table.row_labels, table.cells):
+        print(label, row)
+
+.. testoutput::
+
+    praTama [['Bavati'], ['BavataH'], ['Bavanti']]
+    maDyama [['Bavasi'], ['BavaTaH'], ['BavaTa']]
+    uttama [['BavAmi'], ['BavAvaH'], ['BavAmaH']]
+
+Each :class:`Derivation` has a ``history`` of :class:`DerivationStep` objects,
+with the text of each term, its samjnas and the terms that were elided. Use
+:func:`rule_text` to get the text of a step's rule:
+
+.. testcode::
+
+    step = table.derivations[0][0][0].history[0]
+    print(step.code, rule_text(step.source, step.code))
+
+.. testoutput::
+
+    1.3.1 BUvAdayo DAtavaH
+
+:func:`encode_expression` turns an expression into a short string that you can
+store or share, and :func:`decode_expression` reverses it.
+:func:`completions` lists the values that expressions accept.
+
+.. testcode::
+
+    expression = "(kft (:DAtu (BU BvAdi)) tfc)"
+    assert decode_expression(encode_expression(expression)) == expression
+    assert "ktvA" in completions().krts
+
+
+Working with data files
+-----------------------
+
+The Dhatupatha and the texts of the rules are built into the package. We expose
+them through the :class:`Data` object, whose main methods are
+:meth:`~Data.load_dhatu_entries` and :meth:`~Data.load_sutras`.
+
+:meth:`~Data.load_dhatu_entries` loads all dhatus from the Dhatupatha along
+with their meanings:
+
+.. testcode::
+
+    from vidyut.prakriya import *
+
+    dhatus = [e.dhatu for e in Data().load_dhatu_entries()]
 
     v = Vyakarana(log_steps=False)
-    for dhatu in dhatus:
-        prakriyas = v.derive(Pada.Subanta(
+    for dhatu in dhatus[:3]:
+        prakriyas = v.derive(Pada.Tinanta(
             dhatu=dhatu,
             prayoga=Prayoga.Kartari,
             lakara=Lakara.Lat,
@@ -306,6 +398,13 @@ with their meanings::
         ))
         for prakriya in prakriyas:
             print(prakriya.text)
+
+.. testoutput::
+   :hide:
+   :options: +IGNORE_RESULT
+
+To use your own files instead, pass the directory that contains them, such as
+``Data("/path/to/prakriya")``.
 
 The Dhatupatha we provide is essentially identical to the one used on `ashtadhyayi.com`_.
 
@@ -348,9 +447,6 @@ Generate a single prakriya with its sutras
 
     from vidyut.prakriya import *
 
-    data = Data("/path/to/prakriya/data")
-    code_to_sutra = {(s.source, s.code): s.text for s in data.load_sutras()}
-
     v = Vyakarana()
     prakriyas = v.derive(Pada.Tinanta(
         dhatu=Dhatu.mula(aupadeshika="BU", gana=Gana.Bhvadi),
@@ -364,12 +460,10 @@ Generate a single prakriya with its sutras
         print(prakriya.text)
         print('===================')
         for step in prakriya.history:
-            result = ' + '.join(step.result)
-            key = (step.source, step.code)
+            result = ' + '.join(term.text for term in step.result)
 
-            # WARNING: use `get` to avoid a KeyError. While 99.9% of sutras are defined in
-            # `code_to_sutras`, there might still be some sutras we have missed.
-            sutra = code_to_sutra.get(key, "(missing)")
+            # A few rules have no text.
+            sutra = rule_text(step.source, step.code) or "(missing)"
             print("{:<10}: {:<15} {}".format(step.code, result, sutra))
 
 Output:
@@ -387,16 +481,16 @@ Output:
     3.4.78    : BU + tip        tiptasJisipTasTamibvasmas tAtAMJaTAsATAMDvamiqvahimahiN
     1.3.3     : BU + tip        halantyam
     1.3.9     : BU + ti         tasya lopaH
-    3.4.113   : BU + ti         tiNSitsArvaDAtukam
     3.1.68    : BU + Sap + ti   kartari Sap
     1.3.3     : BU + Sap + ti   halantyam
     1.3.8     : BU + Sap + ti   laSakvatadDite
     1.3.9     : BU + a + ti     tasya lopaH
     3.4.113   : BU + a + ti     tiNSitsArvaDAtukam
+    3.4.113   : BU + a + ti     tiNSitsArvaDAtukam
     1.4.13    : BU + a + ti     yasmAt pratyayaviDistadAdi pratyaye'Ngam
     7.3.84    : Bo + a + ti     sArvaDAtukArDaDAtukayoH
-    1.4.14    : Bo + a + ti     suptiNantaM padam
     6.1.78    : Bav + a + ti    eco'yavAyAvaH
+    1.4.14    : Bav + a + ti    suptiNantaM padam
     8.4.68    : Bav + a + ti    a a
 
 
@@ -492,18 +586,56 @@ Generate all krdantas for some dhatu
     v = Vyakarana()
     bhu = Dhatu.mula("BU", Gana.Bhvadi)
 
+    texts = set()
     for krt in Krt.choices():
         anga = Pratipadika.krdanta(bhu, krt)
         prakriyas = v.derive(anga)
         for p in prakriyas:
             print(krt, p.text)
-        else:
+            texts.add(p.text)
+        if not prakriyas:
             print(f"- (no results for BU + {krt})")
+
+    assert "Bava" in texts
 
 .. testoutput::
    :hide:
    :options: +IGNORE_RESULT
 
+
+
+Generate a krdanta with an Unadi suffix
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. testcode::
+
+    from vidyut.prakriya import *
+
+    v = Vyakarana()
+
+    # tija~ (curAdi, "niSAne") + Unadi asun
+    tij = Dhatu.mula("tija~", Gana.Curadi)
+    tejas = Pratipadika.krdanta(tij, Unadi.asun)
+
+    # The stem itself, with the rules that derive it.
+    prakriyas = v.derive(tejas)
+    assert [p.text for p in prakriyas] == ["tejas"]
+    for step in prakriyas[0].history:
+        print(step.code, " + ".join(t.text for t in step.result))
+    assert "4.188" in [step.code for step in prakriyas[0].history]
+
+    # Inflected forms of the stem (neuter).
+    for vibhakti, expected in [
+        (Vibhakti.Prathama, "tejaH"),
+        (Vibhakti.Trtiya, "tejasA"),
+        (Vibhakti.Saptami, "tejasi"),
+    ]:
+        pada = Pada.Subanta(tejas, Linga.Napumsaka, vibhakti, Vacana.Eka)
+        assert {p.text for p in v.derive(pada)} == {expected}
+
+.. testoutput::
+   :hide:
+   :options: +IGNORE_RESULT
 
 
 Generate all taddhitantas for some pratipadika
@@ -516,13 +648,17 @@ Generate all taddhitantas for some pratipadika
     v = Vyakarana()
     guru = Pratipadika.basic("guru")
 
+    texts = set()
     for taddhita in Taddhita.choices():
         anga = Pratipadika.taddhitanta(guru, taddhita)
         prakriyas = v.derive(anga)
         for p in prakriyas:
             print(taddhita, p.text)
-        else:
+            texts.add(p.text)
+        if not prakriyas:
             print(f"- (no results for guru + {taddhita})")
+
+    assert "gOrava" in texts
 
 .. testoutput::
    :hide:

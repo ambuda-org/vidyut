@@ -43,3 +43,22 @@ Vikarana = __mod.Vikarana
 
 # Metadata
 Anubandha = __mod.Anubandha
+
+# Rule texts
+rule_text = __mod.rule_text
+
+# Expressions
+completions = __mod.completions
+encode_expression = __mod.encode_expression
+decode_expression = __mod.decode_expression
+Completions = __mod.Completions
+Evaluation = __mod.Evaluation
+Block = __mod.Block
+Section = __mod.Section
+Table = __mod.Table
+Derivation = __mod.Derivation
+DerivationStep = __mod.DerivationStep
+DerivationTerm = __mod.DerivationTerm
+ElidedTerm = __mod.ElidedTerm
+DhatuInfo = __mod.DhatuInfo
+VigrahaStep = __mod.VigrahaStep
