@@ -1786,6 +1786,14 @@ pub fn run_before_dvitva(p: &mut Prakriya, is_lun: bool, skip_at_agama: bool) ->
         asiddhavat::run_for_ni_at_index(p, i);
     }
 
+    // `kvip` sees the dhatu's `v` only once whatever follows it is elided, so apply 6.4.19 again
+    // before lopo_vyor_vali. Examples: `Ric` (BU + Ric + kvip -> BO), the `a` of `yaN`
+    // (dedIvya + kvip -> dedyU). Only for `kvip`, since 6.4.20 is not safe to repeat on a dhatu
+    // whose `U` has already undergone guna (mAmoti).
+    if p.find_last_where(|t| t.is(K::kvip)).is_some() {
+        try_cchvoh(p);
+    }
+
     // Must apply again after guna for aBUv + t -> aBUt.
     ac_sandhi::try_lopo_vyor_vali(p);
 
