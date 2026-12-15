@@ -180,7 +180,8 @@ impl Dhatupatha {
     /// ```
     pub fn from_text(csv: &str) -> Result<Self> {
         let mut dhatus = Vec::new();
-        for (i, line) in csv.split('\n').enumerate() {
+        // `lines` also drops the `\r` of a CRLF file, such as a Windows checkout.
+        for (i, line) in csv.lines().enumerate() {
             // Skip header.
             if i == 0 || line.is_empty() {
                 continue;
@@ -295,6 +296,23 @@ fn maybe_find_antargana(gana: Gana, number: u16) -> Option<Antargana> {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn from_text_accepts_crlf() {
+        let lf = "code\tdhatu\tartha\n01.0001\tBU\tsattAyAm\n01.0002\teDa~\\\tvfdDO\n";
+        let crlf = lf.replace('\n', "\r\n");
+
+        let d = Dhatupatha::from_text(&crlf).unwrap();
+        let entries: Vec<_> = d.iter().collect();
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0].artha(), "sattAyAm");
+        assert_eq!(entries[1].artha(), "vfdDO");
+
+        // Same result as the LF version.
+        let d_lf = Dhatupatha::from_text(lf).unwrap();
+        let arthas = |d: &Dhatupatha| d.iter().map(|e| e.artha().to_string()).collect::<Vec<_>>();
+        assert_eq!(arthas(&d), arthas(&d_lf));
+    }
 
     #[test]
     fn create_dhatu_basic() {
