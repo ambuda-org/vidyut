@@ -166,9 +166,16 @@ For specific API details, see the following methods on the `Vyakarana` struct:
 - `derive_krdantas` (for verbal suffixes)
 - `derive_taddhitantas` (for nominal suffixes)
 
+For a runnable version of the example above, see
+[`examples/print_prakriyas.rs`](examples/print_prakriyas.rs). From the
+`vidyut-prakriya` directory, you can run it with:
+
+```shell
+$ cargo run --example print_prakriyas
+```
+
 Our test suite also contains numerous examples of invoking various parts of
-`vidyut-prakriya`. We also have simpler examples available in the `examples`
-directory.
+`vidyut-prakriya`.
 
 
 Data
