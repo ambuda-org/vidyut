@@ -8,6 +8,7 @@ Unreleased
 ----------
 
 vidyut.prakriya:
+
 - Add `Vyakarana.evaluate`, which evaluates Lisp-style expressions, and the
   functions `completions`, `encode_expression` and `decode_expression`.
 - Add `Pratipadika.stryanta` to derive stems with a feminine suffix.
@@ -36,15 +37,18 @@ vidyut.prakriya:
 Released 2025-01-21.
 
 vidyut.kosha:
+
 - Include dhatus that never use upasargas. These were previously omitted due
   to a bug.
 - Add more metadata, including dhatu meanings in Sanskrit, Hindi, and English.
 - Use a more space-efficient storage approach for tinantas.
 
 vidyut.lipi:
+
 - Add basic support for Grantha pluta.
 
 vidyut.prakriya:
+
 - Fix some buggy behavior for nāmadhātus.
 - Add `drshya` and `anubandhas` methods to most types.
 - Add `nyap` constructor and bindings.

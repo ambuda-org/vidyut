@@ -153,7 +153,7 @@ impl From<Vrtta> for PyVrtta {
     }
 }
 
-/// Models a *jāti*, which defines a specific pattern of *mātrā*s (morae).
+/// Models a *jāti*, which defines a specific pattern of *mātrās* (morae).
 #[pyclass(name = "Jati", eq)]
 #[derive(Clone, Eq, Ord, PartialEq, PartialOrd)]
 pub struct PyJati {
