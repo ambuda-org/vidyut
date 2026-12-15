@@ -30,6 +30,8 @@ pub enum Error {
     ParseEnum(&'static str, String),
     /// Data type is not yet supported in the kosha.
     UnsupportedType,
+    /// The kosha has no room for another subanta paradigm.
+    TooManyParadigms,
 }
 
 impl From<io::Error> for Error {
@@ -87,6 +89,7 @@ impl fmt::Display for Error {
             ParseEnum(name, value) => write!(f, "Enum `{name}` has no value `{value}`."),
             TryFromInt(e) => e.fmt(f),
             UnsupportedType => write!(f, "Data type not yet supported."),
+            TooManyParadigms => write!(f, "No room for another subanta paradigm."),
         }
     }
 }

@@ -278,6 +278,9 @@ pub(crate) struct SmallKrdanta {
     krt_id: Id,
 }
 
+/// The number of distinct subanta paradigms that `PackedSubantaPrefix::paradigm_id` can address.
+const MAX_SUBANTA_PARADIGMS: usize = 1 << 9;
+
 /// A prefix to some paradigm of sup endings.
 #[bitfield(bits = 30)]
 #[derive(Debug)]
@@ -749,6 +752,9 @@ impl Packer {
             Some(id) => *id,
             None => {
                 let id = Id(self.subanta_suffixes.len());
+                if id.0 >= MAX_SUBANTA_PARADIGMS {
+                    return Err(Error::TooManyParadigms);
+                }
                 self.subanta_suffixes.push(paradigm.clone());
                 self.subanta_suffixes_to_index.insert(paradigm, id);
                 id
@@ -1102,6 +1108,27 @@ mod tests {
 
     fn safe(s: &str) -> vp::Slp1String {
         vp::Slp1String::from(s).expect("static")
+    }
+
+    #[test]
+    fn test_full_subanta_paradigm_table() -> TestResult {
+        let nara = Pratipadika::basic(safe("nara"));
+        let entry: PratipadikaEntry = (&nara).try_into()?;
+        let padas = |i: usize| {
+            let pada = |text| (text, Linga::Pum, Vibhakti::Prathama, Vacana::Eka);
+            vec![pada("nara".to_string()), pada(format!("nara{i}"))]
+        };
+
+        let mut packer = Packer::new();
+        for i in 0..MAX_SUBANTA_PARADIGMS {
+            packer.register_subanta_paradigm(&entry, &padas(i))?;
+        }
+
+        // A new paradigm is refused, but a known one can still be used.
+        let result = packer.register_subanta_paradigm(&entry, &padas(MAX_SUBANTA_PARADIGMS));
+        assert!(matches!(result, Err(Error::TooManyParadigms)));
+        assert!(packer.register_subanta_paradigm(&entry, &padas(0)).is_ok());
+        Ok(())
     }
 
     #[test]
