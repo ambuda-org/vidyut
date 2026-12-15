@@ -311,7 +311,7 @@ export function slotAt(ctx, toSlp1 = (s) => s) {
             return { kind: 'gati-word', pratyaya, isKr };
         }
         case 'antargana':
-            return { kind: 'enum', key: 'antaganas' };
+            return { kind: 'enum', key: 'antarganas' };
         case 'lakAra':
             return { kind: 'enum', key: 'lakaras' };
         case 'prayoga':

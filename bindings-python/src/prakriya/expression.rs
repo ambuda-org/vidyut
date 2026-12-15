@@ -389,7 +389,7 @@ pub struct PyCompletions {
     vibhaktis: Vec<String>,
     lingas: Vec<String>,
     ganas: Vec<String>,
-    antaganas: Vec<String>,
+    antarganas: Vec<String>,
     sanadis: Vec<String>,
     /// The sanadi-pratyayas that a `:nAmaDAtu` takes directly.
     nama_sanadis: Vec<String>,
@@ -421,7 +421,7 @@ pub fn completions() -> PyCompletions {
         vibhaktis: c.vibhaktis,
         lingas: c.lingas,
         ganas: c.ganas,
-        antaganas: c.antaganas,
+        antarganas: c.antarganas,
         sanadis: c.sanadis,
         nama_sanadis: c.nama_sanadis,
         samasa_types: c.samasa_types,

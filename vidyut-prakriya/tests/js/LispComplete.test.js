@@ -31,7 +31,7 @@ const completions = {
   vibhaktis: ["praTamA", "dvitIyA"],
   lingas: ["puM", "strI", "napuMsaka"],
   ganas: ["BvAdi", "adAdi"],
-  antaganas: ["GawAdi", "kuwAdi"],
+  antarganas: ["GawAdi", "kuwAdi"],
   sanadis: ["kAmyac", "kyaN", "kyac", "Ric", "yaN", "san"],
   namaSanadis: ["kAmyac", "kyaN", "kyac", "Ric"],
   samasaTypes: ["tatpuruza", "dvigu"],

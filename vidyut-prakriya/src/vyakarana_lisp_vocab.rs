@@ -86,7 +86,7 @@ pub(crate) const VOCAB: &[&str] = &[
     "kryAdi",
     "curAdi",
     "kaRqvAdi",
-    // antaganas
+    // antarganas
     "GawAdi",
     "kuwAdi",
     "AkusmIya",
