@@ -48,8 +48,9 @@ pub(crate) fn try_na_lopa(p: &mut Prakriya) -> Option<()> {
         if (prati.is_pratipadika() || is_kvip_prati)
             && prati.has_antya('n')
             && !after_ac_sandhi
-            // A finished pada of a vakya keeps the `n` that is inside it.
-            && !p.is_inside_derived_pada(i_prati, true)
+            // A finished pada of a vakya keeps every `n` that it has, even a final one. An `n`
+            // that is final after 8.2.23 (ASramavAn) is asiddha for 8.2.7 (8.2.1).
+            && !p.is_in_derived_pada(i_prati)
             && is_pada()
         {
             if prati.has_u("ahan") {

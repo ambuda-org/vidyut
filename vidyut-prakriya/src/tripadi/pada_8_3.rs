@@ -62,7 +62,8 @@ fn try_na_adesha(p: &mut Prakriya) -> Option<()> {
         if c.has_text("pum") && n.has_adi(KHAY) && n.has_at(1, AM) {
             do_ru_adesha("8.3.7", p, i);
         } else if c.has_antya('n')
-            && c.is_pada()
+            // In a vakya, the pada tag of a finished word can be on an empty sup after `c`.
+            && (c.is_pada() || (p.is_in_derived_pada(i) && p.is_pada(i)))
             && n.has_adi(CHAV)
             && n.has_at(1, AM)
             && !c.has_text("praSAn")

@@ -4094,6 +4094,45 @@ mod tests {
     }
 
     #[test]
+    fn a_final_n_from_8_2_23_is_kept_in_a_vakya() {
+        // 8.2.23 gives the `n` of `ASramavAn`, so it is asiddha for 8.2.7.
+        let mut forms = derived_forms(
+            "(vAkya (:sup (:samAsa bahuvrIhi \
+               (:sup (:prAtipadika suzupta) napuMsaka praTamA eka) \
+               (:sup (:prAtipadika sTAna) napuMsaka praTamA eka)) puM praTamA eka) \
+             (:sup (:tadDita (:prAtipadika ASrama) matu~p) puM praTamA eka))",
+        );
+        forms.sort();
+        // The second has the optional `kap` of 5.4.154.
+        assert_eq!(
+            forms,
+            vec!["suzuptasTAna ASramavAn", "suzuptasTAnaka ASramavAn"]
+        );
+
+        // Before `ca`, the `n` is the final `n` of a pada (8.3.7).
+        for (stem, expected) in [
+            (
+                "(:tadDita (:prAtipadika ASrama) matu~p)",
+                ["ASramavAMS ca", "ASramavA~S ca"],
+            ),
+            (
+                "(:kft (:DAtu (BU BvAdi)) ktavatu~)",
+                ["BUtavAMS ca", "BUtavA~S ca"],
+            ),
+            (
+                r"(:kft (:DAtu (qupa\ca~^z BvAdi)) Satf)",
+                ["pacaMS ca", "paca~S ca"],
+            ),
+        ] {
+            let mut forms = derived_forms(&format!(
+                "(vAkya (:sup {stem} puM praTamA eka) (:avyaya ca))"
+            ));
+            forms.sort();
+            assert_eq!(forms, expected, "{stem}");
+        }
+    }
+
+    #[test]
     fn a_derived_pada_keeps_its_interior_in_a_vakya() {
         // `kurvanti` has no natva (8.4.2). Its `n` must not be seen as a new `n` that follows `r`.
         let mut forms = derived_forms(
