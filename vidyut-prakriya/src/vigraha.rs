@@ -81,8 +81,13 @@ fn with_vibhakti_vacana(pada: &Subanta, vibhakti: Vibhakti, vacana: Vacana) -> S
 
 /// Returns a pronoun (`tad`, `yad`) that agrees with `pada` in linga, vibhakti and vacana.
 fn pronoun_like(text: &str, pada: &Subanta) -> Subanta {
+    pronoun(text, pada.linga(), pada.vibhakti(), pada.vacana())
+}
+
+/// Returns a form of a pronoun (`tad`, `yad`).
+fn pronoun(text: &str, linga: Linga, vibhakti: Vibhakti, vacana: Vacana) -> Subanta {
     let basic = Pratipadika::basic(Slp1String::from(text).expect("ok"));
-    Subanta::new(basic, pada.linga(), pada.vibhakti(), pada.vacana())
+    Subanta::new(basic, linga, vibhakti, vacana)
 }
 
 /// How a short form is written as a full word in a vigraha.
@@ -267,20 +272,38 @@ fn samahara_phrase(n: usize) -> &'static str {
 /// the vakya, in parentheses and separated by ` / ` (`( yasmAd / yasmAt )`). A type can still give several vakyas if it has
 /// several different ways to explain the samasa.
 pub(crate) fn derive_vigrahas(v: &Vyakarana, samasa: &Samasa) -> Option<Vec<String>> {
+    derive_agreeing_vigrahas(v, samasa, None)
+}
+
+/// The linga and vacana of the pada that a samasa is in. The "yad" and "tad" of a bahuvrihi agree
+/// with them.
+type Agreement = Option<(Linga, Vacana)>;
+
+/// Like `derive_vigrahas`, for a samasa whose pada has `agreement`.
+fn derive_agreeing_vigrahas(
+    v: &Vyakarana,
+    samasa: &Samasa,
+    agreement: Agreement,
+) -> Option<Vec<String>> {
     // The avyayibhava uses the short form itself (`su` in `{} samfdDiH`).
     if samasa.samasa_type() == SamasaType::Avyayibhava {
-        return derive_vigrahas_for(v, samasa, samasa.padas());
+        return derive_vigrahas_for(v, samasa, samasa.padas(), agreement);
     }
 
     let mut ret = Vec::new();
     for padas in expand_short_forms(samasa.padas()) {
-        ret.extend(derive_vigrahas_for(v, samasa, &padas)?);
+        ret.extend(derive_vigrahas_for(v, samasa, &padas, agreement)?);
     }
     Some(ret)
 }
 
 /// Returns the vigrahas of `samasa` when its padas are written as `padas`.
-fn derive_vigrahas_for(v: &Vyakarana, samasa: &Samasa, padas: &[Subanta]) -> Option<Vec<String>> {
+fn derive_vigrahas_for(
+    v: &Vyakarana,
+    samasa: &Samasa,
+    padas: &[Subanta],
+    agreement: Agreement,
+) -> Option<Vec<String>> {
     let ret = match samasa.samasa_type() {
         // kazwam SritaH, rAjYaH puruzaH, na brAhmaRaH, na ekaH
         // A dvigu that is not a group has the numeral and the noun in the same vibhakti (paYca
@@ -316,28 +339,41 @@ fn derive_vigrahas_for(v: &Vyakarana, samasa: &Samasa, padas: &[Subanta]) -> Opt
         SamasaType::Bahuvrihi => {
             // `(vigraha-pada ...)` chooses another form of "yad": prAptam udakam yam saH.
             if let Some(yad) = samasa.vigraha_pada() {
+                // The pada of the samasa, if known, decides the linga and vacana.
+                let (linga, vacana) = agreement.unwrap_or((yad.linga(), yad.vacana()));
                 let mut padas = padas.to_vec();
-                padas.push(pronoun_like("yad", yad));
+                padas.push(pronoun("yad", linga, yad.vibhakti(), vacana));
                 // The "tad" is in the first vibhakti and agrees with the "yad".
-                let tad = with_vibhakti_vacana(
-                    &pronoun_like("tad", yad),
-                    Vibhakti::Prathama,
-                    yad.vacana(),
-                );
+                let tad = pronoun("tad", linga, Vibhakti::Prathama, vacana);
                 padas.push(tad);
                 return Some(vec![render(&pada_slots(v, &padas))]);
             }
 
-            // A feminine bahuvrihi is "yasyAH sA". A 2.2.28 bahuvrihi is in the nominative:
-            // saha putreRa yaH saH.
-            let tail = match (samasa.is_saha_bahuvrihi(), samasa.stri()) {
-                (true, true) => "yA sA",
-                (true, false) => "yaH saH",
-                (false, true) => "yasyAH sA",
-                (false, false) => "yasya saH",
-            };
             let mut slots = pada_slots(v, padas);
-            slots.push(fixed(tail));
+            if let Some((linga, vacana)) = agreement {
+                // yasya tat, yayoH te, yezAm tAH. A 2.2.28 bahuvrihi has "yad" in the
+                // nominative: saha putreRa yO tO.
+                let vibhakti = if samasa.is_saha_bahuvrihi() {
+                    Vibhakti::Prathama
+                } else {
+                    Vibhakti::Sasthi
+                };
+                slots.push(pada_forms(v, &pronoun("yad", linga, vibhakti, vacana)));
+                slots.push(pada_forms(
+                    v,
+                    &pronoun("tad", linga, Vibhakti::Prathama, vacana),
+                ));
+            } else {
+                // A feminine bahuvrihi is "yasyAH sA". A 2.2.28 bahuvrihi is in the nominative:
+                // saha putreRa yaH saH.
+                let tail = match (samasa.is_saha_bahuvrihi(), samasa.stri()) {
+                    (true, true) => "yA sA",
+                    (true, false) => "yaH saH",
+                    (false, true) => "yasyAH sA",
+                    (false, false) => "yasya saH",
+                };
+                slots.push(fixed(tail));
+            }
             vec![render(&slots)]
         }
         // paYcAnAm pAtrANAm samAhAraH
@@ -374,20 +410,22 @@ fn with_ca(slots: Vec<Slot>) -> Vec<Slot> {
 /// Returns the vigraha of `samasa` and of every samasa that is one of its padas, in order, or `None`
 /// if the type of `samasa` itself has no vigraha yet.
 ///
-/// `linga` is the linga that `samasa` was given with, if known. A nested samasa has the linga of the
-/// pada that it is in. A nested samasa whose type has no vigraha yet is left out of the result.
+/// `linga` is the linga that `samasa` was given with, if known, and `vacana` is its vacana. A nested
+/// samasa has the linga and vacana of the pada that it is in. A nested samasa whose type has no vigraha yet is left out of the result.
 pub(crate) fn derive_vigraha_steps(
     v: &Vyakarana,
     samasa: &Samasa,
     linga: Option<Linga>,
+    vacana: Option<Vacana>,
 ) -> Option<Vec<VigrahaStep>> {
     fn collect(
         v: &Vyakarana,
         samasa: &Samasa,
         given: Option<Linga>,
+        agreement: Agreement,
         steps: &mut Vec<VigrahaStep>,
     ) -> Option<()> {
-        let mut vigrahas = derive_vigrahas(v, samasa)?;
+        let mut vigrahas = derive_agreeing_vigrahas(v, samasa, agreement)?;
         vigrahas.sort();
         vigrahas.dedup();
 
@@ -425,14 +463,15 @@ pub(crate) fn derive_vigraha_steps(
         for pada in samasa.padas() {
             if let Pratipadika::Samasa(inner) = pada.pratipadika() {
                 // A nested samasa without a vigraha is skipped.
-                let _ = collect(v, inner, Some(pada.linga()), steps);
+                let agreement = Some((pada.linga(), pada.vacana()));
+                let _ = collect(v, inner, Some(pada.linga()), agreement, steps);
             }
         }
         Some(())
     }
 
     let mut steps = Vec::new();
-    collect(v, samasa, linga, &mut steps)?;
+    collect(v, samasa, linga, linga.zip(vacana), &mut steps)?;
     Some(steps)
 }
 

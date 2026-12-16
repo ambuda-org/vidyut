@@ -6,7 +6,7 @@
 //! For more detailed control over in constructing `Vyakarana`, see `VyakaranaBuilder`.
 use crate::args::{
     Dhatu, Krdanta, Linga, Pada, Pratipadika, Samasa, Stryanta, Subanta, Taddhitanta, Tinanta,
-    VigrahaStep,
+    Vacana, VigrahaStep,
 };
 use crate::ashtadhyayi;
 use crate::core::prakriya_stack::PrakriyaStack;
@@ -567,7 +567,7 @@ impl Vyakarana {
     /// # Ok::<(), Error>(())
     /// ```
     pub fn derive_vigraha_steps(&self, samasa: &Samasa) -> Option<Vec<VigrahaStep>> {
-        crate::vigraha::derive_vigraha_steps(self, samasa, None)
+        crate::vigraha::derive_vigraha_steps(self, samasa, None, None)
     }
 
     /// (Experimental) Returns the *vigraha-vākya* of a krdanta that compounds with its upapada
@@ -591,7 +591,21 @@ impl Vyakarana {
         samasa: &Samasa,
         linga: Linga,
     ) -> Option<Vec<VigrahaStep>> {
-        crate::vigraha::derive_vigraha_steps(self, samasa, Some(linga))
+        crate::vigraha::derive_vigraha_steps(self, samasa, Some(linga), None)
+    }
+
+    /// (Experimental) Like `derive_vigraha_steps_with_linga`, for a samasa that was given with
+    /// `linga` and `vacana`.
+    ///
+    /// The "yad" and "tad" of a bahuvrihi agree with them: `yasya tat` (napuMsaka, eka), `yayoH
+    /// te` (strI, dvi).
+    pub fn derive_vigraha_steps_with_agreement(
+        &self,
+        samasa: &Samasa,
+        linga: Linga,
+        vacana: Vacana,
+    ) -> Option<Vec<VigrahaStep>> {
+        crate::vigraha::derive_vigraha_steps(self, samasa, Some(linga), Some(vacana))
     }
 
     /// (Experimental) Returns all possible sandhi results that follow from the given initial

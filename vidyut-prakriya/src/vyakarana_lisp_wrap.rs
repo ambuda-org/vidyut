@@ -416,15 +416,20 @@ fn samasa_under(pratipadika: &Pratipadika) -> Option<Samasa> {
     }
 }
 
-/// Like `samasa_under`, with the linga of the samasa if its pada says so: a samasa that is the
-/// upapada of a krdanta is in the linga of that upapada. Another samasa has none.
-fn samasa_under_with_linga(pratipadika: &Pratipadika) -> Option<(Samasa, Option<Linga>)> {
+/// Like `samasa_under`, with the linga and vacana of the samasa if its pada says so: a samasa that
+/// is the upapada of a krdanta is in the linga and vacana of that upapada. Another samasa has none.
+fn samasa_under_with_agreement(
+    pratipadika: &Pratipadika,
+) -> Option<(Samasa, Option<(Linga, Vacana)>)> {
     match pratipadika {
         Pratipadika::Krdanta(k) => {
             let upapada = k.upapada()?;
             match upapada.pratipadika() {
-                Pratipadika::Samasa(samasa) => Some(((**samasa).clone(), Some(upapada.linga()))),
-                other => samasa_under_with_linga(other),
+                Pratipadika::Samasa(samasa) => {
+                    let agreement = Some((upapada.linga(), upapada.vacana()));
+                    Some(((**samasa).clone(), agreement))
+                }
+                other => samasa_under_with_agreement(other),
             }
         }
         other => samasa_under(other).map(|samasa| (samasa, None)),
@@ -2045,8 +2050,9 @@ impl<'a> LispEvaluator<'a> {
             .as_atom()?;
         // The krdantas that compound with their upapada, whose own vigraha comes first.
         let mut krdantas: Vec<Krdanta> = Vec::new();
-        // Each samasa, with the linga that it was given with (a bare `(samAsa ...)` has none).
-        let samasas: Vec<(Samasa, Option<Linga>)> = match canonical_head(head) {
+        // Each samasa, with the linga and vacana that it was given with (a bare `(samAsa ...)` has
+        // none).
+        let samasas: Vec<(Samasa, Option<(Linga, Vacana)>)> = match canonical_head(head) {
             "samAsa" => self
                 .eval_samasa(sexp)?
                 .into_iter()
@@ -2062,13 +2068,15 @@ impl<'a> LispEvaluator<'a> {
                     }
                 })
                 .filter_map(|s| match s.pratipadika() {
-                    Pratipadika::Samasa(samasa) => Some(((**samasa).clone(), Some(s.linga()))),
+                    Pratipadika::Samasa(samasa) => {
+                        Some(((**samasa).clone(), Some((s.linga(), s.vacana()))))
+                    }
                     // A samasa under a taddhita or strI-pratyaya is not in the linga of the sup.
-                    other => samasa_under_with_linga(other),
+                    other => samasa_under_with_agreement(other),
                 })
                 .collect(),
             "tadDita" => {
-                let mut found: Vec<(Samasa, Option<Linga>)> = self
+                let mut found: Vec<(Samasa, Option<(Linga, Vacana)>)> = self
                     .eval_taddhitanta(sexp)?
                     .iter()
                     .filter_map(|t| samasa_under(t.pratipadika()).map(|s| (s, None)))
@@ -2090,8 +2098,10 @@ impl<'a> LispEvaluator<'a> {
                     .iter()
                     .filter_map(|k| k.upapada())
                     .filter_map(|u| match u.pratipadika() {
-                        Pratipadika::Samasa(samasa) => Some(((**samasa).clone(), Some(u.linga()))),
-                        other => samasa_under_with_linga(other),
+                        Pratipadika::Samasa(samasa) => {
+                            Some(((**samasa).clone(), Some((u.linga(), u.vacana()))))
+                        }
+                        other => samasa_under_with_agreement(other),
                     })
                     .collect()
             }
@@ -2127,9 +2137,11 @@ impl<'a> LispEvaluator<'a> {
                 }
             }
         }
-        for (samasa, linga) in &samasas {
-            let found = match linga {
-                Some(linga) => self.v.derive_vigraha_steps_with_linga(samasa, *linga),
+        for (samasa, agreement) in &samasas {
+            let found = match agreement {
+                Some((linga, vacana)) => self
+                    .v
+                    .derive_vigraha_steps_with_agreement(samasa, *linga, *vacana),
                 None => self.v.derive_vigraha_steps(samasa),
             };
             for step in found.unwrap_or_default() {
@@ -3874,6 +3886,73 @@ mod tests {
         let v = lisp().vyakarana();
         let forms: Vec<_> = v.derive_samasas(&s[0]).iter().map(|p| p.text()).collect();
         assert_eq!(forms, vec!["nEka".to_string()]);
+    }
+
+    /// Returns the first vigraha of each step of `input`.
+    fn first_vigrahas(input: &str) -> Vec<String> {
+        lisp()
+            .derive_vigraha_steps(&parse(input).expect("ok"))
+            .expect("ok")
+            .into_iter()
+            .map(|step| step.vigrahas[0].clone())
+            .collect()
+    }
+
+    const BRAHMA_PRAKRTI: &str =
+        "(:samAsa bahuvrIhi (:sup (:prAtipadika brahman) napuMsaka praTamA eka) \
+         (:sup (:prAtipadika prakfti) puM praTamA eka))";
+
+    #[test]
+    fn a_bahuvrihi_vigraha_agrees_with_the_sup() {
+        for (linga, vacana, tail) in [
+            ("puM", "eka", "yasya saH"),
+            ("puM", "dvi", "yayoH tO"),
+            ("puM", "bahu", "yezAm te"),
+            ("strI", "eka", "yasyAH sA"),
+            ("strI", "dvi", "yayoH te"),
+            ("strI", "bahu", "yAsAm tAH"),
+            ("napuMsaka", "eka", "yasya ( tad / tat )"),
+            ("napuMsaka", "dvi", "yayoH te"),
+            ("napuMsaka", "bahu", "yezAm tAni"),
+        ] {
+            let input = format!("(sup {BRAHMA_PRAKRTI} {linga} praTamA {vacana})");
+            assert_eq!(
+                first_vigrahas(&input),
+                vec![format!("brahma prakftiH {tail}")],
+                "{linga} {vacana}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_bahuvrihi_vigraha_does_not_follow_the_vibhakti_of_the_sup() {
+        let input = format!("(sup {BRAHMA_PRAKRTI} puM tftIyA eka)");
+        assert_eq!(first_vigrahas(&input), vec!["brahma prakftiH yasya saH"]);
+    }
+
+    #[test]
+    fn a_saha_bahuvrihi_vigraha_agrees_with_the_sup() {
+        let input = "(sup (:samAsa bahuvrIhi (:avyaya saha) \
+                     (:sup (:prAtipadika putra) puM tftIyA eka)) puM praTamA dvi)";
+        assert_eq!(first_vigrahas(input), vec!["saha putreRa yO tO"]);
+    }
+
+    #[test]
+    fn a_vigraha_pada_gives_only_the_vibhakti_under_a_sup() {
+        let input = "(sup (:samAsa bahuvrIhi (vigraha-pada yAn) \
+                     (:sup (:prAtipadika prApta) napuMsaka praTamA eka) \
+                     (:sup (:prAtipadika udaka) napuMsaka praTamA eka)) puM praTamA eka)";
+        assert_eq!(first_vigrahas(input), vec!["prAptam udakam yam saH"]);
+    }
+
+    #[test]
+    fn a_nested_bahuvrihi_vigraha_agrees_with_its_pada() {
+        let input = format!(
+            "(samAsa tatpuruza (:sup {BRAHMA_PRAKRTI} strI zazWI bahu) \
+             (:sup (:prAtipadika Darma) puM praTamA eka))"
+        );
+        let vigrahas = first_vigrahas(&input);
+        assert_eq!(vigrahas[1], "brahma prakftiH yAsAm tAH");
     }
 
     #[test]
