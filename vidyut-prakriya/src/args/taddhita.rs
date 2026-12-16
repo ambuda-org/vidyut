@@ -957,6 +957,10 @@ pub enum TaddhitaArtha {
     Prashamsa,
     /// Becoming what one was not. (5.4.50)
     AbhutaTadbhava,
+    /// What has a quality, where the base is used as a *guṇavacana* (a word that denotes a
+    /// quality): `Suklo guRo'syAsti` gives `SuklaH`. Any word can be marked with this artha.
+    /// (5.2.94.1)
+    GunavacanaMatup,
 }
 
 impl TaddhitaArtha {
@@ -1118,6 +1122,7 @@ impl TaddhitaArtha {
             TaddhitaArtha::Tadarthye,
             TaddhitaArtha::Prashamsa,
             TaddhitaArtha::AbhutaTadbhava,
+            TaddhitaArtha::GunavacanaMatup,
         ];
         ITEMS.iter().copied()
     }
@@ -1284,6 +1289,7 @@ impl TaddhitaArtha {
             Tadarthye => Some("5.4.24"),
             Prashamsa => Some("5.3.66"),
             AbhutaTadbhava => Some("5.4.50"),
+            GunavacanaMatup => Some("5.2.94"),
         }
     }
 
@@ -1293,6 +1299,9 @@ impl TaddhitaArtha {
             Self::Gotra => matches!(parent, Self::Gotra | Self::TasyaApatyam),
             Self::TasyaApatyamTannamika => {
                 matches!(parent, Self::TasyaApatyamTannamika | Self::TasyaApatyam)
+            }
+            Self::GunavacanaMatup => {
+                matches!(parent, Self::GunavacanaMatup | Self::TadAsyaAstiAsmin)
             }
             Self::GunavacanaBhava => matches!(parent, Self::GunavacanaBhava | Self::TasyaBhava),
             Self::GunavacanaKarman => {

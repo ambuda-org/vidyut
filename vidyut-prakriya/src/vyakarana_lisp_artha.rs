@@ -144,6 +144,7 @@ pub const TADDHITA_ARTHA_LABELS: &[(TaddhitaArtha, &str)] = &[
     (TasyaKarman, "tasya-karma"),
     (GunavacanaBhava, "guRavacana-BAvaH"),
     (GunavacanaKarman, "guRavacana-karma"),
+    (GunavacanaMatup, "guRavacana-matup"),
     (DhanyanamBhavaneKshetre, "DAnyAnAm-Bavane-kzetre"),
     (Krta, "kfta"),
     (Darshana, "darSana"),

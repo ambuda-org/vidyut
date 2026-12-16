@@ -630,3 +630,10 @@ fn sutra_5_2_121() {
     assert_has_taddhita("meDA", T::vini, &["meDAvin"]);
     assert_has_taddhita("sraj", T::vini, &["sragvin"]);
 }
+
+#[test]
+fn varttika_5_2_94_1() {
+    for taddhita in [T::matup, T::ini, T::Wan] {
+        assert_has_artha_taddhita("Sukla", GunavacanaMatup, taddhita, &["Sukla"]);
+    }
+}

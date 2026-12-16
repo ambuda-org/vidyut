@@ -4133,6 +4133,23 @@ mod tests {
     }
 
     #[test]
+    fn a_guna_word_takes_luk_of_matup() {
+        // 5.2.94.1: the stem agrees with what has the quality, with no trace of the pratyaya.
+        for pratyaya in ["matu~p", "ini~", "Wan"] {
+            let base =
+                format!("(:tadDita (:prAtipadika Sukla) {pratyaya} (arTa guRavacana-matup))");
+            for (linga, expected) in [
+                ("puM", "SuklaH"),
+                ("strI", "SuklA"),
+                ("napuMsaka", "Suklam"),
+            ] {
+                let forms = derived_forms(&format!("(sup {base} {linga} praTamA eka)"));
+                assert_eq!(forms, vec![expected], "{pratyaya} {linga}");
+            }
+        }
+    }
+
+    #[test]
     fn a_derived_pada_keeps_its_interior_in_a_vakya() {
         // `kurvanti` has no natva (8.4.2). Its `n` must not be seen as a new `n` that follows `r`.
         let mut forms = derived_forms(

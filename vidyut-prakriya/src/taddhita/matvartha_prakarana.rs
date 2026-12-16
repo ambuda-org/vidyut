@@ -1,4 +1,5 @@
 use crate::args::Agama as A;
+use crate::args::Artha;
 use crate::args::Taddhita;
 use crate::args::Taddhita::*;
 use crate::args::TaddhitaArtha;
@@ -41,6 +42,9 @@ fn with_context_simple(
 }
 
 pub fn run(tp: &mut TaddhitaPrakriya) {
+    // Read this first: adding a pratyaya replaces the caller's artha with that of its rule.
+    let is_gunavacana = tp.p.artha() == Some(Artha::Taddhita(GunavacanaMatup));
+
     tp.with_context(Nimana, |tp| {
         let prati = tp.prati();
         if prati.is_sankhya() {
@@ -262,4 +266,23 @@ pub fn run(tp: &mut TaddhitaPrakriya) {
         // Base case.
         tp.try_add("5.2.94", matup);
     });
+
+    if is_gunavacana {
+        try_gunavacana_luk(tp);
+    }
+}
+
+/// 5.2.94.1: after a *guṇavacana*, the matup pratyaya takes luk (`SuklaH paTaH`). It is compulsory
+/// if the caller asks for this artha.
+///
+/// The varttika names only matup. We also apply it to the other pratyayas of the same meaning
+/// (`ini`, `Wan`, ...).
+fn try_gunavacana_luk(tp: &mut TaddhitaPrakriya) {
+    let i_taddhita = tp.i_prati + 1;
+    if tp.p.has(i_taddhita, |t| t.is_taddhita() && !t.is_empty()) {
+        tp.p.run_at(Varttika("5.2.94.1"), i_taddhita, op::luk);
+        // Nothing of the pratyaya remains in the stem (1.1.63), so drop its empty term. The
+        // stem is then an ordinary a-stem, etc.: SuklA, Suklam.
+        tp.p.terms_mut().remove(i_taddhita);
+    }
 }
