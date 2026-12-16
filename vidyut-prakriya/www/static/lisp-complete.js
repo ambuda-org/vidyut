@@ -48,9 +48,9 @@ const SAMASA_ITEMS = [':sup', ':avyaya', 'strI', 'anuSatikAdi', 'arTa', 'vigraha
 const SAMASA_FLAGS = ['anuSatikAdi'];
 // The forms of `yad`, for `(vigraha-pada ...)`.
 const YAD_FORMS = [
-    'yaH', 'yO', 'ye', 'yam', 'yAn', 'yena', 'yAByAm', 'yEH', 'yasmE', 'yebhyaH', 'yasmAt',
-    'yasya', 'yayoH', 'yeRAm', 'yasmin', 'yezu',
-    'yA', 'yAH', 'yAm', 'yayA', 'yAbhiH', 'yasyE', 'yAByaH', 'yasyAH', 'yAsAm', 'yasyAm', 'yAsu',
+    'yaH', 'yO', 'ye', 'yam', 'yAn', 'yena', 'yAByAm', 'yEH', 'yasmE', 'yeByaH', 'yasmAt',
+    'yasya', 'yayoH', 'yezAm', 'yasmin', 'yezu',
+    'yA', 'yAH', 'yAm', 'yayA', 'yABiH', 'yasyE', 'yAByaH', 'yasyAH', 'yAsAm', 'yasyAm', 'yAsu',
     'yat', 'yAni',
 ];
 const DHATU_OPTIONS = ['sanAdi', 'upasarga', 'gati', 'antargana', 'arTa', 'vyatyAsa'];
