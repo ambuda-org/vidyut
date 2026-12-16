@@ -3388,6 +3388,12 @@ pub fn add_unadi(p: &mut Prakriya, krt: Unadi) -> Option<bool> {
                 up.add(UP("4.177"));
             }
         }
+        U::kizyan => {
+            if dhatu.has_u_in(&["ruca~\\", "Bu\\ja~"]) {
+                // rucizya, Bujizya
+                up.add(UP("4.178"));
+            }
+        }
         U::ti => {
             if up.has_upasarga(Up::su) && dhatu.is_u(Au::asa) {
                 // svasti

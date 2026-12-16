@@ -3170,6 +3170,12 @@ fn unadi_4_177() {
 }
 
 #[test]
+fn unadi_4_178() {
+    assert_has_krdanta(&[], &d("ruca~\\", Bhvadi), kizyan, &["rucizya"]);
+    assert_has_krdanta(&[], &d("Bu\\ja~", Rudhadi), kizyan, &["Bujizya"]);
+}
+
+#[test]
 fn unadi_4_180() {
     assert_has_krdanta(&["su"], &d("asa~", Adadi), ti, &["svasti"]);
 }
