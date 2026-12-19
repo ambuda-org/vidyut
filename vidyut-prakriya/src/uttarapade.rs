@@ -618,6 +618,24 @@ pub fn run_after_guna_and_bhasya(p: &mut Prakriya) -> Option<()> {
     }
     let purva = p.get(i_purva)?;
     let uttara = p.get(i_uttara)?;
+    if uttara.has_u_in(&["ancu~", "ancu~^"]) && p.has(i_uttara + 1, |t| t.is(K::kvin)) {
+        // 6.3.92 carries "ancati apratyaye": a following anc whose pratyaya has disappeared.
+        if purva.has_text("sam") {
+            // samyaN, samIcaH
+            p.run_at("6.3.93", i_purva, |t| t.set_text("sami"));
+        } else if purva.has_text("tiras")
+            && !uttara.has_text("c")
+            && p.find_next_where(i_uttara, |t| t.is_sup() || t.is_stri_pratyaya())
+                .is_some()
+        {
+            // tiryaN, but tiraScaH, where the a of anc is elided (alope). Whether it is elided
+            // (6.4.138) depends on the ending, so wait for one: the bare stem keeps tiras.
+            p.run_at("6.3.94", i_purva, |t| t.set_text("tiri"));
+        }
+    }
+
+    let purva = p.get(i_purva)?;
+    let uttara = p.get(i_uttara)?;
     if uttara.has_text("c") && uttara.has_u_in(&["ancu~", "ancu~^"]) {
         let dirgha = al::to_dirgha(purva.antya()?)?;
         p.run_at("6.3.138", i_purva, |t| t.set_antya_char(dirgha));

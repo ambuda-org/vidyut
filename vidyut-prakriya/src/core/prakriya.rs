@@ -1128,6 +1128,9 @@ impl Prakriya {
             (6, 4) => s >= 129 || s == 93,
             // samprasarana of `svap` before `Ric + caN` (6.1.18); the later pratyaya triggers it
             (6, 1) => s == 18,
+            // tiras -> tiri before anc (6.3.94) holds only where the ending leaves the `a` of `anc`
+            // in place, so the ending decides it
+            (6, 3) => s == 94,
             // taddhita vrddhi
             (7, 2) => s == 117 || s == 118,
             // taddhita anga rules, and 7.3.44, which the strI-pratyaya (wAp) of a finished base
