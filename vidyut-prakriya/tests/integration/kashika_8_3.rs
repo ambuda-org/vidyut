@@ -182,6 +182,18 @@ fn sutra_8_3_24() {
 }
 
 #[test]
+fn sutra_8_3_25() {
+    let samraj = create_krdanta("samrAj", &["sam"], &d("rAjf~^", Bhvadi), Krt::kvip);
+    assert_has_sup_1s(&samraj, Pum, &["samrAw"]);
+    assert_has_sup_1d(&samraj, Pum, &["samrAjO"]);
+    assert_has_sup_3s(&samraj, Pum, &["samrAjA"]);
+    assert_has_sup_3p(&samraj, Pum, &["samrAqBiH"]);
+
+    // kvau? (rAj with another pratyaya keeps 8.3.23)
+    assert_has_krdanta(&["sam"], &d("rAjf~^", Bhvadi), Krt::tfc, &["saMrAjitf"]);
+}
+
+#[test]
 fn sutra_8_3_28() {
     // N takes kuk.
     assert_has_sandhi(

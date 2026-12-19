@@ -1,5 +1,6 @@
 use crate::args::Agama as A;
 use crate::args::Aupadeshika as Au;
+use crate::args::BaseKrt as K;
 use crate::args::Lakara::*;
 use crate::args::Taddhita as D;
 use crate::args::Upasarga as U;
@@ -195,7 +196,13 @@ fn try_mn_to_anusvara(p: &mut Prakriya) -> Option<()> {
     for i in 0..p.terms().len() {
         if p.has(i, |t| t.has_antya('m')) && p.is_pada(i) {
             if let Some(i_next) = p.next_not_empty(i) {
-                if p.has(i_next, |t| t.has_adi(HAL)) {
+                if p.has(i, |t| t.is(U::sam))
+                    && p.has(i_next, |t| t.has_u("rAjf~^"))
+                    && p.has(i_next + 1, |t| t.is(K::kvip))
+                {
+                    // samrAw, samrAjO, ...
+                    p.step("8.3.25");
+                } else if p.has(i_next, |t| t.has_adi(HAL)) {
                     p.run_at("8.3.23", i, |t| t.set_antya("M"));
                 }
             }

@@ -9,7 +9,7 @@ use vidyut_prakriya::args::Taddhita as T;
 use vidyut_prakriya::args::TaddhitaArtha::*;
 use vidyut_prakriya::args::Vibhakti::{Saptami, Sasthi, Trtiya};
 use vidyut_prakriya::args::{
-    Pratipadika, Samasa, SamasaType, Slp1String, Subanta, Vacana, Vibhakti,
+    Krdanta, Pratipadika, Samasa, SamasaType, Slp1String, Subanta, Vacana, Vibhakti,
 };
 
 #[test]
@@ -582,6 +582,42 @@ fn sutra_6_3_91() {
     assert_has_upapada_krdanta("yad", &[], &drsh, Krt::kvin, &["yAdfS"]);
     assert_has_upapada_krdanta("yad", &[], &drsh, Krt::kaY, &["yAdfSa"]);
     assert_has_taddhita("yad", T::vatup, &["yAvat"]);
+}
+
+#[test]
+fn sutra_6_3_93() {
+    let samyac = create_krdanta("samyac", &["sam"], &d("ancu~", Bhvadi), Krt::kvin);
+    assert_has_sup_1s(&samyac, Pum, &["samyaN"]);
+    assert_has_sup_1d(&samyac, Pum, &["samyaYcO"]);
+    assert_has_sup_1p(&samyac, Pum, &["samyaYcaH"]);
+    // 6.4.138 and 6.3.138 in the weak cases
+    assert_has_sup_2p(&samyac, Pum, &["samIcaH"]);
+    assert_has_sup_3s(&samyac, Pum, &["samIcA"]);
+    assert_has_sup_3p(&samyac, Pum, &["samyagBiH"]);
+    assert_has_sup_1s(&samyac, Napumsaka, &["samyak"]);
+    assert_has_sup_1d(&samyac, Napumsaka, &["samIcI"]);
+}
+
+#[test]
+fn sutra_6_3_94() {
+    // The bare stem cannot know whether its ending will elide the `a` of `anc`, so build the
+    // krdanta without requiring a stem text.
+    let tiryac = Krdanta::builder()
+        .dhatu(d("ancu~", Bhvadi).with_prefixes(&["tiras"]))
+        .krt(Krt::kvin)
+        .build()
+        .unwrap();
+    assert_has_sup_1s(&tiryac, Pum, &["tiryaN"]);
+    assert_has_sup_1d(&tiryac, Pum, &["tiryaYcO"]);
+    assert_has_sup_1p(&tiryac, Pum, &["tiryaYcaH"]);
+    assert_has_sup_3p(&tiryac, Pum, &["tiryagBiH"]);
+    assert_has_sup_7p(&tiryac, Pum, &["tiryakzu"]);
+    assert_has_sup_1s(&tiryac, Napumsaka, &["tiryak"]);
+
+    // alope?
+    assert_has_sup_2p(&tiryac, Pum, &["tiraScaH"]);
+    assert_has_sup_3s(&tiryac, Pum, &["tiraScA"]);
+    assert_has_sup_1d(&tiryac, Napumsaka, &["tiraScI"]);
 }
 
 #[test]
