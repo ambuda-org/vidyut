@@ -219,7 +219,14 @@ fn try_mn_to_anusvara(p: &mut Prakriya) -> Option<()> {
         if (x == 'm' || x == 'n') && JHAL.contains(y) {
             let t_x = ip.term_at(i_x);
 
+            // In a finished pada of a vakya, the pada can end in a later, empty term (such as
+            // the lost `su~` of `paSyan`), so the term of the `n` is not itself a pada.
+            let ends_derived_pada = ip.is_term_end(i_x)
+                && ip.p.is_in_derived_pada(i_x.i_term)
+                && ip.p.is_pada(i_x.i_term);
+
             if t_x.is_pada() && ip.is_term_end(i_x)
+                || ends_derived_pada
                 || ip.p.is_inside_derived_pada(i_x.i_term, ip.is_term_end(i_x))
                 || t_x.is(Unadi::qumsun)
                 || t_x.has_text("pums") && !ip.p.has(i_x.i_term + 1, |t| t.is_pada())

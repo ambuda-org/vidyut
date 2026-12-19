@@ -4133,6 +4133,40 @@ mod tests {
     }
 
     #[test]
+    fn the_final_n_of_a_pada_is_not_made_an_anusvara_in_a_vakya() {
+        // 8.3.24 applies only to an `n` that does not end a pada.
+        const PASHYAN: &str = r"(:sup (:kft (:DAtu (df\Si~r BvAdi)) Satf~) puM praTamA eka)";
+
+        // 8.4.40, with the optional `tuk` of 8.3.31, then 8.4.63 and 8.4.65.
+        let mut forms = derived_forms(&format!(
+            r"(vAkya {PASHYAN} (:sup (:kft (:DAtu (Sru\ BvAdi)) Satf~) puM praTamA eka))"
+        ));
+        forms.sort();
+        assert_eq!(
+            forms,
+            [
+                "paSyaY CfRvan",
+                "paSyaY SfRvan",
+                "paSyaYc CfRvan",
+                "paSyaYc SfRvan"
+            ]
+        );
+
+        for (dhatu, expected) in [
+            (r"(qukf\Y tanAdi)", vec!["paSyan karoti", "paSyan kurute"]),
+            (r"(ji\ BvAdi)", vec!["paSyaY jayati"]),
+            // The optional `Duw` of 8.3.30.
+            (r"(za\dx~ BvAdi)", vec!["paSyan sIdati", "paSyant sIdati"]),
+        ] {
+            let mut forms = derived_forms(&format!(
+                "(vAkya {PASHYAN} (:tiN (:DAtu {dhatu}) (la~w kartari praTama eka)))"
+            ));
+            forms.sort();
+            assert_eq!(forms, expected, "{dhatu}");
+        }
+    }
+
+    #[test]
     fn a_guna_word_takes_luk_of_matup() {
         // 5.2.94.1: the stem agrees with what has the quality, with no trace of the pratyaya.
         for pratyaya in ["matu~p", "ini~", "Wan"] {
