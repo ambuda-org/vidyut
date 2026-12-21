@@ -427,6 +427,28 @@ fn sutra_7_1_53() {
     assert_has_sup_6p("tri", Pum, &["trayARAm"]);
 }
 
+// `tri` is not a zaw (1.1.24), so its nuw comes from 7.1.54 (hrasva), not 7.1.55.
+// `catur` and `zaz` use 7.1.55.
+#[test]
+fn nuw_of_tri_is_from_7_1_54() {
+    for (stem, linga, expected, other) in [
+        ("tri", Pum, "7.1.54", "7.1.55"),
+        ("tri", Stri, "7.1.54", "7.1.55"),
+        ("catur", Pum, "7.1.55", "7.1.54"),
+        ("zaz", Pum, "7.1.55", "7.1.54"),
+    ] {
+        let prati = Pratipadika::basic(Slp1String::try_from(stem).expect("ok"));
+        let args = Subanta::new(prati, linga, Vibhakti::Sasthi, Vacana::Bahu);
+        let results = Tester::default().derive_subantas(&args);
+        assert!(!results.is_empty());
+        for p in results {
+            let codes: Vec<_> = p.history().iter().map(|s| s.rule().code()).collect();
+            assert!(codes.contains(&expected), "{stem}: {codes:?}");
+            assert!(!codes.contains(&other), "{stem}: {codes:?}");
+        }
+    }
+}
+
 #[test]
 fn sutra_7_1_54() {
     assert_has_sup_6p("plakza", Pum, &["plakzARAm"]);
