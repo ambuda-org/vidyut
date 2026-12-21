@@ -22,6 +22,57 @@ export const PREVIEW_KRTS = ["tavyat", "anIyar", "kta", "ktavatu", "Satf", "SAna
  */
 export const UNADI_PRATYAYAS = ["uR", "asun", "manin", "in_", "zwran", "u", "kvin", "qa", "tun"];
 
+/**
+ * The names of every uRAdi pratyaya, in the order of the uRAdi table: the pratyayas of
+ * `UNADI_PRATYAYAS` first, then the others in the order of `all` (the `Unadi` names). A name of
+ * `UNADI_PRATYAYAS` that is not in `all` is left out.
+ */
+export function orderUnadis(all, preferred = UNADI_PRATYAYAS) {
+  const known = new Set(all);
+  const first = preferred.filter((name) => known.has(name));
+  const rest = all.filter((name) => !preferred.includes(name));
+  return [...first, ...rest];
+}
+
+/**
+ * Builds the rows of a table by trying each of `names` in turn, a few at a time, so that a page can
+ * paint (a spinner, the rows so far) while a long run goes on.
+ *
+ * `rowOf(name)` returns the row of `name`, or `null` if it has none. After each batch of
+ * `batchSize` names, `onProgress(rows, done, total)` gets all the rows so far (a new list each
+ * time), and then `pause()` is awaited, which lets the page paint. It is also awaited once before
+ * the first batch. If `isStale()` returns true after a pause, the run stops and `false` is
+ * returned, without any more calls to `onProgress`. Otherwise the result is `true`.
+ */
+export async function deriveInBatches({
+  names,
+  rowOf,
+  onProgress,
+  isStale = () => false,
+  batchSize = 20,
+  pause = () => new Promise((resolve) => setTimeout(resolve, 0)),
+}) {
+  const rows = [];
+  await pause();
+  if (isStale()) {
+    return false;
+  }
+  for (let start = 0; start < names.length; start += batchSize) {
+    for (const name of names.slice(start, start + batchSize)) {
+      const row = rowOf(name);
+      if (row) {
+        rows.push(row);
+      }
+    }
+    onProgress([...rows], Math.min(start + batchSize, names.length), names.length);
+    await pause();
+    if (isStale()) {
+      return false;
+    }
+  }
+  return true;
+}
+
 /** The label (in SLP1) of the uRAdi pratyaya `name`: its `Unadi` name without a trailing `_`. */
 export function unadiLabel(name) {
   return name.replace(/_$/, "");

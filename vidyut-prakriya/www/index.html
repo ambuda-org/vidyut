@@ -466,8 +466,9 @@
             </template>
           </details>
 
-          <!-- uRAdi: the common uRAdi pratyayas (UNADI_PRATYAYAS in dhatu-page.js), like the
-               krdantas: closed by default, with a preview, and derived only when shown. -->
+          <!-- uRAdi: every uRAdi pratyaya is tried when the section is opened, a few at a time (see
+               `unadiEnsure`), so the rows appear as they are found. Its rows are laid out like those
+               of the krdantas. A word whose linga the derivation did not set has no subanta links. -->
           <details class="my-4" :open="unadisOpen" @toggle="unadisOpen = $event.target.open">
             <summary class="cursor-pointer py-2">
               <h1 class="inline text-xl font-medium text-vt-card-head-fg" x-text="deva('uRAdi')"></h1>
@@ -482,35 +483,78 @@
                   </span>
                 </template>
                 <span class="text-vt-faint" x-show="!unadisOpen"> …</span>
+                <span class="text-base text-vt-muted" x-show="unadisOpen && unadiStatus === 'loading'" title="Deriving">&#8987;</span>
               </span>
             </summary>
             <template x-if="unadisOpen">
-              <div>
+              <div x-effect="unadiEnsure()">
                 <p>Note: asun, manin, in and ṣṭran apply to every dhatu here, so these forms
-                overgenerate, and some are not attested.</p>
-                <table class="w-full my-4 text-left table-fixed text-xl bg-vt-surface border border-vt-line rounded-lg shadow-[var(--vt-shadow)] border-separate border-spacing-0">
-                  <thead>
-                    <tr class="bg-vt-card-head-bg text-base font-medium text-vt-card-head-fg">
-                        <th class="p-2" x-text="deva('uRAdi-pratyaya')"></th>
-                        <th class="p-2" x-text="deva('uRAdyanta')"></th>
-                    </tr>
-                  </thead>
+                overgenerate, and some are not attested. A word is shown as a subanta only in the
+                linga that its derivation sets.</p>
+                <p class="my-2 text-vt-muted" x-show="unadiStatus === 'loading'" role="status">
+                  <span class="inline-block w-4 h-4 mr-2 align-middle border-2 border-vt-pill-marker border-t-transparent rounded-full animate-spin"></span>
+                  Deriving uṇādis… <span x-text="unadiDone"></span> / <span x-text="unadiTotal"></span>
+                </p>
+                <table class="w-full my-4 text-left text-xl bg-vt-surface border border-vt-line rounded-lg shadow-[var(--vt-shadow)] border-separate border-spacing-0"
+                       x-show="unadiRows.length !== 0">
                   <tbody>
-                    <template x-for="row in createUnadis()">
-                      <tr class="even:bg-vt-zebra-plain">
-                        <th class="p-2 font-normal text-vt-muted" x-text="deva(row.title)"></th>
-                        <td class="p-2">
-                          <template x-for="pada in row.padas">
-                            <a href="#"
-                               class="block text-vt-form-link hover:text-vt-form-link-hover hover:underline"
-                               x-text="deva(pada.text)"
-                               @click.prevent="setActivePada(pada)"></a>
-                          </template>
-                        </td>
-                      </tr>
+                    <template x-for="(row, ri) in unadiRows" :key="row.title">
+                      <tbody>
+                        <tr :class="ri % 2 === 1 ? 'bg-vt-zebra-plain' : ''">
+                          <td class="p-2">
+                            <div class="flex items-baseline gap-x-4">
+                              <span class="w-24 shrink-0 text-base text-vt-muted">
+                                <span x-text="deva(row.title)"></span>
+                                <span class="block text-xs text-vt-faint" x-show="row.sutras.length !== 0" x-text="deva('uRAdi') + ' ' + row.sutras.join(', ')"></span>
+                              </span>
+                              <div class="min-w-0 flex-1 space-y-1">
+                                <template x-for="(group, gi) in krdantaGroups(row)">
+                                  <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                                    <span class="flex flex-wrap items-baseline gap-x-3">
+                                      <template x-for="pada in group.padas">
+                                        <a href="#"
+                                           class="text-vt-form-link hover:text-vt-form-link-hover hover:underline"
+                                           x-text="deva(pada.text || '-')"
+                                           @click.prevent="setActivePada(pada)"></a>
+                                      </template>
+                                    </span>
+                                    <template x-for="link in group.links">
+                                      <span class="text-base">
+                                        <span class="text-vt-faint text-sm" x-text="deva(link.linga)"></span>
+                                        <template x-for="(form, fi) in link.forms">
+                                          <span>
+                                            <span x-show="fi !== 0" class="text-vt-faint"> / </span><a href="#"
+                                               class="text-vt-form-link hover:text-vt-form-link-hover hover:underline"
+                                               :class="krdantaSubantaIs('uRAdi:' + row.title, gi, link, form) ? 'font-semibold underline' : ''"
+                                               :title="'sup ' + link.linga"
+                                               x-text="deva(form)"
+                                               @click.prevent="krdantaSubantaToggle('uRAdi:' + row.title, gi, link, form)"></a>
+                                          </span>
+                                        </template>
+                                      </span>
+                                    </template>
+                                  </div>
+                                </template>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                        <template x-if="krdantaSubantaIn('uRAdi:' + row.title)">
+                          <tr>
+                            <td class="p-3 bg-vt-pill-bg border-t border-vt-pill-line">
+                              <div class="flex items-baseline justify-between mb-2 text-sm text-vt-muted">
+                                <code x-text="lispShow(krdantaSubanta.lisp)"></code>
+                                <button type="button" class="px-2 hover:underline" @click="krdantaSubantaClose()">Close</button>
+                              </div>
+                              <div x-init="krdantaSubantaRender($el)"></div>
+                            </td>
+                          </tr>
+                        </template>
+                      </tbody>
                     </template>
                   </tbody>
                 </table>
+                <p class="my-2 text-vt-muted" x-show="unadiStatus === 'done' && unadiRows.length === 0">No uṇādi forms for this dhatu.</p>
               </div>
             </template>
           </details>

@@ -336,5 +336,25 @@ describe("Lisp expressions", () => {
     const args = { dhatu, unadi: Unadi.manin };
     const prakriya = vidyut.deriveKrdantas(args).find((p) => p.text === "karman");
     expect(prakriya.history.some((step) => step.rule.source === "unadi")).toBe(true);
+  })
+
+  it("tries every uRAdi for a dhatu, and tells the linga of the words that have one", () => {
+    const vidyut = new Vidyut;
+    const dhatu = { aupadeshika: "tF", gana: Gana.Bhvadi, antargana: null, sanadi: [], prefixes: [] };
+    const ids = Object.values(Unadi).filter(Number.isInteger);
+    expect(ids.length).toBeGreaterThan(300);
+    const start = performance.now();
+    const words = {};
+    for (const unadi of ids) {
+      for (const p of vidyut.deriveKrdantas({ dhatu, unadi })) {
+        words[p.text] = p.lingas;
+      }
+    }
+    expect(performance.now() - start).toBeLessThan(10000);
+    expect(Object.keys(words).length).toBeGreaterThan(5);
+    // linganushasanam sets the linga of these, and no other rule has set one for `taras`.
+    expect(words.tarI).toEqual(["strI"]);
+    expect(words.tartra).toEqual(["puM"]);
+    expect(words.taras).toBeUndefined();
   });
 });

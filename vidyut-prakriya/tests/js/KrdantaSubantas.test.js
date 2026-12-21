@@ -34,6 +34,30 @@ describe("the lingas of a krdanta", () => {
   });
 });
 
+describe("the lingas of an uRAdi word", () => {
+  const tF = { aupadeshika: "tF", gana: Gana.Bhvadi };
+
+  it("come from its derivation, as `lingas` of the prakriya", () => {
+    // 3.158 gives tarI, which linganushasanam makes strI.
+    const args = { dhatu: tF, unadi: Unadi.I };
+    const prakriyas = vidyut.deriveKrdantas(args);
+    expect(prakriyas.map(p => [p.text, p.lingas])).toEqual([["tarI", ["strI"]]]);
+    const l = krdantaSubantaLinks(vidyut, args, prakriyas[0].lingas);
+    expect(l.map(x => [x.linga, x.forms])).toEqual([["strI", ["tarIH"]]]);
+  });
+
+  it("are left out of a prakriya whose linga is not set", () => {
+    // `taras` (asun) has no linga rule, so nothing may be shown for it.
+    const prakriyas = vidyut.deriveKrdantas({ dhatu: tF, unadi: Unadi.asun });
+    expect(prakriyas.length).toBeGreaterThan(0);
+    expect(prakriyas.every(p => p.lingas === undefined)).toBe(true);
+  });
+
+  it("give no links for an empty list", () => {
+    expect(krdantaSubantaLinks(vidyut, { dhatu: tF, unadi: Unadi.I }, [])).toEqual([]);
+  });
+});
+
 describe("the forms of a link", () => {
   it("are both of the strI of a Satf of tuda~", () => {
     const args = { dhatu: { aupadeshika: "tu\\da~^", gana: Gana.Tudadi }, krt: Krt.Satf, lakara: Lakara.Lat, prayoga: Prayoga.Kartari };
@@ -118,8 +142,18 @@ describe("the krdanta table of the page", () => {
     expect(toggle).toMatch(/if \(sameRow\) \{\s*this\.krdantaSubantaRender\(\);\s*\}/);
   });
 
+  it("shows the uRAdi rows like the krdanta rows, from the rows that are derived in batches", () => {
+    expect(page).toContain('x-effect="unadiEnsure()"');
+    expect(page).toContain('x-for="(row, ri) in unadiRows"');
+    expect(page).toContain('x-for="(group, gi) in krdantaGroups(row)"');
+    expect(page).toContain("krdantaSubantaToggle('uRAdi:' + row.title, gi, link, form)");
+    expect(page).toContain("animate-spin");
+    expect(page).toContain("unadiStatus === 'loading'");
+    expect(app).toContain("deriveInBatches({");
+  });
+
   it("closes the subanta when the dhatu, its options or the tab change", () => {
     expect(app).toMatch(/\$watch\(\(\) => \[this\.upasarga, this\.sanadi, this\.activeDhatu, this\.activeTab\][^;]*krdantaSubantaClose/);
-    expect(app).toContain("this.krdantaSubantaClose();\n    },\n\n    // The subanta links of the krdanta");
+    expect(app).toContain("this.krdantaSubantaClose();\n        this.unadiReset();\n    },\n\n    // The subanta links of the krdanta");
   });
 });

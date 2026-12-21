@@ -2,8 +2,9 @@
 // first case, singular words in the lingas that suit its krt (puM, strI, napuMsaka). Choosing one
 // shows its table in the widget.
 //
-// A krt that makes avyayas, such as ktvA, has no lingas, and neither does an uRAdi pratyaya. The
-// lingas of the other krts come from Rust (`Vidyut.krdantaLingas`): ktin gives only strI (3.3.94),
+// A krt that makes avyayas, such as ktvA, has no lingas, and neither does an uRAdi pratyaya: the
+// lingas of an uRAdi word are the ones that its own derivation set (`WebPrakriya.lingas`), and a
+// word with none has no links. The lingas of the other krts come from Rust (`Vidyut.krdantaLingas`): ktin gives only strI (3.3.94),
 // lyuw only napuMsaka (3.3.115), and any other krt gives all three.
 
 import { Linga, Vacana, Vibhakti } from "./vidyut-prakriya.js";
@@ -18,10 +19,14 @@ const LINGAS = { puM: Linga.Pum, strI: Linga.Stri, napuMsaka: Linga.Napumsaka };
  * Each link is `{ linga, forms, lisp }`: the name of the linga, the texts of the first case
  * singular (a strI of Satf has two, `tudatI` and `tudantI`), and the expression
  * `(sup (:kft ...) LINGA)` for the widget. The result is empty if the krdanta has no lingas.
+ *
+ * `lingas` (names such as `puM`) replaces the lingas that Rust gives for the krt. An uRAdi
+ * krdanta has none from its krt, so the page passes the lingas that its derivation set, and an
+ * empty list for a word whose linga is not known: such a word has no links.
  */
-export function krdantaSubantaLinks(vidyut, args) {
+export function krdantaSubantaLinks(vidyut, args, lingas = null) {
     const links = [];
-    for (const linga of vidyut.krdantaLingas(args)) {
+    for (const linga of lingas ?? vidyut.krdantaLingas(args)) {
         const lisp = vidyut.krdantaSubantaLisp(args, linga);
         if (!lisp) {
             continue;
