@@ -138,6 +138,10 @@ pub struct WebStep {
 pub struct WebPrakriya {
     /// The final text produced by this prakriya.
     text: String,
+    /// The lingas (`puM`, `strI`, `napuMsaka`) that the derivation assigned to `text`. Left out
+    /// if there are none, which means that the linga is not known.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    lingas: Vec<String>,
     /// The list of steps that was applied to produce `text`.
     history: Vec<WebStep>,
 }
@@ -192,6 +196,7 @@ fn to_web_prakriyas(prakriyas: &[Prakriya]) -> Vec<WebPrakriya> {
         .iter()
         .map(|p| WebPrakriya {
             text: p.text(),
+            lingas: p.lingas().iter().map(|x| x.as_str().to_string()).collect(),
             history: to_web_history(p.history()),
         })
         .collect()

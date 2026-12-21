@@ -3737,3 +3737,22 @@ fn unadi_5_69() {
 fn unadi_5_70() {
     assert_has_krdanta(&[], &d("magi~", Bhvadi), alac, &["maNgala"]);
 }
+
+/// The lingas that a derivation sets are known (`Prakriya::lingas`) only for the words that a
+/// linga rule covers: `tarI` is strI and `tartra` is puM, but nothing says the linga of `taras`.
+#[test]
+fn unadi_words_report_the_lingas_that_their_derivation_set() {
+    use vidyut_prakriya::args::{Dhatu, Krdanta, Linga};
+
+    let lingas_of = |dhatu: &Dhatu, unadi: U, text: &str| {
+        let krdanta = Krdanta::new(dhatu.clone(), unadi);
+        let ps = Tester::default().derive_krdantas(&krdanta);
+        let p = ps.iter().find(|p| p.text() == text).expect(text);
+        p.lingas()
+    };
+
+    let tf = d("tF", Bhvadi);
+    assert_eq!(lingas_of(&tf, U::I, "tarI"), vec![Linga::Stri]);
+    assert_eq!(lingas_of(&tf, U::zwran, "tartra"), vec![Linga::Pum]);
+    assert!(lingas_of(&tf, U::asun, "taras").is_empty());
+}

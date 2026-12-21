@@ -209,6 +209,7 @@ impl<'a> TermView<'a> {
         self.first().has_u(u)
     }
 
+    #[allow(unused)]
     pub fn has_u_in(&self, us: &[&str]) -> bool {
         self.last().has_u_in(us)
     }

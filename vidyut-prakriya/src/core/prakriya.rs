@@ -4,7 +4,7 @@ Manages the derivation state.
 Users interested in understanding this module should start by reading the comments on the
 `Prakriya` struct, which manages a derivation from start to finish.
 */
-use crate::args::{Agama as A, Artha, TaddhitaArtha};
+use crate::args::{Agama as A, Artha, Linga, TaddhitaArtha};
 use crate::core::{PrakriyaTag, PrakriyaTag as PT, Tag, Term, TermView};
 use crate::sounds::Set;
 use enumset::{enum_set, EnumSet};
@@ -405,6 +405,21 @@ impl Prakriya {
             }
         }
         ret
+    }
+
+    /// Returns the lingas that the derivation has assigned to its output, in the order puM, strI,
+    /// napuMsaka. The result is empty if no rule has set a linga, which means that the linga is
+    /// not known (as for most uṇādi words).
+    pub fn lingas(&self) -> Vec<Linga> {
+        [
+            (PT::Pum, Linga::Pum),
+            (PT::Stri, Linga::Stri),
+            (PT::Napumsaka, Linga::Napumsaka),
+        ]
+        .into_iter()
+        .filter(|(tag, _)| self.tags.contains(*tag))
+        .map(|(_, linga)| linga)
+        .collect()
     }
 
     /// Returns all the optional rules that were encountered during the derivation and whether
