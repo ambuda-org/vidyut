@@ -2625,8 +2625,13 @@ pub fn add_unadi(p: &mut Prakriya, krt: Unadi) -> Option<bool> {
                 up.add(UP("3.158"));
             } else if dhatu.has_u_in(&["yA\\", "pA\\"]) {
                 // yayI, papI
-                let sub = if dhatu.has_text("yA") { "yay" } else { "pap" };
-                up.add_with(UP("3.159"), set_text(sub));
+                // The affix is `kit` and the dhatu is doubled. Then 6.4.64 removes the final `A`
+                // before the kit affix.
+                up.add_with(UP("3.159"), |p| {
+                    let i_dhatu = p.find_first_where(|t| t.is_dhatu()).expect("ok");
+                    p.set(i_dhatu, |t| t.add_tag(T::FlagForceDvittva));
+                    mark_as(T::kit)(p);
+                });
             } else if dhatu.has_u("lakza~") {
                 // lakzmI
                 up.add_with_agama(UP("3.160"), A::muw);
