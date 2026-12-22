@@ -2631,6 +2631,7 @@ pub fn add_unadi(p: &mut Prakriya, krt: Unadi) -> Option<bool> {
                     let i_dhatu = p.find_first_where(|t| t.is_dhatu()).expect("ok");
                     p.set(i_dhatu, |t| t.add_tag(T::FlagForceDvittva));
                     mark_as(T::kit)(p);
+                    p.add_tag(PT::Pum);
                 });
             } else if dhatu.has_u("lakza~") {
                 // lakzmI
