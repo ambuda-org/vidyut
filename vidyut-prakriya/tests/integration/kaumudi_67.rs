@@ -2931,7 +2931,11 @@ fn unadi_4_110_lingas_and_rules() {
 
     let find = |text: &str| ps.iter().find(|p| p.text() == text).expect(text);
     let codes = |text: &str| {
-        find(text).history().iter().map(|s| s.rule().code()).collect::<Vec<_>>()
+        find(text)
+            .history()
+            .iter()
+            .map(|s| s.rule().code())
+            .collect::<Vec<_>>()
     };
 
     let janya = find("janya");

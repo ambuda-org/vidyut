@@ -742,7 +742,7 @@ fn run_shatva_rules_at_char_index(sp: &mut ShaPrakriya) -> Option<()> {
                 sp.optional_try_shatva("8.3.76");
             } else if prev.is(U::vi) && dhatu.has_u("skanBu~") {
                 sp.try_shatva("8.3.77");
-            } else if ((prev.is_upasarga() && prev.has_antya(IN1)) || prev.has_u("prAdus"))
+            } else if ((prev.is_upasarga() && prev.has_antya(IN1)) || prev.has_u_in(&["prAdus", "prAdur"]))
                 && (dhatu.has_u("asa~") && dhatu.has_text("s"))
                 // yac-paraH
                 && sp
