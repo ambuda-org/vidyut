@@ -3161,6 +3161,19 @@ pub fn add_unadi(p: &mut Prakriya, krt: Unadi) -> Option<bool> {
                 });
             }
         }
+        U::yak => {
+            if dhatu.has_u("janI~\\") {
+                // jAyA (strI)
+                // (6.4.43 is optional here: it gives the strI word, and without it the word is
+                // napuMsaka. The generic 6.4.43 in `asiddhavat` skips this affix.)
+                let i_dhatu = up.i_dhatu;
+                if up.optional_add_with(UP("4.110"), |p| p.add_tag(PT::Stri)) {
+                    up.p.run_at("6.4.43", i_dhatu, op::antya("A"));
+                }
+                // janya (napuMsaka)
+                up.add_with(UP("4.110"), |p| p.add_tag(PT::Napumsaka));
+            }
+        }
         U::kvan => {
             if dhatu.has_u("kaRa~") {
                 // kiRva, kaRva

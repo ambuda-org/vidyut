@@ -565,7 +565,10 @@ pub fn run_before_guna(p: &mut Prakriya, i: usize) -> Option<()> {
                 // sanyAt, sAyAt
                 // "janeḥ śyani 'jñājanorjā' (7.3.79) iti nityaṃ jādeśo bhavati."
                 // - kashikavrtti
-                if !(anga.has_text("jan") && n.last().is(V::Syan)) {
+                // The uRAdi `yak` (4.110) does its own optional 6.4.43.
+                if !(anga.has_text("jan") && n.last().is(V::Syan))
+                    && !n.last().is_any_unadi(&[U::yak])
+                {
                     p.optional_run_at("6.4.43", i, |t| {
                         t.set_antya("A");
                     });

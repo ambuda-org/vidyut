@@ -2917,6 +2917,34 @@ fn unadi_4_109() {
 }
 
 #[test]
+fn unadi_4_110() {
+    assert_has_krdanta(&[], &d("janI~\\", Divadi), yak, &["janya", "jAyA"]);
+}
+
+#[test]
+fn unadi_4_110_lingas_and_rules() {
+    use vidyut_prakriya::args::{Krdanta, Linga};
+
+    let krdanta = Krdanta::new(d("janI~\\", Divadi), U::yak);
+    let ps = Tester::default().derive_krdantas(&krdanta);
+    assert_eq!(ps.len(), 2);
+
+    let find = |text: &str| ps.iter().find(|p| p.text() == text).expect(text);
+    let codes = |text: &str| {
+        find(text).history().iter().map(|s| s.rule().code()).collect::<Vec<_>>()
+    };
+
+    let janya = find("janya");
+    assert_eq!(janya.lingas(), vec![Linga::Napumsaka]);
+    assert!(!codes("janya").contains(&"6.4.43"));
+
+    let jaya = find("jAyA");
+    assert_eq!(jaya.lingas(), vec![Linga::Stri]);
+    assert!(codes("jAyA").contains(&"6.4.43"));
+    assert!(codes("jAyA").contains(&"4.1.4"));
+}
+
+#[test]
 fn unadi_4_114() {
     assert_has_krdanta(&[], &d("DyE\\", Bhvadi), kvanip, &["DIvan"]);
     assert_has_krdanta(&[], &d("pyE\\N", Bhvadi), kvanip, &["pIvan"]);

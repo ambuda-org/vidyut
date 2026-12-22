@@ -117,7 +117,8 @@ impl<'a> LingaPrakriya<'a> {
 pub fn run(p: &mut Prakriya) -> Option<()> {
     use Rule::Linganushasana as L;
 
-    if p.has_tag(PT::Stri) {
+    // A linga that a rule of the krt itself has set (for example, in the Unadipatha) is kept.
+    if p.has_tag(PT::Stri) || p.has_tag(PT::Napumsaka) {
         return None;
     }
 
