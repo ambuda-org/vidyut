@@ -2419,7 +2419,7 @@ impl<'a> LispEvaluator<'a> {
             .enumerate()
             .map(|(i, (step, samjnas))| {
                 let code = step.rule().code().to_string();
-                let any_changed = step.result().iter().any(|t| t.was_changed());
+                let any_changed = step.any_changed();
                 let mut terms = Vec::new();
                 let mut kept = Vec::new();
                 let mut elided = Vec::new();
@@ -6064,6 +6064,75 @@ mod tests {
         // An obligatory rule is not a choice.
         let obligatory = blocked.steps.iter().find(|s| s.code == "6.1.67").unwrap();
         assert!(!obligatory.is_choice);
+    }
+
+    /// The derivations of `expr`, each with the steps of the rules in `codes`.
+    fn pada_steps(expr: &str, codes: &[&str]) -> Vec<(String, Vec<(String, bool, bool)>)> {
+        let r = lisp().evaluate_str(expr).unwrap();
+        let mut ret = Vec::new();
+        for block in &r.blocks {
+            for section in &block.sections {
+                let SectionBody::Derivations(ds) = &section.body else {
+                    continue;
+                };
+                for d in ds {
+                    let steps = d
+                        .steps
+                        .iter()
+                        .filter(|s| codes.contains(&s.code.as_str()))
+                        .map(|s| (s.code.clone(), s.any_changed, s.is_choice))
+                        .collect();
+                    ret.push((d.text.clone(), steps));
+                }
+            }
+        }
+        ret
+    }
+
+    #[test]
+    fn a_rule_that_decides_the_pada_counts_as_a_change() {
+        // 1.3.68 only adds the `Atmanepada` tag of the prakriya, but a display that hides steps
+        // that change nothing must still show it. It applies without a choice when the caller
+        // gives the sense.
+        let given = pada_steps(
+            r"(tiN (:DAtu (zmi\N BvAdi) (sanAdi Ric) (arTa hetuBaye)) (la~w kartari praTama eka))",
+            &["1.3.68"],
+        );
+        assert_eq!(given.len(), 2);
+        for (text, steps) in &given {
+            assert_eq!(steps.len(), 1, "{text}");
+            assert!(steps[0].1, "{text}: {steps:?}");
+            assert!(!steps[0].2, "{text}: {steps:?}");
+        }
+
+        // The residual rule 1.3.78 decides the pada as well.
+        let general = pada_steps(
+            r"(tiN (:DAtu (zmi\N BvAdi) (sanAdi Ric)) (la~w kartari praTama eka))",
+            &["1.3.78", "1.3.68", "1.3.74"],
+        );
+        assert_eq!(general.len(), 4);
+        for (text, steps) in &general {
+            assert_eq!(steps.len(), 1, "{text}");
+            assert!(steps[0].1, "{text}: {steps:?}");
+        }
+        let texts: Vec<_> = general.iter().map(|(t, _)| t.as_str()).collect();
+        assert!(texts.contains(&"smAyayati"));
+
+        // A later step that only repeats the pada does not count.
+        let r = lisp()
+            .evaluate_str("(tiN (:DAtu (BU BvAdi)) (la~w kartari praTama eka))")
+            .unwrap();
+        let SectionBody::Derivations(ds) = &r.blocks[0].sections[0].body else {
+            panic!("expected derivations");
+        };
+        let flagged: Vec<_> = ds[0]
+            .steps
+            .iter()
+            .filter(|s| s.code == "1.3.78")
+            .collect();
+        assert_eq!(flagged.len(), 1);
+        assert!(flagged[0].any_changed);
+        assert!(!ds[0].steps.iter().find(|s| s.code == "8.4.68").unwrap().any_changed);
     }
 
     #[test]

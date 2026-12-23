@@ -133,6 +133,10 @@ pub struct Step {
     rule: Rule,
     result: Vec<StepTerm>,
     taddhita_artha: Option<TaddhitaArtha>,
+    /// The pada tags (`Atmanepada`, `Parasmaipada`) that the prakriya has after this step.
+    pada: EnumSet<PrakriyaTag>,
+    /// Whether this step changed `pada`.
+    pada_changed: bool,
 }
 
 impl Step {
@@ -150,6 +154,18 @@ impl Step {
     /// The result of applying `rule`.
     pub fn result(&self) -> &[StepTerm] {
         &self.result
+    }
+
+    /// Whether this step decided the pada of the prakriya (it added `Atmanepada` or
+    /// `Parasmaipada`). Such a rule, such as 1.3.68 or 1.3.78, changes no term, so a display that
+    /// shows only the steps that change a term should also show this step.
+    pub fn pada_changed(&self) -> bool {
+        self.pada_changed
+    }
+
+    /// Whether this step changed any term or decided the pada of the prakriya.
+    pub fn any_changed(&self) -> bool {
+        self.pada_changed || self.result.iter().any(|t| t.was_changed())
     }
 }
 
@@ -1387,6 +1403,17 @@ impl Prakriya {
             return;
         }
 
+        // Compare to the previous step (ignoring debug steps) to see whether this one decided the
+        // pada.
+        let pada = self.tags & enum_set!(PT::Atmanepada | PT::Parasmaipada);
+        let prev_pada = self
+            .history
+            .iter()
+            .rfind(|st| st.rule != Rule::Ashtadhyayi("    "))
+            .map(|st| st.pada)
+            .unwrap_or_default();
+        let pada_changed = pada != prev_pada;
+
         let mut result: Vec<StepTerm> = self
             .terms
             .iter()
@@ -1435,6 +1462,8 @@ impl Prakriya {
             taddhita_artha: None,
             rule: rule.into(),
             result,
+            pada,
+            pada_changed,
         })
     }
 
@@ -1516,6 +1545,8 @@ impl Prakriya {
                 joins: "",
                 is_agama: false,
             }],
+            pada: EnumSet::new(),
+            pada_changed: false,
         });
     }
 
@@ -1575,6 +1606,8 @@ mod samjna_tests {
             rule: Rule::Ashtadhyayi(rule),
             result,
             taddhita_artha: None,
+            pada: EnumSet::new(),
+            pada_changed: false,
         }
     }
 

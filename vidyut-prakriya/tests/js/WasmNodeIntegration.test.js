@@ -338,6 +338,34 @@ describe("Lisp expressions", () => {
     expect(prakriya.history.some((step) => step.rule.source === "unadi")).toBe(true);
   })
 
+  it("counts a rule that decides the pada as a change, so that the Advanced tab shows it", () => {
+    const vidyut = new Vidyut;
+    const stepsOf = (expr, code) => {
+      const res = vidyut.evaluateLisp(expr);
+      expect(res.error).toBeUndefined();
+      const found = [];
+      for (const block of res.blocks) {
+        for (const section of block.sections) {
+          for (const d of section.derivations ?? []) {
+            for (const step of d.history ?? []) {
+              if (step.rule.code === code) {
+                found.push([d.text, step.anyChanged, step.isChoice]);
+              }
+            }
+          }
+        }
+      }
+      return found;
+    };
+    // The sense is given, so 1.3.68 applies without a choice, and it changes no term.
+    const given = stepsOf("(tiN (:DAtu (zmi\\N BvAdi) (sanAdi Ric) (arTa hetuBaye)) (la~w kartari praTama eka))", "1.3.68");
+    expect(given.map((x) => x[0]).sort()).toEqual(["smApayate", "smAyayate"]);
+    expect(given.every(([, anyChanged, isChoice]) => anyChanged && !isChoice)).toBe(true);
+    // 1.3.78 decides the pada of smAyayati.
+    const residual = stepsOf("(tiN (:DAtu (zmi\\N BvAdi) (sanAdi Ric)) (la~w kartari praTama eka))", "1.3.78");
+    expect(residual).toEqual([["smAyayati", true, false]]);
+  });
+
   it("tries every uRAdi for a dhatu, and tells the linga of the words that have one", () => {
     const vidyut = new Vidyut;
     const dhatu = { aupadeshika: "tF", gana: Gana.Bhvadi, antargana: null, sanadi: [], prefixes: [] };

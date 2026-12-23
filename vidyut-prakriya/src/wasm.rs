@@ -181,7 +181,7 @@ fn to_web_history(history: &[Step]) -> Vec<WebStep> {
                 .map(|(t, s)| WebStepTerm::new(t, s))
                 .collect(),
             elided: Vec::new(),
-            anyChanged: step.result().iter().any(|t| t.was_changed()),
+            anyChanged: step.any_changed(),
             isChoice: false,
             fragmentStart: false,
             finishedBase: None,

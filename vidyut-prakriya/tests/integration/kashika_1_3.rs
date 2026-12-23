@@ -592,6 +592,48 @@ fn sutra_1_3_68() {
     );
 }
 
+/// A step that decides the pada (1.3.68, 1.3.78, ...) changes no term, but it counts as a change
+/// (`Step::any_changed`), so that a display that hides unchanged steps still shows it.
+#[test]
+fn pada_rules_count_as_changes() {
+    let t = Tester::default();
+    let pada_steps = |dhatu: &Dhatu| {
+        let args = Tinanta::builder()
+            .dhatu(dhatu.clone())
+            .prayoga(Prayoga::Kartari)
+            .purusha(Purusha::Prathama)
+            .vacana(Vacana::Eka)
+            .lakara(Lat)
+            .build()
+            .unwrap();
+        let mut ret = Vec::new();
+        for p in t.derive_tinantas(&args) {
+            for step in p.history() {
+                let code = step.rule().code();
+                if code.starts_with("1.3.") && matches!(code, "1.3.68" | "1.3.78") {
+                    ret.push((p.text(), code.to_string(), step.pada_changed(), step.any_changed()));
+                }
+            }
+        }
+        ret
+    };
+
+    // 1.3.68 applies without a choice, since the sense is given.
+    let smi = nic(&d("zmi\\N", Bhvadi)).with_artha(DhatuArtha::Hetubhaya);
+    let steps = pada_steps(&smi);
+    assert_eq!(steps.len(), 2, "{steps:?}");
+    for (text, code, pada_changed, any_changed) in &steps {
+        assert_eq!(code, "1.3.68", "{text}");
+        assert!(*pada_changed && *any_changed, "{text}");
+    }
+
+    // 1.3.78 decides the pada of an ordinary dhatu.
+    let steps = pada_steps(&d("BU", Bhvadi));
+    assert_eq!(steps.len(), 1, "{steps:?}");
+    assert_eq!(steps[0].1, "1.3.78");
+    assert!(steps[0].2 && steps[0].3);
+}
+
 #[test]
 fn sutra_1_3_69() {
     assert_has_lat(&[], &nic(&d("gfDU~", Divadi)), &["garDayati", "garDayate"]);
