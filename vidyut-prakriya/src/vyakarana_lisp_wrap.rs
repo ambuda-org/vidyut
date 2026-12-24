@@ -7372,6 +7372,33 @@ mod tests {
     }
 
     #[test]
+    fn a_strI_after_iyasun_shows_the_exception_to_1_2_48() {
+        let steps = pada_steps(
+            r"(samAsa bahuvrIhi
+                (:sup (:prAtipadika bahu) strI praTamA bahu)
+                (:sup (:strI (:tadDita (:prAtipadika praSasya) Iyasu~n)) strI praTamA bahu))",
+            &["1.2.48", "1.2.48.1"],
+        );
+        assert_eq!(steps.len(), 2);
+        for (text, steps) in steps {
+            let codes: Vec<_> = steps.iter().map(|s| s.0.as_str()).collect();
+            assert_eq!(codes, vec!["1.2.48.1"], "{text}");
+        }
+    }
+
+    #[test]
+    fn a_strI_at_the_end_of_a_bahuvrihi_is_shortened_by_1_2_48() {
+        // Without `kap` the wAp is shortened (bahukumAra). With `kap`, the samasa ends in `ka`, and
+        // 1.2.48 does not apply (bahukumArAka).
+        let forms = derived_forms(
+            r"(samAsa bahuvrIhi
+                (:sup (:prAtipadika bahu) strI praTamA bahu)
+                (:sup (:strI (:prAtipadika nara)) strI praTamA bahu))",
+        );
+        assert_eq!(forms, vec!["bahunarAka", "bahunara"]);
+    }
+
+    #[test]
     fn a_krdanta_upapada_is_not_the_dhatu_of_6_1_45() {
         // `ko` (ku + vic) is the upapada of `kovida`. Its `o` is not a dhatu's `ec`, so 6.1.45
         // does not make it `kA`.

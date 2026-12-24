@@ -587,3 +587,23 @@ fn sutra_1_2_47() {
     // prAtipadikasya
     assert_has_sup_1d("kuRqa", Napumsaka, &["kuRqe"]);
 }
+
+#[test]
+fn sutra_1_2_48() {
+    // go
+    assert_has_samasas(&bahuvrihi("citra", "go", true), &["citragu", "citraguka"]);
+    // ... but not if a samasanta pratyaya ends the samasa (5.4.153).
+    let kumari = create_stryanta("kumArI", "kumAra").with_artha(StriArtha::VayasiPrathame);
+    assert_has_samasas(&bahuvrihi("bahu", &kumari, false), &["bahukumArIka"]);
+}
+
+#[test]
+fn sutra_1_2_48_v1() {
+    // The strI pratyaya after Iyasun is not shortened.
+    let shreyas = taddhitanta("praSasya", T::Iyasun).with_require("Sreyas");
+    let shreyasii = create_stryanta("SreyasI", Pratipadika::from(&shreyas));
+    assert_has_samasas(&bahuvrihi("bahu", &shreyasii, false), &["bahuSreyasI"]);
+    let jyayas = taddhitanta("praSasya", T::Iyasun).with_require("jyAyas");
+    let jyayasii = create_stryanta("jyAyasI", Pratipadika::from(&jyayas));
+    assert_has_samasas(&bahuvrihi("bahu", &jyayasii, false), &["bahujyAyasI"]);
+}

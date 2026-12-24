@@ -10,6 +10,8 @@ export const ALWAYS_SHOWN_SUTRAS = new Set([
   "2.1.51", "2.4.1", "2.4.17", "4.1.21.1", "4.1.21.2",
   // sic-vrddhi: these block or allow vrddhi, and may change nothing
   "7.2.4", "7.2.5", "7.2.6",
+  // blocks the shortening of 1.2.48 (bahuSreyasI), and changes nothing
+  "1.2.48.1",
 ]);
 
 /**

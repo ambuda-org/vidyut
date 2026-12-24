@@ -1,6 +1,7 @@
-use crate::args::{BasicPratipadika, Krdanta, Stri, Upasarga};
+use crate::args::{BasicPratipadika, Krdanta, Stri, Taddhita as D, Upasarga};
 use crate::core::operators as op;
 use crate::core::Prakriya;
+use crate::core::Rule::Varttika;
 use crate::core::{Morph, PrakriyaTag as PT, Tag as T, Term};
 use crate::Error;
 use crate::{ashtadhyayi, sounds as al};
@@ -97,18 +98,31 @@ pub fn run_napumsaka_rules(p: &mut Prakriya) -> Option<()> {
 
 /// Runs 1.2.48 *gostriyor upasarjanasya* for a bahuvrihi, whose members are all upasarjana.
 ///
-/// The rule shortens a final `go` or a final feminine vowel (citragu, ...). It runs before the
-/// samasanta rules so that a samasanta pratyaya such as `kap` sees the shortened ending.
-pub fn run_gostriyor_upasarjanasya(p: &mut Prakriya) -> Option<()> {
+/// The rule shortens a final `go` or a final feminine vowel (citragu, bahukumAri, ...).
+///
+/// A final `go` is shortened before the samasanta rules so that a samasanta pratyaya sees the
+/// shortened ending. A final feminine vowel is shortened after them (`after_samasanta`): if a
+/// samasanta pratyaya such as `kap` ends the samasa, the samasa no longer ends in a feminine
+/// affix, and the rule does not apply (bahukumArIka).
+pub fn run_gostriyor_upasarjanasya(p: &mut Prakriya, after_samasanta: bool) -> Option<()> {
     if !p.has_tag(PT::Bahuvrihi) {
         return None;
     }
     let i_last = p.find_last_where(|t| !t.is_empty() && !t.is_sup())?;
     let t = p.get(i_last)?;
-    let is_go = t.has_text("go");
-    let is_stri =
-        t.has_tag(T::StriNyap) && (t.has_antya('A') || t.has_antya('I') || t.has_antya('U'));
-    if is_go || is_stri {
+    let is_go = !after_samasanta && t.has_text("go");
+    let is_stri = after_samasanta
+        && (t.has_tag(T::StriNyap) || t.is_nyap_pratyaya())
+        && (t.has_antya('A') || t.has_antya('I') || t.has_antya('U'));
+    // 1.2.48.1: the strI pratyaya after `Iyasun` (bahuSreyasI, bahujyAyasI) is not shortened.
+    // A strI pratyaya is its own term, so the `Iyasun` is the non-empty term before it.
+    let is_after_iyasun = is_stri
+        && t.is_nyap_pratyaya()
+        && p.prev_not_empty(i_last)
+            .is_some_and(|i| p.has(i, |t| t.is(D::Iyasun)));
+    if is_after_iyasun {
+        p.step(Varttika("1.2.48.1"));
+    } else if is_go || is_stri {
         let sub = al::to_hrasva(t.antya()?)?;
         p.run_at("1.2.48", i_last, op::antya_char(&sub));
     }
