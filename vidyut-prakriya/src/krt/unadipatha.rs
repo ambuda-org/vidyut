@@ -318,6 +318,28 @@ impl<'a> UnadiPrakriya<'a> {
     }
 }
 
+/// Returns whether the dhatu at index `i` has sanAdi pratyayas that permit an Unadi pratyaya.
+///
+/// Unadi pratyayas are added to the bare dhatu. The only sanAdi pratyaya they accept is `Ric`, and
+/// only where an Unadi sutra names it (for example `pawu` from `pawa~` + `Ric`, or `stanayitnu`).
+/// `Ric` that is part of a Curadi dhatu is not an additional sanAdi, so it is always accepted.
+fn sanadi_allows_unadi(p: &Prakriya, i: usize) -> bool {
+    let rest = &p.terms()[i + 1..];
+    let is_other_sanadi = |t: &Term| matches!(t.morph, Morph::Sanadi(s) if s != S::Ric);
+    if rest.iter().any(is_other_sanadi) {
+        return false;
+    }
+
+    let has_ric = rest.iter().any(|t| t.is(S::Ric));
+    let dhatu = &p.terms()[i];
+    !has_ric
+        || dhatu.has_gana(Curadi)
+        || dhatu.has_u_in(&[
+            "pawa~", "stana", "hfza~", "gada", "mada~", "dF", "f\\", "rudi~r", "gaqi~", "maqi~\\",
+        ])
+        || dhatu.has_text("arj")
+}
+
 /// Tries to add the given *uṇādi pratyaya* to the prakriya.
 ///
 /// Returns: whether the function added a pratyaya.
@@ -329,6 +351,10 @@ pub fn add_unadi(p: &mut Prakriya, krt: Unadi) -> Option<bool> {
 
     // HACK: avoid kamu~ + Nin so that we derive `kaMsa` but not `kAMsa`.
     if p.has(i + 1, |t| t.has_u("RiN")) {
+        return None;
+    }
+
+    if !sanadi_allows_unadi(p, i) {
         return None;
     }
 

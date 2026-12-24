@@ -3788,3 +3788,25 @@ fn unadi_words_report_the_lingas_that_their_derivation_set() {
     assert_eq!(lingas_of(&tf, U::zwran, "tartra"), vec![Linga::Pum]);
     assert!(lingas_of(&tf, U::asun, "taras").is_empty());
 }
+
+#[test]
+fn unadi_is_not_added_after_most_sanadi() {
+    use vidyut_prakriya::args::Sanadi;
+
+    let kf = d("qukf\\Y", Tanadi);
+    assert_has_krdanta(&[], &kf, uR, &["kAru"]);
+    // san, yaN, etc. are not accepted by the Unadipatha.
+    for sanadi in [Sanadi::san, Sanadi::yaN, Sanadi::yaNluk] {
+        assert_has_krdanta(&[], &kf.clone().with_sanadi(&[sanadi]), uR, &[]);
+    }
+    // Ric is accepted only where a sutra names it.
+    assert_has_krdanta(&[], &kf.with_sanadi(&[Sanadi::Ric]), uR, &[]);
+    assert_has_krdanta(
+        &[],
+        &d("pawa~", Bhvadi).with_sanadi(&[Sanadi::Ric]),
+        u,
+        &["pawu"],
+    );
+    // Curadi dhatus have Ric of their own.
+    assert_has_krdanta(&[], &d("stana", Curadi), itnuc, &["stanayitnu"]);
+}
