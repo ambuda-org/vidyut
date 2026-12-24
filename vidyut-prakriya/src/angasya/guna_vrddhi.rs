@@ -794,7 +794,14 @@ pub fn run(p: &mut Prakriya) -> Option<()> {
         let t = p.get(i)?;
 
         if t.is_anga() && !t.has_tag_in(&[T::FlagAntyaAcSandhi, T::FlagPratipadikaTiLopa]) {
-            run_for_index(p, i, j);
+            // A pratyaya that was deleted (kvip, vic, ...) still stands between the anga and the
+            // sup, so look through it to a Rit or Yit sup: ko + vic + s -> kOH (7.1.90.1).
+            let is_lopa = p.has(j, |t| t.is_empty() && t.is_pratyaya());
+            let is_rit_sup = p.has(j + 1, |t| {
+                t.has_tag(T::Sup) && t.has_tag_in(&[T::Rit, T::Yit])
+            });
+            let i_n = if is_lopa && is_rit_sup { j + 1 } else { j };
+            run_for_index(p, i, i_n);
         }
 
         i = j;

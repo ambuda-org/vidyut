@@ -248,7 +248,8 @@ pub fn try_add_or_remove_nit(p: &mut Prakriya) -> Option<()> {
     if i == 0 {
         return None;
     };
-    let i_anga = i - 1;
+    // Skip a pratyaya that was deleted (the `vic` of `kovida`'s `ko`), which is still there.
+    let i_anga = p.prev_not_empty(i)?;
 
     let anga = p.get(i_anga)?;
     let last = p.get(i)?;

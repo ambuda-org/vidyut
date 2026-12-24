@@ -967,6 +967,19 @@ fn sutra_7_1_90() {
 }
 
 #[test]
+fn sutra_7_1_90_v1() {
+    assert_has_sup_1s("dyo", Pum, &["dyOH"]);
+    assert_has_sup_1s("glo", Pum, &["glOH"]);
+    // The `vic` of `ko` is deleted, but it still stands between `ko` and the sup.
+    let ko = Krdanta::builder()
+        .dhatu(d("ku\\N", Bhvadi))
+        .krt(Krt::vic)
+        .build()
+        .expect("ok");
+    assert_has_sup_1s(&ko, Pum, &["kOH"]);
+}
+
+#[test]
 fn sutra_7_1_91() {
     assert_has_mip(&[], &d("qukf\\Y", Tanadi), Lit, &["cakara", "cakAra"]);
     assert_has_mip(&[], &d("qupa\\ca~^z", Bhvadi), Lit, &["papaca", "papAca"]);
