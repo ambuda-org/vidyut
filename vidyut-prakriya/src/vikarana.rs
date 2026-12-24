@@ -695,7 +695,7 @@ pub fn run(p: &mut Prakriya) -> Option<()> {
 
     // HACK for gAN gatau (bhvAdi). The long A should be handled early because
     // it blocks `AtmanepadezvanataH` && `Ato GitaH`.
-    let i = p.find_first_with_tag(T::Dhatu)?;
+    let i = p.find_dhatu()?;
     if p.has(i, |t| t.has_u("gA\\N")) && p.has(i + 1, |t| t.has_text("a")) {
         p.set(i + 1, |t| t.text.clear());
         p.step("6.1.101");

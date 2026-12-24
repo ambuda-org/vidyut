@@ -442,7 +442,7 @@ fn apply_ac_sandhi_at_term_boundary(p: &mut Prakriya, i: usize) -> Option<()> {
 }
 
 pub fn try_sut_kat_purva(p: &mut Prakriya) -> Option<()> {
-    let i_dhatu = p.find_first_with_tag(T::Dhatu)?;
+    let i_dhatu = p.find_dhatu()?;
     let dhatu = p.get(i_dhatu)?;
 
     let i_prev = p.find_prev_where(i_dhatu, |t| {

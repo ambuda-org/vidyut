@@ -365,7 +365,7 @@ fn try_run_kniti_sarvadhatuke(p: &mut Prakriya, i: usize) -> Option<()> {
 }
 
 pub fn try_et_adesha_for_nash_man(p: &mut Prakriya) -> Option<()> {
-    let j = p.find_first_with_tag(T::Dhatu)?;
+    let j = p.find_dhatu()?;
     let dhatu = p.get(j)?;
     let next_term = p.get(j + 1)?;
     if next_term.is_any_krt(&[K::vun]) && dhatu.has_u("ma\\na~\\") {

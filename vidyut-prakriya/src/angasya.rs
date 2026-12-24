@@ -848,7 +848,7 @@ fn try_sarvadhatuke(p: &mut Prakriya) {
 /// - Run before guna (Agama can block guna).
 fn try_ric_agama(p: &mut Prakriya) {
     option_block(p, |p| {
-        let i = p.find_first_with_tag(T::Dhatu)?;
+        let i = p.find_dhatu()?;
         let dhatu = p.get(i)?;
 
         // Check explicitly that ni-pratyaya is the *last* term so that we don't try applying these
@@ -1013,7 +1013,7 @@ fn try_ral_adesha(p: &mut Prakriya) -> Option<()> {
 /// - Must run before asiddhavat rule 6.4.24, which causes na-lopa.
 fn try_num_agama_before_na_lopa(p: &mut Prakriya) {
     option_block(p, |p| {
-        let i = p.find_first_with_tag(T::Dhatu)?;
+        let i = p.find_dhatu()?;
         let dhatu = p.get(i)?;
         let n = p.pratyaya(i + 1)?;
         let i_n = n.end();
@@ -1207,7 +1207,7 @@ fn try_hrsva_rules_for_kan_kap(p: &mut Prakriya) {
 /// - Exception: naS num-Agama, which is deleted in 6.4.32;
 fn try_num_agama_after_na_lopa(p: &mut Prakriya) {
     option_block(p, |p| {
-        let i = p.find_first_with_tag(T::Dhatu)?;
+        let i = p.find_dhatu()?;
         let dhatu = p.get(i)?;
 
         // 7.1.58 (idito nuM dhAtoH) is in `dhatu_karya`, so we skip it here.
@@ -1368,7 +1368,7 @@ fn try_sic_vrddhi(p: &mut Prakriya) {
 /// Replacement of f/F with f before caNi, which blocks guna. (7.4.7)
 fn try_cani_before_guna(p: &mut Prakriya, is_lun: bool) {
     option_block(p, |p| {
-        let i = p.find_first_with_tag(T::Dhatu)?;
+        let i = p.find_dhatu()?;
 
         let dhatu = p.get(i)?;
         let is_nici = match p.get(i + 1) {

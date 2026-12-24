@@ -765,6 +765,23 @@ impl Prakriya {
         None
     }
 
+    /// Returns the index of the dhatu that this prakriya derives.
+    ///
+    /// A krdanta can have an upapada that is itself a krdanta, such as `ko` in `kovida`. The
+    /// upapada is derived in this prakriya, and its dhatu keeps the `Dhatu` tag. But it ends at its
+    /// own `Sup` term, and the dhatu we derive starts after that term. (A `Sup` that has no dhatu
+    /// before it, or that is lupta, belongs to the base of a nama-dhatu and is not such a term.)
+    pub(crate) fn find_dhatu(&self) -> Option<usize> {
+        let i_last = self.find_last_with_tag(Tag::Dhatu)?;
+        let i_first = self.find_first_with_tag(Tag::Dhatu)?;
+        let start = self.terms[..i_last]
+            .iter()
+            .rposition(|t| t.has_tag(Tag::Sup) && !t.is_lupta())
+            .filter(|&i| i > i_first)
+            .map_or(i_first, |i| i + 1);
+        (start..=i_last).find(|&i| self.terms[i].has_tag(Tag::Dhatu))
+    }
+
     /// Returns the index of the last `Term` that has the given tag or `None` if no such term
     /// exists.
     pub(crate) fn find_last_with_tag(&self, tag: Tag) -> Option<usize> {

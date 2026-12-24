@@ -7372,6 +7372,27 @@ mod tests {
     }
 
     #[test]
+    fn a_krdanta_upapada_is_not_the_dhatu_of_6_1_45() {
+        // `ko` (ku + vic) is the upapada of `kovida`. Its `o` is not a dhatu's `ec`, so 6.1.45
+        // does not make it `kA`.
+        let forms = derived_forms(
+            r"(kft (:DAtu (vida~ adAdi)) ka
+                (upapada (:sup (:kft (:DAtu (ku\N BvAdi)) vic) puM dvitIyA eka)))",
+        );
+        assert_eq!(forms, vec!["kovida"]);
+    }
+
+    #[test]
+    fn a_krdanta_upapada_does_not_hide_the_dhatu_of_the_krdanta() {
+        // The dhatu after the upapada is still found: `ko` + `zWA` gives `kosTa`.
+        let forms = derived_forms(
+            r"(kft (:DAtu (zWA\ BvAdi)) ka
+                (upapada (:sup (:kft (:DAtu (ku\N BvAdi)) vic) puM saptamI eka)))",
+        );
+        assert_eq!(forms, vec!["kosTa"]);
+    }
+
+    #[test]
     fn a_rini_krdanta_of_3_2_78_has_the_vigraha_of_habit() {
         // uzRaBojin: `uzRam Boktum SIlam asya`, not the laT of the dhatu.
         let steps = lisp()

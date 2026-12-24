@@ -64,7 +64,7 @@ fn do_vadha_adesha(rule: impl Into<Rule>, p: &mut Prakriya, i: usize) {
 /// These rules must run before we choose the verb pada because the results here affect which pada
 /// we choose.
 pub fn dhatu_adesha_before_pada(p: &mut Prakriya, la: Lakara) {
-    let i = match p.find_first_with_tag(T::Dhatu) {
+    let i = match p.find_dhatu() {
         Some(i) => i,
         None => return,
     };
@@ -110,7 +110,7 @@ pub fn dhatu_adesha_before_pada(p: &mut Prakriya, la: Lakara) {
 
 /// This code depends on the Ric-vikaraNa being present.
 fn dhatu_adesha_after_vikarana(p: &mut Prakriya) -> Option<()> {
-    let i = p.find_first_with_tag(T::Dhatu)?;
+    let i = p.find_dhatu()?;
     let n = p.pratyaya(i + 1)?;
 
     if !n.has_tag(T::Ardhadhatuka) {
@@ -137,7 +137,7 @@ fn dhatu_adesha_after_vikarana(p: &mut Prakriya) -> Option<()> {
 }
 
 fn try_aa_adesha(p: &mut Prakriya) -> Option<()> {
-    let i = p.find_first_with_tag(T::Dhatu)?;
+    let i = p.find_dhatu()?;
     let n = p.pratyaya(i + 1)?;
 
     let dhatu = p.get(i)?;
@@ -218,7 +218,7 @@ fn try_aa_adesha(p: &mut Prakriya) -> Option<()> {
 // Per Neelesh Bodas, this should occur after guna, so for ease of use, I've put this in its own
 // function.
 pub fn try_aa_adesha_for_sedhayati(p: &mut Prakriya) -> Option<()> {
-    let i = p.find_first_with_tag(T::Dhatu)?;
+    let i = p.find_dhatu()?;
     let dhatu = p.get(i)?;
     let n = p.pratyaya(i + 1)?;
 
@@ -232,7 +232,7 @@ pub fn try_aa_adesha_for_sedhayati(p: &mut Prakriya) -> Option<()> {
 
 /// Runs rules that try adding am-Agama to a dhatu when certain pratyayas follow.
 pub fn try_add_am_agama(p: &mut Prakriya) -> Option<()> {
-    let i = p.find_first_with_tag(T::Dhatu)?;
+    let i = p.find_dhatu()?;
     let n = p.pratyaya(i + 1)?;
 
     let dhatu = p.get(i)?;
@@ -257,7 +257,7 @@ pub fn run_before_vikarana(
     is_lun: bool,
     la: Option<Lakara>,
 ) -> Option<()> {
-    let i = p.find_first_with_tag(T::Dhatu)?;
+    let i = p.find_dhatu()?;
 
     // Check if the following pratyaya will be san or can, for 2.4.51 (णौ च सँश्चङोः)
     let is_sani = match dhatu {
