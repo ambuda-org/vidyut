@@ -6316,6 +6316,31 @@ mod tests {
     }
 
     #[test]
+    fn stri_takes_the_jati_arthas_of_4_1_66() {
+        let forms = |input: &str| -> Vec<String> {
+            let r = lisp().evaluate_str(input).unwrap();
+            let mut ret = Vec::new();
+            for block in &r.blocks {
+                for section in &block.sections {
+                    if let SectionBody::Derivations(ds) = &section.body {
+                        ret.extend(ds.iter().map(|d| d.text.clone()));
+                    }
+                }
+            }
+            ret.sort();
+            ret
+        };
+        assert_eq!(
+            forms("(strI (:prAtipadika kuru) (arTa manuzya-jAtiH))"),
+            vec!["kurU"]
+        );
+        assert_eq!(
+            forms("(strI (:prAtipadika alAbu) (arTa aprARi-jAtiH))"),
+            vec!["alAbU"]
+        );
+    }
+
+    #[test]
     fn samasa_takes_the_samjnayam_artha() {
         let forms = |input: &str| -> Vec<String> {
             let r = lisp().evaluate_str(input).unwrap();

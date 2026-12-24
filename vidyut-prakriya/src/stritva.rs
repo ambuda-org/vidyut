@@ -383,6 +383,21 @@ fn run_stri_pratyaya(p: &mut Prakriya) -> Option<()> {
         sp.try_add_with(Varttika("4.1.68.1"), UN, |p| {
             p.set(i_prati, |t| t.set_text("SvaSr"));
         });
+    } else if last.has_antya('u')
+        && !last.has_tag(T::Upasarjana)
+        // The Kashika says that "ayopadhAt" is implied: adhvaryu has no UN.
+        && !last.has_upadha('y')
+        && sp.p.has_artha(Artha::Stri(StriArtha::ManushyaJati))
+    {
+        // kurUH, brahmabanDUH, vIrabanDUH
+        sp.try_add("4.1.66", UN);
+    } else if last.has_antya('u')
+        && !last.has_tag(T::Upasarjana)
+        && sp.p.has_artha(Artha::Stri(StriArtha::ApraniJati))
+        && !last.has_text_in(&["rajju", "hanu"])
+    {
+        // alAbUH, karkanDUH (the Kashika's exceptions "rajju and so on" are `rajju` and `hanu`)
+        sp.try_add_with(Varttika("4.1.66.1"), UN, |_| {});
     } else if sp.p.is_chandasi() && last.has_text_in(&["kadru", "kamaRqalu"]) {
         // kadrUH, ...
         sp.try_add("4.1.71", UN);

@@ -15,6 +15,7 @@ use crate::core::Rule;
 use crate::core::Rule::Varttika;
 use crate::core::Term;
 use crate::core::{PrakriyaTag as PT, Tag as T};
+use crate::ganapatha::PRIYADI;
 use crate::sounds as al;
 use crate::sounds::{s, Set, AC, IK};
 
@@ -97,6 +98,80 @@ const VIDYA_YONI_UTTARA: &[&str] = &[
 const SVANGA_6_3_12: &[&str] = &[
     "kaRWa", "uras", "udara", "hasta", "pAda", "muKa", "pArSva", "pfzWa", "karRa", "akzi",
 ];
+
+/// Applies 6.3.34 (`striyAH puMvad BAzitapuMskAd anUN samAnADikaraRe striyAm apUraRIpriyAdizu`).
+///
+/// A feminine first member that is *bhAzitapuMska* acts like its masculine before a feminine second
+/// member with the same referent: `darSanIyA` + `BAryA` becomes `darSanIya`+`BAryA`.
+///
+/// TODO: `Satf` and `Sanac` stems (`pacantI` to `pacat`), and a plain nyap stem that ends in `I`.
+fn try_pumvat_before_stri(p: &mut Prakriya) -> Option<()> {
+    // The second member must have the same referent as the first.
+    if !(p.has_tag(PT::Bahuvrihi) || p.is_karmadharaya()) {
+        return None;
+    }
+
+    let i_sup = p.terms().iter().position(|t| t.is_sup())?;
+    // The linga and the flag are on the last term of the member, which may be an empty dummy term.
+    let tags = p.get(i_sup.checked_sub(1)?)?;
+    if !(tags.has_tag(T::BhashitaPumska) && tags.has_tag(T::PadaStri)) {
+        return None;
+    }
+    let i_purva = p.terms()[..i_sup].iter().rposition(|t| !t.is_empty())?;
+    let purva = p.get(i_purva)?;
+    // The first member must not end in UN (anUN).
+    if matches!(purva.morph, crate::core::Morph::Stri(crate::args::Stri::UN)) {
+        return None;
+    }
+
+    // The second member must be feminine.
+    let uttara_terms: Vec<&Term> = p.terms()[i_sup + 1..]
+        .iter()
+        .filter(|t| !t.is_sup())
+        .collect();
+    // (A samasanta pratyaya such as `kap` may already come after the member.)
+    if !uttara_terms.iter().any(|t| t.has_tag(T::PadaStri)) {
+        return None;
+    }
+    // ... and not a pUraRI or a member of the priyAdi gaNa.
+    if p.terms()[i_sup + 1..]
+        .iter()
+        .any(|t| t.is_taddhita() && (t.is(D::qaw) || t.is(D::tIya)))
+    {
+        return None;
+    }
+    let uttara_text: String = uttara_terms
+        .iter()
+        .filter(|t| !t.is_pratyaya())
+        .map(|t| t.text.as_str())
+        .collect();
+    // The second member may already be shortened (1.2.48), so ignore its last vowel.
+    let stem = |x: &str| {
+        x.trim_end_matches('H')
+            .trim_end_matches(['a', 'A', 'i', 'I'])
+            .to_string()
+    };
+    let uttara_stem = stem(&uttara_text);
+    if PRIYADI.items().iter().any(|x| stem(x) == uttara_stem) {
+        return None;
+    }
+
+    if purva.is_nyap_pratyaya() {
+        // kalyARI -> kalyARa, bAlA -> bAla
+        let i_base = p.terms()[..i_purva].iter().rposition(|t| !t.is_empty())?;
+        let restore_a = !p.has(i_base, |t| t.has_antya(AC));
+        p.run("6.3.34", |p| {
+            p.set(i_purva, |t| t.set_text(""));
+            if restore_a {
+                p.set(i_base, |t| t.text.push('a'));
+            }
+        });
+    } else if purva.text.ends_with('A') {
+        // A plain nyap stem such as `darSanIyA`.
+        p.run_at("6.3.34", i_purva, |t| t.set_antya("a"));
+    }
+    Some(())
+}
 
 /// Returns whether `p` has a purana-pratyaya after `i_uttara` (paYcama, ...).
 fn is_purana(p: &Prakriya, i_uttara: usize) -> bool {
@@ -288,6 +363,8 @@ pub fn run(p: &mut Prakriya) -> Option<()> {
         try_anan_in_dvandva(p);
         try_devata_dvandva(p);
     }
+
+    try_pumvat_before_stri(p);
 
     // TODO: calculate this properly.
     let i_purva = 0;

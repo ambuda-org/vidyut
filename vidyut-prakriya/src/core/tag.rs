@@ -220,6 +220,9 @@ pub enum Tag {
     PadaPum,
     PadaStri,
     PadaNapumsaka,
+    /// The pratipadika is *bhāṣitapuṃska*: it has a masculine counterpart with the same meaning
+    /// (6.3.34). A samasa sets it on the last term of a member that was given the flag.
+    BhashitaPumska,
 
     // Stem types
     Nadi,
@@ -489,6 +492,7 @@ impl Tag {
             | PadaPum
             | PadaStri
             | PadaNapumsaka
+            | BhashitaPumska
             | Adesha
             | FlagGunaApavada
             | FlagGuna

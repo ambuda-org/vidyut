@@ -1083,4 +1083,7 @@ pub(crate) const VOCAB: &[&str] = &[
     // the artha of 5.2.94.1 (appended later)
     "GunavacanaMatup",
     "guRavacana-matup",
+    // stri arthas of 4.1.66 (appended later)
+    "manuzya-jAtiH",
+    "aprARi-jAtiH",
 ];

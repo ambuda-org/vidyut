@@ -684,6 +684,13 @@ fn prepare_samasa(p: &mut Prakriya, args: &Samasa) -> Result<()> {
             }
         }
 
+        // 6.3.34 needs to know whether the member is bhAzitapuMska.
+        if pada.is_bhashita_pumska() {
+            if let Some(i) = p.find_last_where(|t| t.is_pratipadika_or_nyapu()) {
+                p.set(i, |t| t.add_tag(T::BhashitaPumska));
+            }
+        }
+
         if pada.linga() == crate::args::Linga::Stri {
             if let Some(i) = p.find_last_where(|t| t.is_pratipadika_or_nyapu()) {
                 let is_nadi = p
