@@ -868,6 +868,15 @@ fn sutra_6_1_93() {
     assert_has_sup_2p("go", Stri, &["gAH"]);
     assert_has_sup_2s("dyo", Stri, &["dyAm"]);
     assert_has_sup_2p("dyo", Stri, &["dyAH"]);
+
+    // The `vic` of `ko` is deleted, but it still stands between `ko` and the sup.
+    let ko = Krdanta::builder()
+        .dhatu(d("ku\\N", Bhvadi))
+        .krt(Krt::vic)
+        .build()
+        .expect("ok");
+    assert_has_sup_2s(&ko, Pum, &["kAm"]);
+    assert_has_sup_2p(&ko, Pum, &["kAH"]);
 }
 
 #[test]
