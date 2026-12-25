@@ -459,21 +459,21 @@ fn sutra_6_3_34() {
     use SamasaType::*;
     let b = |first, second, pumska| stri_samasa(Bahuvrihi, first, second, pumska);
 
-    // The first member is bhAzitapuMska.
+    // A first member is taken to be bhAzitapuMska unless it is in the list of exceptions.
     assert_has_samasas(
-        &b(nyap_stri("darSanIyA"), nyap_stri("BAryA"), true),
+        &b(nyap_stri("darSanIyA"), nyap_stri("BAryA"), false),
         &["darSanIyaBAryAka", "darSanIyaBArya"],
     );
     assert_has_samasas(
-        &b(nyap_stri("SlakzRA"), nyap_stri("cUqA"), true),
+        &b(nyap_stri("SlakzRA"), nyap_stri("cUqA"), false),
         &["SlakzRacUqAka", "SlakzRacUqa"],
     );
     assert_has_samasas(
-        &b(nyap_stri("dIrGA"), nyap_stri("jaNGA"), true),
+        &b(nyap_stri("dIrGA"), nyap_stri("jaNGA"), false),
         &["dIrGajaNGAka", "dIrGajaNGa"],
     );
     assert_has_samasas(
-        &b(stri_of("kalyARa"), nyap_stri("BAryA"), true),
+        &b(stri_of("kalyARa"), nyap_stri("BAryA"), false),
         &["kalyARaBAryAka", "kalyARaBArya"],
     );
 
@@ -486,19 +486,28 @@ fn sutra_6_3_34() {
         &["brahmabanDUBAryAka"],
     );
 
-    // The first member is not bhAzitapuMska.
+    // The first member is not bhAzitapuMska (the Kashika's KaTvABAryaH).
     assert_has_samasas(
         &b(nyap_stri("KaTvA"), nyap_stri("BAryA"), false),
         &["KaTvABAryAka", "KaTvABArya"],
     );
+    assert_has_samasas(
+        &b(nyap_stri("vidyA"), nyap_stri("BAryA"), false),
+        &["vidyABAryAka", "vidyABArya"],
+    );
+    // The flag overrides the list of exceptions.
+    assert_has_samasas(
+        &b(nyap_stri("KaTvA"), nyap_stri("BAryA"), true),
+        &["KaTvaBAryAka", "KaTvaBArya"],
+    );
 
     // A karmadharaya is samAnADikaraRa.
-    let k = stri_samasa(Karmadharaya, stri_of("kalyARa"), nyap_stri("mAtA"), true);
+    let k = stri_samasa(Karmadharaya, stri_of("kalyARa"), nyap_stri("mAtA"), false);
     assert_has_samasas(&k, &["kalyARamAtA"]);
 
     // The second member is in the priyAdi gaRa.
     assert_has_samasas(
-        &b(stri_of("kalyARa"), nyap_stri("priyA"), true),
+        &b(stri_of("kalyARa"), nyap_stri("priyA"), false),
         &["kalyARApriyAka", "kalyARApriya", "kalyARIpriyAka"],
     );
 }

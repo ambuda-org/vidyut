@@ -99,12 +99,39 @@ const SVANGA_6_3_12: &[&str] = &[
     "kaRWa", "uras", "udara", "hasta", "pAda", "muKa", "pArSva", "pfzWa", "karRa", "akzi",
 ];
 
+/// Feminine words that are *not* bhAzitapuMska: they have no masculine with the same meaning (or,
+/// for `KaTvA` and `droRI`, the Kashika says there is none). 6.3.34 treats every other feminine
+/// first member as bhAzitapuMska unless the caller says so with the flag `BAzitapuMska`.
+///
+/// Each word is compared without its last vowel, so `gOrI` also stands for `gOra` + `NIz`.
+///
+/// TODO: the Kashika gives no closed list, so this one is from its examples and the usual
+/// feminine-only words. It is a floor and not a full list.
+const NOT_BHASHITAPUMSKA: &[&str] = &[
+    // Kashika examples
+    "KaTvA", "droRI", "gOrI", // Words for women and female relations
+    "strI", "vaDU", "mAtA", "duhitA", "svasA", "nanAndA", "yAtA", "jananI", "kanyA", "jAyA",
+    "patnI", "BAryA", "sKI", // Other feminine-only words
+    "vidyA", "ramA", "latA", "nadI", "pfTvI", "Denu", "SAlA", "senA", "CAyA", "BASA", "kfpA",
+];
+
+/// Removes the last vowel and a visarga, so that two forms of a word compare equal.
+fn stem_without_last_vowel(x: &str) -> String {
+    x.trim_end_matches('H')
+        .trim_end_matches(['a', 'A', 'i', 'I', 'u', 'U'])
+        .to_string()
+}
+
 /// Applies 6.3.34 (`striyAH puMvad BAzitapuMskAd anUN samAnADikaraRe striyAm apUraRIpriyAdizu`).
 ///
-/// A feminine first member that is *bhAzitapuMska* acts like its masculine before a feminine second
-/// member with the same referent: `darSanIyA` + `BAryA` becomes `darSanIya`+`BAryA`.
+/// A feminine bhAzitapuMska first member acts like its masculine before a feminine second member
+/// with the same referent: `darSanIyA` + `BAryA` becomes `darSanIya`+`BAryA`.
 ///
-/// TODO: `Satf` and `Sanac` stems (`pacantI` to `pacat`), and a plain nyap stem that ends in `I`.
+/// The engine cannot know the meaning of a word, so it takes a first member to be bhAzitapuMska
+/// unless the word is in `NOT_BHASHITAPUMSKA`. The flag `BAzitapuMska` overrides that list.
+///
+/// TODO: `Satf` and `Sanac` stems (`pacantI` to `pacat`), other stems that come from a krt or a
+/// taddhita, and a plain nyap stem that ends in `I`.
 fn try_pumvat_before_stri(p: &mut Prakriya) -> Option<()> {
     // The second member must have the same referent as the first.
     if !(p.has_tag(PT::Bahuvrihi) || p.is_karmadharaya()) {
@@ -114,14 +141,25 @@ fn try_pumvat_before_stri(p: &mut Prakriya) -> Option<()> {
     let i_sup = p.terms().iter().position(|t| t.is_sup())?;
     // The linga and the flag are on the last term of the member, which may be an empty dummy term.
     let tags = p.get(i_sup.checked_sub(1)?)?;
-    if !(tags.has_tag(T::BhashitaPumska) && tags.has_tag(T::PadaStri)) {
+    if !tags.has_tag(T::PadaStri) {
         return None;
     }
+    let explicit = tags.has_tag(T::BhashitaPumska);
     let i_purva = p.terms()[..i_sup].iter().rposition(|t| !t.is_empty())?;
     let purva = p.get(i_purva)?;
     // The first member must not end in UN (anUN).
     if matches!(purva.morph, crate::core::Morph::Stri(crate::args::Stri::UN)) {
         return None;
+    }
+    if !explicit {
+        let purva_text: String = p.terms()[..i_sup].iter().map(|t| t.text.as_str()).collect();
+        let purva_stem = stem_without_last_vowel(&purva_text);
+        if NOT_BHASHITAPUMSKA
+            .iter()
+            .any(|x| stem_without_last_vowel(x) == purva_stem)
+        {
+            return None;
+        }
     }
 
     // The second member must be feminine.
@@ -146,20 +184,29 @@ fn try_pumvat_before_stri(p: &mut Prakriya) -> Option<()> {
         .map(|t| t.text.as_str())
         .collect();
     // The second member may already be shortened (1.2.48), so ignore its last vowel.
-    let stem = |x: &str| {
-        x.trim_end_matches('H')
-            .trim_end_matches(['a', 'A', 'i', 'I'])
-            .to_string()
-    };
-    let uttara_stem = stem(&uttara_text);
-    if PRIYADI.items().iter().any(|x| stem(x) == uttara_stem) {
+    let uttara_stem = stem_without_last_vowel(&uttara_text);
+    if PRIYADI
+        .items()
+        .iter()
+        .any(|x| stem_without_last_vowel(x) == uttara_stem)
+    {
         return None;
     }
 
     if purva.is_nyap_pratyaya() {
         // kalyARI -> kalyARa, bAlA -> bAla
         let i_base = p.terms()[..i_purva].iter().rposition(|t| !t.is_empty())?;
-        let restore_a = !p.has(i_base, |t| t.has_antya(AC));
+        // Only a basic pratipadika is handled here: a stem from a krt or a taddhita needs more
+        // than its last vowel restored.
+        if p.has(i_base, |t| {
+            t.is_krt() || t.is_taddhita() || !t.is_pratipadika()
+        }) {
+            return None;
+        }
+        // The `a` of `kalyARa` was deleted before the NIp (6.4.148).
+        let restore_a = p.has(i_base, |t| {
+            t.u.as_deref().is_some_and(|u| u == format!("{}a", t.text))
+        });
         p.run("6.3.34", |p| {
             p.set(i_purva, |t| t.set_text(""));
             if restore_a {
