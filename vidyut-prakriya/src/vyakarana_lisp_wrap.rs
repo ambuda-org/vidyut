@@ -6960,6 +6960,12 @@ mod tests {
     }
 
     #[test]
+    fn a_taddhita_stem_without_a_vowel_does_not_panic() {
+        // The first vowel of `stry + Wak` is in the taddhita, not the stem (7.3.7).
+        let _ = derived_forms("(tadDita (:prAtipadika stry) Wak)");
+    }
+
+    #[test]
     fn a_stri_stem_without_a_sup_takes_its_num() {
         // 7.1.81 and 7.1.80 do not need a sup.
         assert_eq!(

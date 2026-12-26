@@ -172,6 +172,10 @@ fn find_padanta_yv(p: &Prakriya) -> Option<usize> {
 /// term whose final `ik` would become `y` or `v`, if any.
 fn is_svagatadi(p: &Prakriya, i_yv: Option<usize>, i_n: usize) -> Option<bool> {
     let i = p.find_first_where(|t| t.has_ac())?;
+    if i >= i_n {
+        // The stem has no vowel of its own (`stry`), so it cannot be in the gana.
+        return Some(false);
+    }
     let mut stem = p.get(i)?.text.clone();
     // The gana has its words with sandhi: `su + Agata` is `svAgata`.
     if i_yv.is_some() {
