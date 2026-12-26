@@ -17,6 +17,7 @@ pub const LAUKIKA_SANKHYA: &[&str] = &[
     "zoqaSan",
     "saptadaSan",
     "azwAdaSan",
+    "navadaSan",
     "viMSati",
     "triMSat",
     "catvAriMSat",
