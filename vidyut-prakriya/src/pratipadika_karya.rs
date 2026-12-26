@@ -90,7 +90,10 @@ pub fn run_napumsaka_rules(p: &mut Prakriya) -> Option<()> {
         let t = p.get_if(i_last_not_empty, |t| is_avyayibhava || !t.is_avyaya())?;
         let sub = al::to_hrasva(t.antya()?)?;
         if !t.has_antya(sub) {
-            p.run_at("1.2.47", i_last_not_empty, op::antya_char(&sub));
+            p.run_at("1.2.47", i_last_not_empty, |t| {
+                t.set_antya_char(sub);
+                t.add_tag(T::FlagHrasvaNapumsaka);
+            });
         }
     }
     None

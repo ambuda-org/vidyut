@@ -1582,7 +1582,11 @@ fn try_an_pratyaya_rules(p: &mut Prakriya) {
 fn try_tuk_agama_for_pit_krt(p: &mut Prakriya) {
     option_block_iter(p, |p, i| {
         let cur = p.get_if(i, |t| t.is_dhatu())?;
-        if cur.is_hrasva() && p.has(i + 1, |t| t.has_all_tags(&[T::pit, T::Krt])) {
+        // A hrasva from 1.2.47 comes after the krt-pratyaya was acted on, so it does not count.
+        if cur.is_hrasva()
+            && !cur.has_tag(T::FlagHrasvaNapumsaka)
+            && p.has(i + 1, |t| t.has_all_tags(&[T::pit, T::Krt]))
+        {
             op::add_agama("6.1.71", p, i, A::tuk);
         }
 

@@ -6341,6 +6341,32 @@ mod tests {
     }
 
     #[test]
+    fn a_hrasva_from_1_2_47_does_not_take_the_tuk_of_6_1_71() {
+        let forms = |input: &str| -> Vec<String> {
+            let r = lisp().evaluate_str(input).unwrap();
+            let mut ret = Vec::new();
+            for block in &r.blocks {
+                for section in &block.sections {
+                    if let SectionBody::Derivations(ds) = &section.body {
+                        ret.extend(ds.iter().map(|d| d.text.clone()));
+                    }
+                }
+            }
+            ret.sort();
+            ret
+        };
+        // `BU` is long when the kvip is acted on, so 6.1.71 does not apply. The neuter hrasva
+        // (1.2.47) comes later.
+        // 6.4.77 then gives `uvaN` to the `Bu` that is still a dhatu, so there is no `num`.
+        assert_eq!(
+            forms("(sup (:kft (:DAtu (BU BvAdi)) kvip) napuMsaka tftIyA eka)"),
+            vec!["BuvA"]
+        );
+        // A dhatu that is already hrasva takes the tuk.
+        assert_eq!(forms("(kft (:DAtu (ji\\ BvAdi)) kvip)"), vec!["jit"]);
+    }
+
+    #[test]
     fn samasa_takes_the_samjnayam_artha() {
         let forms = |input: &str| -> Vec<String> {
             let r = lisp().evaluate_str(input).unwrap();
