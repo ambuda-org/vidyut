@@ -907,6 +907,7 @@ pub fn run_before_stritva(p: &mut Prakriya) -> Option<()> {
     let sup = p.get(i_v)?;
     if anga.has_text_in(&["asTi", "daDi", "sakTi", "akzi"])
         && sup.has_tag_in(&[T::V3, T::V4, T::V5, T::V6, T::V7])
+        && sup.has_adi(AC)
     {
         // Must run before nuw-Agama (7.1.54) and num-Agama. Order is:
         // - an-Adeza
