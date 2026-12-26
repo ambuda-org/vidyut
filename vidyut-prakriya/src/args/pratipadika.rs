@@ -36,6 +36,10 @@ impl BasicPratipadika {
 pub enum StriArtha {
     /// The first stage of life, as in *kumārī* and *kiśorī*. (4.1.20)
     VayasiPrathame,
+    /// A class of human beings, as in *kurū* and *brahmabandhū*. (4.1.66)
+    ManushyaJati,
+    /// A class of beings that are not animate, as in *alābū* and *karkandhū*. (4.1.66 vārttika)
+    ApraniJati,
 }
 
 /// The information required to derive a *stryanta*, i.e. a pratipadika that has a *strī-pratyaya*.

@@ -1429,8 +1429,8 @@ fn try_add_krt(kp: &mut KrtPrakriya) -> Option<bool> {
                         K::manin => {
                             dhatu.has_text("Bas") || (dhatu.has_u("SF") && has_upapada_text("su"))
                         }
-                        // rez
-                        K::vic => dhatu.has_text("riz"),
+                        // rez, ku for ko of kovida
+                        K::vic => dhatu.has_text_in(&["riz", "ku"]),
                         // prAtaritvan
                         // dhIvA and pIvA are from unadi 4.114 (DyE, pyE\N) and from 3.2.74.
                         K::kvanip => dhatu.has_u("i\\R") && has_upapada_text("prAtar"),

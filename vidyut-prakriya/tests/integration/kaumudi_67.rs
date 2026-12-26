@@ -2917,6 +2917,38 @@ fn unadi_4_109() {
 }
 
 #[test]
+fn unadi_4_110() {
+    assert_has_krdanta(&[], &d("janI~\\", Divadi), yak, &["janya", "jAyA"]);
+}
+
+#[test]
+fn unadi_4_110_lingas_and_rules() {
+    use vidyut_prakriya::args::{Krdanta, Linga};
+
+    let krdanta = Krdanta::new(d("janI~\\", Divadi), U::yak);
+    let ps = Tester::default().derive_krdantas(&krdanta);
+    assert_eq!(ps.len(), 2);
+
+    let find = |text: &str| ps.iter().find(|p| p.text() == text).expect(text);
+    let codes = |text: &str| {
+        find(text)
+            .history()
+            .iter()
+            .map(|s| s.rule().code())
+            .collect::<Vec<_>>()
+    };
+
+    let janya = find("janya");
+    assert_eq!(janya.lingas(), vec![Linga::Napumsaka]);
+    assert!(!codes("janya").contains(&"6.4.43"));
+
+    let jaya = find("jAyA");
+    assert_eq!(jaya.lingas(), vec![Linga::Stri]);
+    assert!(codes("jAyA").contains(&"6.4.43"));
+    assert!(codes("jAyA").contains(&"4.1.4"));
+}
+
+#[test]
 fn unadi_4_114() {
     assert_has_krdanta(&[], &d("DyE\\", Bhvadi), kvanip, &["DIvan"]);
     assert_has_krdanta(&[], &d("pyE\\N", Bhvadi), kvanip, &["pIvan"]);
@@ -3167,6 +3199,12 @@ fn unadi_4_176() {
 #[test]
 fn unadi_4_177() {
     assert_has_krdanta(&[], &d("pA\\", Adadi), qumsun, &["pums"]);
+}
+
+#[test]
+fn unadi_4_178() {
+    assert_has_krdanta(&[], &d("ruca~\\", Bhvadi), kizyan, &["rucizya"]);
+    assert_has_krdanta(&[], &d("Bu\\ja~", Rudhadi), kizyan, &["Bujizya"]);
 }
 
 #[test]
@@ -3730,4 +3768,45 @@ fn unadi_5_69() {
 #[test]
 fn unadi_5_70() {
     assert_has_krdanta(&[], &d("magi~", Bhvadi), alac, &["maNgala"]);
+}
+
+/// The lingas that a derivation sets are known (`Prakriya::lingas`) only for the words that a
+/// linga rule covers: `tarI` is strI and `tartra` is puM, but nothing says the linga of `taras`.
+#[test]
+fn unadi_words_report_the_lingas_that_their_derivation_set() {
+    use vidyut_prakriya::args::{Dhatu, Krdanta, Linga};
+
+    let lingas_of = |dhatu: &Dhatu, unadi: U, text: &str| {
+        let krdanta = Krdanta::new(dhatu.clone(), unadi);
+        let ps = Tester::default().derive_krdantas(&krdanta);
+        let p = ps.iter().find(|p| p.text() == text).expect(text);
+        p.lingas()
+    };
+
+    let tf = d("tF", Bhvadi);
+    assert_eq!(lingas_of(&tf, U::I, "tarI"), vec![Linga::Stri]);
+    assert_eq!(lingas_of(&tf, U::zwran, "tartra"), vec![Linga::Pum]);
+    assert!(lingas_of(&tf, U::asun, "taras").is_empty());
+}
+
+#[test]
+fn unadi_is_not_added_after_most_sanadi() {
+    use vidyut_prakriya::args::Sanadi;
+
+    let kf = d("qukf\\Y", Tanadi);
+    assert_has_krdanta(&[], &kf, uR, &["kAru"]);
+    // san, yaN, etc. are not accepted by the Unadipatha.
+    for sanadi in [Sanadi::san, Sanadi::yaN, Sanadi::yaNluk] {
+        assert_has_krdanta(&[], &kf.clone().with_sanadi(&[sanadi]), uR, &[]);
+    }
+    // Ric is accepted only where a sutra names it.
+    assert_has_krdanta(&[], &kf.with_sanadi(&[Sanadi::Ric]), uR, &[]);
+    assert_has_krdanta(
+        &[],
+        &d("pawa~", Bhvadi).with_sanadi(&[Sanadi::Ric]),
+        u,
+        &["pawu"],
+    );
+    // Curadi dhatus have Ric of their own.
+    assert_has_krdanta(&[], &d("stana", Curadi), itnuc, &["stanayitnu"]);
 }

@@ -365,7 +365,7 @@ fn try_run_kniti_sarvadhatuke(p: &mut Prakriya, i: usize) -> Option<()> {
 }
 
 pub fn try_et_adesha_for_nash_man(p: &mut Prakriya) -> Option<()> {
-    let j = p.find_first_with_tag(T::Dhatu)?;
+    let j = p.find_dhatu()?;
     let dhatu = p.get(j)?;
     let next_term = p.get(j + 1)?;
     if next_term.is_any_krt(&[K::vun]) && dhatu.has_u("ma\\na~\\") {
@@ -565,7 +565,10 @@ pub fn run_before_guna(p: &mut Prakriya, i: usize) -> Option<()> {
                 // sanyAt, sAyAt
                 // "janeḥ śyani 'jñājanorjā' (7.3.79) iti nityaṃ jādeśo bhavati."
                 // - kashikavrtti
-                if !(anga.has_text("jan") && n.last().is(V::Syan)) {
+                // The uRAdi `yak` (4.110) does its own optional 6.4.43.
+                if !(anga.has_text("jan") && n.last().is(V::Syan))
+                    && !n.last().is_any_unadi(&[U::yak])
+                {
                     p.optional_run_at("6.4.43", i, |t| {
                         t.set_antya("A");
                     });
@@ -871,7 +874,10 @@ pub fn run_for_ni_at_index(p: &mut Prakriya, i_ni: usize) -> Option<()> {
     // 6.4.92 mitAM hrasvaH. This depends on the Ric alone, so it must run even if no pratyaya
     // follows the Ric yet (`jYap + Ric`); the pair is sealed once `prepare_dhatu` is done.
     // `kraTa~` is excluded: krATayati is by nipAtana (see below).
-    if p.get(i_dhatu)?.has_tag(T::mit) && !p.get(i_dhatu)?.has_u("kraTa~") {
+    if p.get(i_dhatu)?.has_tag(T::mit)
+        && !p.get(i_dhatu)?.has_u("kraTa~")
+        && !p.get(i_ni)?.is_empty()
+    {
         // Skip a dhatu that is already short, so that later passes do not log a step that changes
         // nothing.
         let is_long = p

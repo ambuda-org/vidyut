@@ -318,6 +318,28 @@ impl<'a> UnadiPrakriya<'a> {
     }
 }
 
+/// Returns whether the dhatu at index `i` has sanAdi pratyayas that permit an Unadi pratyaya.
+///
+/// Unadi pratyayas are added to the bare dhatu. The only sanAdi pratyaya they accept is `Ric`, and
+/// only where an Unadi sutra names it (for example `pawu` from `pawa~` + `Ric`, or `stanayitnu`).
+/// `Ric` that is part of a Curadi dhatu is not an additional sanAdi, so it is always accepted.
+fn sanadi_allows_unadi(p: &Prakriya, i: usize) -> bool {
+    let rest = &p.terms()[i + 1..];
+    let is_other_sanadi = |t: &Term| matches!(t.morph, Morph::Sanadi(s) if s != S::Ric);
+    if rest.iter().any(is_other_sanadi) {
+        return false;
+    }
+
+    let has_ric = rest.iter().any(|t| t.is(S::Ric));
+    let dhatu = &p.terms()[i];
+    !has_ric
+        || dhatu.has_gana(Curadi)
+        || dhatu.has_u_in(&[
+            "pawa~", "stana", "hfza~", "gada", "mada~", "dF", "f\\", "rudi~r", "gaqi~", "maqi~\\",
+        ])
+        || dhatu.has_text("arj")
+}
+
 /// Tries to add the given *uṇādi pratyaya* to the prakriya.
 ///
 /// Returns: whether the function added a pratyaya.
@@ -329,6 +351,10 @@ pub fn add_unadi(p: &mut Prakriya, krt: Unadi) -> Option<bool> {
 
     // HACK: avoid kamu~ + Nin so that we derive `kaMsa` but not `kAMsa`.
     if p.has(i + 1, |t| t.has_u("RiN")) {
+        return None;
+    }
+
+    if !sanadi_allows_unadi(p, i) {
         return None;
     }
 
@@ -2625,8 +2651,14 @@ pub fn add_unadi(p: &mut Prakriya, krt: Unadi) -> Option<bool> {
                 up.add(UP("3.158"));
             } else if dhatu.has_u_in(&["yA\\", "pA\\"]) {
                 // yayI, papI
-                let sub = if dhatu.has_text("yA") { "yay" } else { "pap" };
-                up.add_with(UP("3.159"), set_text(sub));
+                // The affix is `kit` and the dhatu is doubled. Then 6.4.64 removes the final `A`
+                // before the kit affix.
+                up.add_with(UP("3.159"), |p| {
+                    let i_dhatu = p.find_first_where(|t| t.is_dhatu()).expect("ok");
+                    p.set(i_dhatu, |t| t.add_tag(T::FlagForceDvittva));
+                    mark_as(T::kit)(p);
+                    p.add_tag(PT::Pum);
+                });
             } else if dhatu.has_u("lakza~") {
                 // lakzmI
                 up.add_with_agama(UP("3.160"), A::muw);
@@ -3155,6 +3187,19 @@ pub fn add_unadi(p: &mut Prakriya, krt: Unadi) -> Option<bool> {
                 });
             }
         }
+        U::yak => {
+            if dhatu.has_u("janI~\\") {
+                // jAyA (strI)
+                // (6.4.43 is optional here: it gives the strI word, and without it the word is
+                // napuMsaka. The generic 6.4.43 in `asiddhavat` skips this affix.)
+                let i_dhatu = up.i_dhatu;
+                if up.optional_add_with(UP("4.110"), |p| p.add_tag(PT::Stri)) {
+                    up.p.run_at("6.4.43", i_dhatu, op::antya("A"));
+                }
+                // janya (napuMsaka)
+                up.add_with(UP("4.110"), |p| p.add_tag(PT::Napumsaka));
+            }
+        }
         U::kvan => {
             if dhatu.has_u("kaRa~") {
                 // kiRva, kaRva
@@ -3386,6 +3431,12 @@ pub fn add_unadi(p: &mut Prakriya, krt: Unadi) -> Option<bool> {
             if dhatu.has_u("pA\\") && dhatu.has_gana(Adadi) {
                 // pums
                 up.add(UP("4.177"));
+            }
+        }
+        U::kizyan => {
+            if dhatu.has_u_in(&["ruca~\\", "Bu\\ja~"]) {
+                // rucizya, Bujizya
+                up.add(UP("4.178"));
             }
         }
         U::ti => {

@@ -21,7 +21,7 @@
 import { ALWAYS_SHOWN_SUTRAS, abhyastaSpans, boxSeparator, elidedHtml, isAlwaysShownStep, samjnaHtml, stepRows, termGroups, termsToShow, toggleSamjnas, withArthaHighlight, withElidedYan } from './lisp-steps.js';
 import { VidyutWidget } from './vidyut-widget.js';
 import { groupKrdantas, krdantaSubantaLinks, subantaLinkKey } from './krdanta-subantas.js';
-import { PADA_LABELS, PREVIEW_KRTS, UNADI_PRATYAYAS, defaultOpenSections, krdantaPreview, lakaraClass, tinantaHeadClass, tinantaTableClass, TINANTA_TABLE, TINANTA_CELL, unadiLabel, withOpen } from './dhatu-page.js';
+import { PADA_LABELS, PREVIEW_KRTS, UNADI_PRATYAYAS, defaultOpenSections, deriveInBatches, krdantaPreview, lakaraClass, orderUnadis, tinantaHeadClass, tinantaTableClass, TINANTA_TABLE, TINANTA_CELL, unadiLabel, withOpen } from './dhatu-page.js';
 import { parseShabdas, filterShabdas } from './shabdapatha.js';
 import { resultSummary, searchDhatus } from './dhatu-search.js';
 import { THEME_LABELS, applyMode, getStorage, loadMode, nextMode, saveMode } from './theme-mode.js';
@@ -63,23 +63,17 @@ function parseDhatus(vidyut, tsvText) {
         "10": Gana.Curadi,
     }
     let dhatus = [];
+    const antarganaByCode = new Map(vidyut.dhatuAntarganas().map((x) => [x.code, x]));
     tsvText.split(/\r?\n/).forEach((line) => {
         const [code, aupadeshika, artha] = line.split(/\t/);
         // Ignore TSV header, which is just the string "code".
         if (!!code && code !== 'code') {
             const [ganaCode, antarganaCode] = code.split(".");
             const gana = ganaMap[ganaCode];
-            let antargana = null;
-            if (antarganaCode) {
-                const codeNum = parseInt(antarganaCode);
-                if (ganaCode === "01" && codeNum >= 867 && codeNum <= 932) {
-                    antargana = Antargana.Ghatadi
-                } else if (ganaCode === "10") {
-                    if (codeNum >= 279 && codeNum <= 337) antargana = Antargana.Asvadiya;
-                    else if (codeNum >= 192 && codeNum <= 236) antargana = Antargana.Akusmiya;
-                    else if (codeNum >= 338 && codeNum <= 388) antargana = Antargana.Adhrshiya;
-                }
-            }
+            // The antargana comes from the Rust dhatupatha.
+            const found = antarganaByCode.get(code);
+            const antargana = found ? Antargana[found.name] : null;
+            const antarganaLabel = found ? found.label : null;
             let normalDhatu = "";
             if (aupadeshika !== "-") {
                 // TODO: more than 1? for now, just take the first.
@@ -94,6 +88,7 @@ function parseDhatus(vidyut, tsvText) {
                 normalDhatu,
                 gana,
                 antargana,
+                antarganaLabel,
                 artha
             });
         }
@@ -251,6 +246,10 @@ let subantaHandle = null;
 // table does not derive them again each time it is drawn.
 let krdantaHandle = null;
 const krdantaLinkCache = new Map();
+// The run that fills the uRAdi table (see `unadiEnsure`): bumped to drop the results of an older one,
+// and the key (dhatu arguments) of the table that it built or is building.
+let unadiRun = 0;
+let unadiLoadedKey = null;
 
 // The tab named in the URL, so that the page opens on it. Waiting for `readUrlState` would show
 // the default tab until the WASM module and the data have loaded, which is slow on a slow network.
@@ -343,6 +342,12 @@ const App = () => ({
     // table is open. Only an open section is derived.
     // The subanta that is open under a row of the krdanta table: `{ title, key, lisp }`, or `null`.
     krdantaSubanta: null,
+    // The uRAdi table is filled in batches while it is open: its rows so far (`{ title, padas }`),
+    // `idle`, `loading` or `done`, and the number of pratyayas tried so far and in all.
+    unadiRows: [],
+    unadiStatus: 'idle',
+    unadiDone: 0,
+    unadiTotal: 0,
     ...defaultOpenSections(),
 
     // The look of the page: `system` (the browser's setting), `light` or `dark` (see theme-mode.js).
@@ -888,6 +893,7 @@ const App = () => ({
     resetOpenSections() {
         Object.assign(this, defaultOpenSections());
         this.krdantaSubantaClose();
+        this.unadiReset();
     },
 
     // The subanta links of the krdanta `pada` of the krdanta table: `{ linga, forms, lisp }` for each
@@ -896,10 +902,14 @@ const App = () => ({
         if (!this.vidyut || pada.type !== 'krdanta') {
             return [];
         }
-        const key = JSON.stringify(pada.args);
+        // An uRAdi word has the lingas that its derivation set, and none if the linga is not known.
+        const lingas = pada.args.unadi === undefined ? null : (pada.lingas || []);
+        const key = JSON.stringify([pada.args, lingas]);
         let links = krdantaLinkCache.get(key);
         if (!links) {
-            links = krdantaSubantaLinks(this.vidyut, pada.args);
+            links = lingas !== null && lingas.length === 0
+                ? []
+                : krdantaSubantaLinks(this.vidyut, pada.args, lingas);
             if (krdantaLinkCache.size > 4000) {
                 krdantaLinkCache.clear();
             }
@@ -1593,23 +1603,84 @@ const App = () => ({
         return krdantaPreview(name => this.krdantaPadas(dhatu, Krt[name]), PREVIEW_KRTS, all);
     },
 
-    // The padas of `dhatu` with the uRAdi pratyaya `name` (an `Unadi` name), each text once.
+    // The padas of `dhatu` with the uRAdi pratyaya `name` (an `Unadi` name), each text once. Each has
+    // the `lingas` that all of the derivations set (empty if the linga is not known, as for most
+    // uRAdi words) and the `sutra` of the uRAdi that made it.
     unadiPadas(dhatu, name) {
         const args = { dhatu, unadi: Unadi[name] };
-        const texts = [...new Set(this.vidyut.deriveKrdantas(args).map(p => p.text))];
-        return texts.map(text => ({ text, type: "krdanta", args }));
+        const prakriyas = this.vidyut.deriveKrdantas(args);
+        let lingas = null;
+        for (const p of prakriyas) {
+            const own = p.lingas || [];
+            lingas = lingas === null ? own : lingas.filter(x => own.includes(x));
+        }
+        const sutraOf = p => {
+            const step = p.history.find(h => h.rule.source === 'unadi');
+            return step ? step.rule.code.split(':')[0] : null;
+        };
+        const seen = new Set();
+        const padas = [];
+        for (const p of prakriyas) {
+            if (!seen.has(p.text)) {
+                seen.add(p.text);
+                padas.push({ text: p.text, type: "krdanta", args, lingas: lingas || [], sutra: sutraOf(p) });
+            }
+        }
+        return padas;
     },
 
-    // The uRAdis of the current entry: one row for each pratyaya of `UNADI_PRATYAYAS` that has a
-    // form.
-    createUnadis() {
-        const dhatu = this.currentDhatuArgs();
-        if (!dhatu) {
-            return [];
+    // The row of the uRAdi table for the pratyaya `name`, or `null` if it makes no form.
+    unadiRow(dhatu, name) {
+        const padas = this.unadiPadas(dhatu, name);
+        if (padas.length === 0) {
+            return null;
         }
-        return UNADI_PRATYAYAS
-            .map(name => ({ title: unadiLabel(name), padas: this.unadiPadas(dhatu, name) }))
-            .filter(row => row.padas.length !== 0);
+        const sutras = [...new Set(padas.map(p => p.sutra).filter(x => x))];
+        return { title: unadiLabel(name), sutras, padas };
+    },
+
+    // Starts the run that fills the uRAdi table if the dhatu arguments changed since the last one. It
+    // tries every uRAdi pratyaya, a few at a time, so that the spinner shows and the rows appear
+    // as they are found. Called from an effect of the open section, so it also runs again when
+    // the dhatu, the upasarga or the sanadi change.
+    unadiEnsure() {
+        const dhatu = this.currentDhatuArgs();
+        const key = JSON.stringify(dhatu);
+        if (!dhatu || key === unadiLoadedKey || !this.vidyut) {
+            return;
+        }
+        unadiLoadedKey = key;
+        const run = ++unadiRun;
+        this.krdantaSubantaClose();
+        const all = Object.values(Unadi).filter(Number.isInteger).map(x => Unadi[x]);
+        const names = orderUnadis(all);
+        this.unadiRows = [];
+        this.unadiStatus = 'loading';
+        this.unadiDone = 0;
+        this.unadiTotal = names.length;
+        deriveInBatches({
+            names,
+            rowOf: name => this.unadiRow(dhatu, name),
+            onProgress: (rows, done) => {
+                this.unadiRows = rows;
+                this.unadiDone = done;
+            },
+            isStale: () => run !== unadiRun,
+        }).then(finished => {
+            if (finished) {
+                this.unadiStatus = 'done';
+            }
+        });
+    },
+
+    // Drops the uRAdi table and any run that is filling it.
+    unadiReset() {
+        unadiRun++;
+        unadiLoadedKey = null;
+        this.unadiRows = [];
+        this.unadiStatus = 'idle';
+        this.unadiDone = 0;
+        this.unadiTotal = 0;
     },
 
     // A few uRAdis of the current entry, shown while the uRAdi table is closed.

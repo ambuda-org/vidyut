@@ -297,7 +297,7 @@ fn add_gati(p: &mut Prakriya, i: usize, kind: GatiKind, word: &str) -> Option<()
         GatiKind::DAc => (Taddhita::qAc, KR_BHU_AS),
     };
     // The dhatu that the gati goes with. A nama-dhatu has none yet.
-    let i_dhatu = p.find_first_with_tag(T::Dhatu)?;
+    let i_dhatu = p.find_dhatu()?;
     if !p.has(i_dhatu, |t| t.has_u_in(allowed)) {
         return None;
     }
@@ -319,7 +319,7 @@ pub fn try_add_prefixes(
     prefixes: &[String],
     gati_kind: impl Fn(usize) -> Option<GatiKind>,
 ) -> Result<()> {
-    let mut i_offset = p.find_first_with_tag(T::Dhatu).unwrap_or(0);
+    let mut i_offset = p.find_dhatu().unwrap_or(0);
 
     // TODO: prefixes that aren't upasargas?
     for (index, prefix) in prefixes.iter().enumerate() {

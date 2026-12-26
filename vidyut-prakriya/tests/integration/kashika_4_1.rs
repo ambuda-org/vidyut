@@ -434,6 +434,41 @@ fn sutra_4_1_62() {
     assert_has_stri("aSiSu", &["aSiSvI"]);
 }
 
+fn stri_with_artha(base: &str, artha: StriArtha) -> Vec<String> {
+    let v = vidyut_prakriya::Vyakarana::new();
+    let s = Stryanta::new(base.try_into().expect("ok")).with_artha(artha);
+    v.derive_pratipadikas(&Pratipadika::from(s))
+        .iter()
+        .map(|p| p.text())
+        .collect()
+}
+
+#[test]
+fn sutra_4_1_66() {
+    use StriArtha::ManushyaJati;
+    assert_eq!(stri_with_artha("kuru", ManushyaJati), vec!["kurU"]);
+    assert_eq!(
+        stri_with_artha("brahmabanDu", ManushyaJati),
+        vec!["brahmabanDU"]
+    );
+    assert_eq!(
+        stri_with_artha("vIrabanDu", ManushyaJati),
+        vec!["vIrabanDU"]
+    );
+    // A ya-upadha stem is excluded (ayopadhAt).
+    assert!(!stri_with_artha("aDvaryu", ManushyaJati).contains(&"aDvaryU".to_string()));
+}
+
+#[test]
+fn sutra_4_1_66_v1() {
+    use StriArtha::ApraniJati;
+    assert_eq!(stri_with_artha("alAbu", ApraniJati), vec!["alAbU"]);
+    assert_eq!(stri_with_artha("karkanDu", ApraniJati), vec!["karkanDU"]);
+    // rajju and hanu are excluded.
+    assert!(!stri_with_artha("rajju", ApraniJati).contains(&"rajjU".to_string()));
+    assert!(!stri_with_artha("hanu", ApraniJati).contains(&"hanU".to_string()));
+}
+
 #[test]
 fn sutra_4_1_68() {
     assert_has_stri("paNgu", &["paNgUH"]);

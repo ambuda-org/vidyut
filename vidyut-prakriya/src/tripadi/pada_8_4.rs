@@ -735,17 +735,24 @@ fn try_to_savarna(ip: &mut IndexPrakriya) {
         if JHAY.contains(x) && y == 'S' && AT.contains(z) {
             let term = ip.term_at(i_x);
             // Exception for akSAsIt, etc
+            let mut deleted_x = false;
             if !term.has_u("kSAY") && ip.optional_run_for_char("8.4.63", &i_y, "C") {
                 // `x` is now in front of a `C`, so 8.4.65 can delete it when a hal precedes it.
                 // Example: `Y + c + C` -> `Y + C` (8.3.31).
                 if let Some(i_w) = ip.prev(i_x) {
                     if HAL.contains(ip.char_at(&i_w)) && JHAR.contains(x) && al::is_savarna(x, 'C')
                     {
-                        ip.optional_run_for_char("8.4.65", i_x, "");
+                        deleted_x = ip.optional_run_for_char("8.4.65", i_x, "");
                     }
                 }
             }
-            Some(i_y)
+            // After the deletion, the `C` is at the index of `x`, and `i_y` is out of range.
+            if deleted_x {
+                // `update` moves on to the next term if `x` was the only char of its term.
+                ip.update(i_x)
+            } else {
+                Some(i_y)
+            }
         } else if HAL.contains(x) && YAM.contains(y) && y == z {
             if ip.optional_run_for_char("8.4.64", &i_y, "") {
                 Some(i_x.clone())

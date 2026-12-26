@@ -18,8 +18,9 @@ import {
 const dhatus = [
   { code: "01.0001", aupadeshika: "BU", aupadeshikaNoSvaras: "BU", normalDhatu: "BU", artha: "sattAyAm" },
   { code: "02.0035", aupadeshika: "zwu\\Y", aupadeshikaNoSvaras: "zwuY", normalDhatu: "stu", artha: "stutO" },
-  { code: "01.0867", aupadeshika: "Gawa~\\", aupadeshikaNoSvaras: "Gawa~", normalDhatu: "Gaw", artha: "ceSwAyAm" },
+  { code: "01.0867", aupadeshika: "Gawa~\\", aupadeshikaNoSvaras: "Gawa~", normalDhatu: "Gaw", artha: "ceSwAyAm", antarganaLabel: "GawAdi" },
   { code: "09.0053", aupadeshika: "aSa~", aupadeshikaNoSvaras: "aSa~", normalDhatu: "aS", artha: "Bojane" },
+  { code: "06.0136", aupadeshika: "ku\\N", aupadeshikaNoSvaras: "kuN", normalDhatu: "ku", artha: "Sabde", antarganaLabel: "kuwAdi" },
 ];
 const completions = {
   krts: ["kta", "ktavatu", "ktvA", "lyuw", "Satf"],
@@ -128,6 +129,12 @@ describe("dhatu pickers", () => {
     expect(ganaAndAntargana(dhatus[2])).toEqual({ gana: "BvAdi", antargana: "GawAdi" });
     const r = at("(tiN Gaw");
     expect(r.items[0].insert).toBe("(:DAtu (Gawa~\\ BvAdi) (antargana GawAdi))");
+  });
+
+  it("adds the antargana for a kutadi dhatu", () => {
+    expect(ganaAndAntargana(dhatus[4])).toEqual({ gana: "tudAdi", antargana: "kuwAdi" });
+    const r = at("(tiN ku");
+    expect(r.items[0].insert).toBe("(:DAtu (ku\\N tudAdi) (antargana kuwAdi))");
   });
 
   it("closes the entry and applies the antargana after the parenthesis", () => {

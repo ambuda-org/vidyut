@@ -30,8 +30,11 @@ pub const DHATU_ARTHA_LABELS: &[(DhatuArtha, &str)] = &[
 ];
 
 /// The label of each `StriArtha`. Keep in sync with `StriArtha`.
-pub const STRI_ARTHA_LABELS: &[(StriArtha, &str)] =
-    &[(StriArtha::VayasiPrathame, "vayasi-praTame")];
+pub const STRI_ARTHA_LABELS: &[(StriArtha, &str)] = &[
+    (StriArtha::VayasiPrathame, "vayasi-praTame"),
+    (StriArtha::ManushyaJati, "manuzya-jAtiH"),
+    (StriArtha::ApraniJati, "aprARi-jAtiH"),
+];
 
 /// The label of each `SamasaArtha`. Keep in sync with `SamasaArtha`.
 pub const SAMASA_ARTHA_LABELS: &[(SamasaArtha, &str)] = &[
@@ -144,6 +147,7 @@ pub const TADDHITA_ARTHA_LABELS: &[(TaddhitaArtha, &str)] = &[
     (TasyaKarman, "tasya-karma"),
     (GunavacanaBhava, "guRavacana-BAvaH"),
     (GunavacanaKarman, "guRavacana-karma"),
+    (GunavacanaMatup, "guRavacana-matup"),
     (DhanyanamBhavaneKshetre, "DAnyAnAm-Bavane-kzetre"),
     (Krta, "kfta"),
     (Darshana, "darSana"),

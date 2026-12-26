@@ -294,6 +294,18 @@ describe("Lisp expressions", () => {
     expect(r.error).toBeFalsy();
   });
 
+  it("lists the antargana that the dhatupatha gives each dhatu", () => {
+    const own = new Vidyut();
+    expect(own.dhatuAntarganas()).toEqual([]);
+    own.loadDhatupatha(
+      "code\tdhatu\tartha\n01.0001\tBU\tsattAyAm\n01.0867\tGawa~\\\tceSwAyAm\n06.0136\tku\\N\tSabde\n",
+    );
+    const list = own.dhatuAntarganas();
+    expect(list.find((x) => x.code === "06.0136")).toEqual({ code: "06.0136", name: "Kutadi", label: "kuwAdi" });
+    expect(list.find((x) => x.code === "01.0867")).toEqual({ code: "01.0867", name: "Ghatadi", label: "GawAdi" });
+    expect(list.find((x) => x.code === "01.0001")).toBeUndefined();
+  });
+
   it("encodes a Lisp expression and decodes it back, and refuses a changed string", () => {
     const text = "(krt (:dhatu (BU BvAdi)) tavya (artha Bhava))";
     const enc = vidyut.encodeLisp(text);
@@ -336,5 +348,53 @@ describe("Lisp expressions", () => {
     const args = { dhatu, unadi: Unadi.manin };
     const prakriya = vidyut.deriveKrdantas(args).find((p) => p.text === "karman");
     expect(prakriya.history.some((step) => step.rule.source === "unadi")).toBe(true);
+  })
+
+  it("counts a rule that decides the pada as a change, so that the Advanced tab shows it", () => {
+    const vidyut = new Vidyut;
+    const stepsOf = (expr, code) => {
+      const res = vidyut.evaluateLisp(expr);
+      expect(res.error).toBeUndefined();
+      const found = [];
+      for (const block of res.blocks) {
+        for (const section of block.sections) {
+          for (const d of section.derivations ?? []) {
+            for (const step of d.history ?? []) {
+              if (step.rule.code === code) {
+                found.push([d.text, step.anyChanged, step.isChoice]);
+              }
+            }
+          }
+        }
+      }
+      return found;
+    };
+    // The sense is given, so 1.3.68 applies without a choice, and it changes no term.
+    const given = stepsOf("(tiN (:DAtu (zmi\\N BvAdi) (sanAdi Ric) (arTa hetuBaye)) (la~w kartari praTama eka))", "1.3.68");
+    expect(given.map((x) => x[0]).sort()).toEqual(["smApayate", "smAyayate"]);
+    expect(given.every(([, anyChanged, isChoice]) => anyChanged && !isChoice)).toBe(true);
+    // 1.3.78 decides the pada of smAyayati.
+    const residual = stepsOf("(tiN (:DAtu (zmi\\N BvAdi) (sanAdi Ric)) (la~w kartari praTama eka))", "1.3.78");
+    expect(residual).toEqual([["smAyayati", true, false]]);
+  });
+
+  it("tries every uRAdi for a dhatu, and tells the linga of the words that have one", () => {
+    const vidyut = new Vidyut;
+    const dhatu = { aupadeshika: "tF", gana: Gana.Bhvadi, antargana: null, sanadi: [], prefixes: [] };
+    const ids = Object.values(Unadi).filter(Number.isInteger);
+    expect(ids.length).toBeGreaterThan(300);
+    const start = performance.now();
+    const words = {};
+    for (const unadi of ids) {
+      for (const p of vidyut.deriveKrdantas({ dhatu, unadi })) {
+        words[p.text] = p.lingas;
+      }
+    }
+    expect(performance.now() - start).toBeLessThan(10000);
+    expect(Object.keys(words).length).toBeGreaterThan(5);
+    // linganushasanam sets the linga of these, and no other rule has set one for `taras`.
+    expect(words.tarI).toEqual(["strI"]);
+    expect(words.tartra).toEqual(["puM"]);
+    expect(words.taras).toBeUndefined();
   });
 });

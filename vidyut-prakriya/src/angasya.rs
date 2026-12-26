@@ -248,7 +248,8 @@ pub fn try_add_or_remove_nit(p: &mut Prakriya) -> Option<()> {
     if i == 0 {
         return None;
     };
-    let i_anga = i - 1;
+    // Skip a pratyaya that was deleted (the `vic` of `kovida`'s `ko`), which is still there.
+    let i_anga = p.prev_not_empty(i)?;
 
     let anga = p.get(i_anga)?;
     let last = p.get(i)?;
@@ -848,7 +849,7 @@ fn try_sarvadhatuke(p: &mut Prakriya) {
 /// - Run before guna (Agama can block guna).
 fn try_ric_agama(p: &mut Prakriya) {
     option_block(p, |p| {
-        let i = p.find_first_with_tag(T::Dhatu)?;
+        let i = p.find_dhatu()?;
         let dhatu = p.get(i)?;
 
         // Check explicitly that ni-pratyaya is the *last* term so that we don't try applying these
@@ -1013,7 +1014,7 @@ fn try_ral_adesha(p: &mut Prakriya) -> Option<()> {
 /// - Must run before asiddhavat rule 6.4.24, which causes na-lopa.
 fn try_num_agama_before_na_lopa(p: &mut Prakriya) {
     option_block(p, |p| {
-        let i = p.find_first_with_tag(T::Dhatu)?;
+        let i = p.find_dhatu()?;
         let dhatu = p.get(i)?;
         let n = p.pratyaya(i + 1)?;
         let i_n = n.end();
@@ -1207,7 +1208,7 @@ fn try_hrsva_rules_for_kan_kap(p: &mut Prakriya) {
 /// - Exception: naS num-Agama, which is deleted in 6.4.32;
 fn try_num_agama_after_na_lopa(p: &mut Prakriya) {
     option_block(p, |p| {
-        let i = p.find_first_with_tag(T::Dhatu)?;
+        let i = p.find_dhatu()?;
         let dhatu = p.get(i)?;
 
         // 7.1.58 (idito nuM dhAtoH) is in `dhatu_karya`, so we skip it here.
@@ -1368,7 +1369,7 @@ fn try_sic_vrddhi(p: &mut Prakriya) {
 /// Replacement of f/F with f before caNi, which blocks guna. (7.4.7)
 fn try_cani_before_guna(p: &mut Prakriya, is_lun: bool) {
     option_block(p, |p| {
-        let i = p.find_first_with_tag(T::Dhatu)?;
+        let i = p.find_dhatu()?;
 
         let dhatu = p.get(i)?;
         let is_nici = match p.get(i + 1) {
@@ -1581,7 +1582,11 @@ fn try_an_pratyaya_rules(p: &mut Prakriya) {
 fn try_tuk_agama_for_pit_krt(p: &mut Prakriya) {
     option_block_iter(p, |p, i| {
         let cur = p.get_if(i, |t| t.is_dhatu())?;
-        if cur.is_hrasva() && p.has(i + 1, |t| t.has_all_tags(&[T::pit, T::Krt])) {
+        // A hrasva from 1.2.47 comes after the krt-pratyaya was acted on, so it does not count.
+        if cur.is_hrasva()
+            && !cur.has_tag(T::FlagHrasvaNapumsaka)
+            && p.has(i + 1, |t| t.has_all_tags(&[T::pit, T::Krt]))
+        {
             op::add_agama("6.1.71", p, i, A::tuk);
         }
 

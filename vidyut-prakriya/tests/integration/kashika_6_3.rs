@@ -5,11 +5,12 @@ use vidyut_prakriya::args::Gana::*;
 use vidyut_prakriya::args::Lakara::*;
 use vidyut_prakriya::args::Linga::*;
 use vidyut_prakriya::args::SamasaArtha;
+use vidyut_prakriya::args::StriArtha;
 use vidyut_prakriya::args::Taddhita as T;
 use vidyut_prakriya::args::TaddhitaArtha::*;
 use vidyut_prakriya::args::Vibhakti::{Saptami, Sasthi, Trtiya};
 use vidyut_prakriya::args::{
-    Krdanta, Pratipadika, Samasa, SamasaType, Slp1String, Subanta, Vacana, Vibhakti,
+    Krdanta, Pratipadika, Samasa, SamasaType, Slp1String, Stryanta, Subanta, Vacana, Vibhakti,
 };
 
 #[test]
@@ -425,6 +426,100 @@ fn sutra_6_3_30() {
 fn sutra_6_3_31() {
     assert_has_dvandva(&["uzas", "sUrya"], &["uzAsAsUrya"]);
     assert_has_dvandva(&["uzas", "naktA"], &["uzAsAnaktA"]);
+}
+
+/// Creates a feminine member that ends in a nyap-pratyaya.
+fn nyap_stri(text: &str) -> Pratipadika {
+    Pratipadika::nyap(Slp1String::from(text).expect("ok"))
+}
+
+/// Creates a feminine member that is derived from `base` with a strI-pratyaya.
+fn stri_of(base: &str) -> Pratipadika {
+    Pratipadika::stryanta(Pratipadika::basic(Slp1String::from(base).expect("ok")))
+}
+
+/// Creates a samasa whose members are both feminine.
+fn stri_samasa(
+    samasa_type: SamasaType,
+    first: Pratipadika,
+    second: Pratipadika,
+    pumska: bool,
+) -> Samasa {
+    samasa(
+        samasa_type,
+        vec![
+            Subanta::new(first, Stri, Vibhakti::Prathama, Vacana::Eka).with_bhashita_pumska(pumska),
+            Subanta::new(second, Stri, Vibhakti::Prathama, Vacana::Eka),
+        ],
+    )
+}
+
+#[test]
+fn sutra_6_3_34() {
+    use SamasaType::*;
+    let b = |first, second, pumska| stri_samasa(Bahuvrihi, first, second, pumska);
+
+    // A first member is taken to be bhAzitapuMska unless it is in the list of exceptions.
+    assert_has_samasas(
+        &b(nyap_stri("darSanIyA"), nyap_stri("BAryA"), false),
+        &["darSanIyaBAryAka", "darSanIyaBArya"],
+    );
+    assert_has_samasas(
+        &b(nyap_stri("SlakzRA"), nyap_stri("cUqA"), false),
+        &["SlakzRacUqAka", "SlakzRacUqa"],
+    );
+    assert_has_samasas(
+        &b(nyap_stri("dIrGA"), nyap_stri("jaNGA"), false),
+        &["dIrGajaNGAka", "dIrGajaNGa"],
+    );
+    assert_has_samasas(
+        &b(stri_of("kalyARa"), nyap_stri("BAryA"), false),
+        &["kalyARaBAryAka", "kalyARaBArya"],
+    );
+
+    // The first member ends in UN (anUN), so there is no puMvat.
+    let brahmabandhu = Pratipadika::from(
+        Stryanta::new("brahmabanDu".try_into().expect("ok")).with_artha(StriArtha::ManushyaJati),
+    );
+    assert_has_samasas(
+        &b(brahmabandhu, nyap_stri("BAryA"), true),
+        &["brahmabanDUBAryAka"],
+    );
+
+    // The first member is not bhAzitapuMska (the Kashika's KaTvABAryaH).
+    assert_has_samasas(
+        &b(nyap_stri("KaTvA"), nyap_stri("BAryA"), false),
+        &["KaTvABAryAka", "KaTvABArya"],
+    );
+    assert_has_samasas(
+        &b(nyap_stri("vidyA"), nyap_stri("BAryA"), false),
+        &["vidyABAryAka", "vidyABArya"],
+    );
+    // The flag overrides the list of exceptions.
+    assert_has_samasas(
+        &b(nyap_stri("KaTvA"), nyap_stri("BAryA"), true),
+        &["KaTvaBAryAka", "KaTvaBArya"],
+    );
+
+    // A karmadharaya is samAnADikaraRa.
+    let k = stri_samasa(Karmadharaya, stri_of("kalyARa"), nyap_stri("mAtA"), false);
+    assert_has_samasas(&k, &["kalyARamAtA"]);
+
+    // The second member is in the priyAdi gaRa.
+    assert_has_samasas(
+        &b(stri_of("kalyARa"), nyap_stri("priyA"), false),
+        &["kalyARApriyAka", "kalyARApriya", "kalyARIpriyAka"],
+    );
+}
+
+#[test]
+fn sutra_6_3_34_is_not_applied_without_samanadhikarana() {
+    // kalyARyAH mAtA
+    let first =
+        Subanta::new(stri_of("kalyARa"), Stri, Sasthi, Vacana::Eka).with_bhashita_pumska(true);
+    let second = Subanta::new(nyap_stri("mAtA"), Stri, Vibhakti::Prathama, Vacana::Eka);
+    let s = samasa(SamasaType::Tatpurusha, vec![first, second]);
+    assert_has_samasas(&s, &["kalyARAmAtA", "kalyARImAtA"]);
 }
 
 #[test]

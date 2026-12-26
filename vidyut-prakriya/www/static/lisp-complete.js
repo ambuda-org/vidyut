@@ -48,9 +48,9 @@ const SAMASA_ITEMS = [':sup', ':avyaya', 'strI', 'anuSatikAdi', 'arTa', 'vigraha
 const SAMASA_FLAGS = ['anuSatikAdi'];
 // The forms of `yad`, for `(vigraha-pada ...)`.
 const YAD_FORMS = [
-    'yaH', 'yO', 'ye', 'yam', 'yAn', 'yena', 'yAByAm', 'yEH', 'yasmE', 'yebhyaH', 'yasmAt',
-    'yasya', 'yayoH', 'yeRAm', 'yasmin', 'yezu',
-    'yA', 'yAH', 'yAm', 'yayA', 'yAbhiH', 'yasyE', 'yAByaH', 'yasyAH', 'yAsAm', 'yasyAm', 'yAsu',
+    'yaH', 'yO', 'ye', 'yam', 'yAn', 'yena', 'yAByAm', 'yEH', 'yasmE', 'yeByaH', 'yasmAt',
+    'yasya', 'yayoH', 'yezAm', 'yasmin', 'yezu',
+    'yA', 'yAH', 'yAm', 'yayA', 'yABiH', 'yasyE', 'yAByaH', 'yasyAH', 'yAsAm', 'yasyAm', 'yAsu',
     'yat', 'yAni',
 ];
 const DHATU_OPTIONS = ['sanAdi', 'upasarga', 'gati', 'antargana', 'arTa', 'vyatyAsa'];
@@ -383,17 +383,10 @@ export function ganaAndAntargana(d) {
     if (code.startsWith('kaRqvAdi')) {
         return { gana: 'kaRqvAdi', antargana: null };
     }
-    const [g, n] = code.split('.');
+    const [g] = code.split('.');
     const gana = GANA_BY_CODE[parseInt(g, 10) - 1] || null;
-    const num = parseInt(n, 10);
-    let antargana = null;
-    if (g === '01' && num >= 867 && num <= 932) antargana = 'GawAdi';
-    else if (g === '10') {
-        if (num >= 279 && num <= 337) antargana = 'AsvadIya';
-        else if (num >= 192 && num <= 236) antargana = 'AkusmIya';
-        else if (num >= 338 && num <= 388) antargana = 'ADfzIya';
-    }
-    return { gana, antargana };
+    // The Rust dhatupatha decides the antargana: the app puts its label on the entry.
+    return { gana, antargana: d.antarganaLabel || null };
 }
 
 function filterWords(words, query, limit) {

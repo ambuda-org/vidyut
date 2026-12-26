@@ -139,7 +139,7 @@ fn causes_dvitva(n: &TermView) -> bool {
 }
 
 pub fn run_for_dhatu_before_atidesha(p: &mut Prakriya) -> Option<()> {
-    let i = p.find_first_with_tag(T::Dhatu)?;
+    let i = p.find_dhatu()?;
     let i_n = p.next_not_empty(i)?;
 
     // Don't apply samprasarana rules twice (for sanAdi-dhatus)
@@ -162,7 +162,7 @@ pub fn run_for_dhatu_before_atidesha(p: &mut Prakriya) -> Option<()> {
 }
 
 pub fn run_for_dhatu_after_atidesha(p: &mut Prakriya, is_sani_or_cani: bool) -> Option<()> {
-    let i = p.find_first_with_tag(T::Dhatu)?;
+    let i = p.find_dhatu()?;
     let i_n = p.next_not_empty(i)?;
 
     // Don't apply samprasarana rules twice (for sanAdi-dhatus)

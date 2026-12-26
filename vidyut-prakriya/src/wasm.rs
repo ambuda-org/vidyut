@@ -138,6 +138,10 @@ pub struct WebStep {
 pub struct WebPrakriya {
     /// The final text produced by this prakriya.
     text: String,
+    /// The lingas (`puM`, `strI`, `napuMsaka`) that the derivation assigned to `text`. Left out
+    /// if there are none, which means that the linga is not known.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    lingas: Vec<String>,
     /// The list of steps that was applied to produce `text`.
     history: Vec<WebStep>,
 }
@@ -177,7 +181,7 @@ fn to_web_history(history: &[Step]) -> Vec<WebStep> {
                 .map(|(t, s)| WebStepTerm::new(t, s))
                 .collect(),
             elided: Vec::new(),
-            anyChanged: step.result().iter().any(|t| t.was_changed()),
+            anyChanged: step.any_changed(),
             isChoice: false,
             fragmentStart: false,
             finishedBase: None,
@@ -192,6 +196,7 @@ fn to_web_prakriyas(prakriyas: &[Prakriya]) -> Vec<WebPrakriya> {
         .iter()
         .map(|p| WebPrakriya {
             text: p.text(),
+            lingas: p.lingas().iter().map(|x| x.as_str().to_string()).collect(),
             history: to_web_history(p.history()),
         })
         .collect()
@@ -306,6 +311,17 @@ pub struct WebCompletions {
     gati_padas: Vec<WebWordSutra>,
     qac_kr_words: Vec<WebWordSutra>,
     taddhita_artha_sutras: Vec<WebWordSutra>,
+}
+
+/// The antargana that the dhatupatha gives to one of its dhatus.
+#[derive(Serialize)]
+pub struct WebDhatuAntargana {
+    /// The code of the entry in the dhatupatha, such as `06.0136`.
+    code: String,
+    /// The name of the `Antargana` variant, such as `Kutadi`.
+    name: String,
+    /// The label that a Lisp expression uses, such as `kuwAdi`.
+    label: String,
 }
 
 /// A word that an expression takes, with the sutra that names it.
@@ -765,6 +781,28 @@ impl Vidyut {
             }
             Err(_) => false,
         }
+    }
+
+    /// Returns the antargana of each dhatu in the loaded dhatupatha that has one, as a list of
+    /// `{ code, name, label }`. The list is empty if no dhatupatha is loaded.
+    #[allow(non_snake_case)]
+    pub fn dhatuAntarganas(&self) -> JsValue {
+        let borrowed = self.dhatupatha.borrow();
+        let list: Vec<WebDhatuAntargana> = match borrowed.as_ref() {
+            Some(d) => d
+                .iter()
+                .filter_map(|e| {
+                    let a = e.dhatu().antargana()?;
+                    Some(WebDhatuAntargana {
+                        code: e.code().to_string(),
+                        name: format!("{:?}", a),
+                        label: a.as_str().to_string(),
+                    })
+                })
+                .collect(),
+            None => Vec::new(),
+        };
+        serde_wasm_bindgen::to_value(&list).expect("wasm")
     }
 
     /// Returns the values that an expression accepts in its enum-valued slots (krts, taddhitas,

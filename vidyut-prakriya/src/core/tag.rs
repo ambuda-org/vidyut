@@ -220,6 +220,9 @@ pub enum Tag {
     PadaPum,
     PadaStri,
     PadaNapumsaka,
+    /// The pratipadika is *bhāṣitapuṃska*: it has a masculine counterpart with the same meaning
+    /// (6.3.34). A samasa sets it on the last term of a member that was given the flag.
+    BhashitaPumska,
 
     // Stem types
     Nadi,
@@ -255,6 +258,9 @@ pub enum Tag {
     FlagPratipadikaNoTiLopa,
     /// 6.4.143 (`Ti`) was already applied to the term, before 6.4.148 (`yasyeti ca`).
     FlagTiLopaDone,
+    /// The term was shortened by 1.2.47 (*hrasvo napuMsake prAtipadikasya*), after its krt-pratyaya
+    /// was already acted on. 6.1.71 (*hrasvasya piti kRiti tuk*) does not see this hrasva.
+    FlagHrasvaNapumsaka,
 
     /// The term's vowel was produced by a samjYA-based substitution (e.g. `guru -> gar` by
     /// 6.4.157), so it is not eligible for upadha-vrddhi (samjYApUrvako vidhir anityaH).
@@ -489,6 +495,7 @@ impl Tag {
             | PadaPum
             | PadaStri
             | PadaNapumsaka
+            | BhashitaPumska
             | Adesha
             | FlagGunaApavada
             | FlagGuna
@@ -500,6 +507,7 @@ impl Tag {
             | FlagPratipadikaDeferredTiLopa
             | FlagPratipadikaNoTiLopa
             | FlagTiLopaDone
+            | FlagHrasvaNapumsaka
             | FlagSamjnaPurvaka
             | FlagpOzkarasAde
             | FlagNoRutva

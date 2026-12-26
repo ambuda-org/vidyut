@@ -297,10 +297,14 @@ pub fn try_sup_sandhi_before_angasya(p: &mut Prakriya) -> Option<()> {
     for i in 1..p.terms().len() {
         let sup = p.get(i)?;
         if sup.is_sup() {
-            let purva = p.get(i - 1)?;
+            // Skip a pratyaya that was deleted (the `vic` of `ko`), which is still there.
+            let Some(i_purva) = p.prev_not_empty(i) else {
+                continue;
+            };
+            let purva = p.get(i_purva)?;
             if purva.has_antya('o') && (sup.is(Sup::am) || sup.is(Sup::Sas)) {
                 p.run("6.1.93", |p| {
-                    p.set(i - 1, op::antya("A"));
+                    p.set(i_purva, op::antya("A"));
                     p.set(i, op::adi(""));
                 });
             }
@@ -442,7 +446,7 @@ fn apply_ac_sandhi_at_term_boundary(p: &mut Prakriya, i: usize) -> Option<()> {
 }
 
 pub fn try_sut_kat_purva(p: &mut Prakriya) -> Option<()> {
-    let i_dhatu = p.find_first_with_tag(T::Dhatu)?;
+    let i_dhatu = p.find_dhatu()?;
     let dhatu = p.get(i_dhatu)?;
 
     let i_prev = p.find_prev_where(i_dhatu, |t| {

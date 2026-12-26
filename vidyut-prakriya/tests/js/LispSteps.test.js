@@ -34,6 +34,11 @@ describe("isAlwaysShownStep", () => {
       expect(isAlwaysShownStep(quiet, ALWAYS_SHOWN_SUTRAS)).toBe(true);
     }
   });
+
+  it("shows the exception 1.2.48.1, which changes nothing", () => {
+    const quiet = step("1.2.48.1", ["bahu", "Sra", "Iyas", "I"], { anyChanged: false });
+    expect(isAlwaysShownStep(quiet, ALWAYS_SHOWN_SUTRAS)).toBe(true);
+  });
 });
 
 describe("stepRows", () => {

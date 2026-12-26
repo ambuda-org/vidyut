@@ -308,6 +308,10 @@ fn try_sup_adesha(p: &mut Prakriya, i_anga: usize, i_sup: usize) -> Option<()> {
 
 fn try_add_num_agama_to_anga(p: &mut Prakriya, i_anga: usize) -> Option<()> {
     let anga = p.get(i_anga)?;
+    if anga.has_tag(T::FlagNum) {
+        // A stem derived earlier without a sup (`gacCantI`) already has its num.
+        return None;
+    }
     let sup = p.get_if(i_anga + 1, |t| !t.is_lupta())?;
     let napum = p.has_tag(PT::Napumsaka);
 
@@ -811,7 +815,8 @@ fn try_agamas_for_aluk_members(p: &mut Prakriya) -> Option<()> {
         let is_sarvanama = ends_in_sarvanama(&anga);
         let is_hrasva_etc =
             anga.is_hrasva() || anga.has_tag(T::Nadi) || anga.last().is_aap_pratyaya();
-        let is_zat = anga.has_tag(T::zaw) || anga.has_u_in(&["tri", "catur"]);
+        // `tri` is not a zaw (1.1.24), but is hrasva and so gets nuw by 7.1.54.
+        let is_zat = anga.has_tag(T::zaw) || anga.last().has_u("catur");
 
         if is_sarvanama {
             op::add_agama("7.1.52", p, i_sup, A::suw);
@@ -898,6 +903,20 @@ pub fn run_before_stritva(p: &mut Prakriya) -> Option<()> {
         }
     }
 
+    let anga = p.get(i_anga)?;
+    let sup = p.get(i_v)?;
+    if anga.has_text_in(&["asTi", "daDi", "sakTi", "akzi"])
+        && sup.has_tag_in(&[T::V3, T::V4, T::V5, T::V6, T::V7])
+    {
+        // Must run before nuw-Agama (7.1.54) and num-Agama. Order is:
+        // - an-Adeza
+        // - wA -> nA adesha (blocked by an-Adeza)
+        // - insertion of num-Agama
+        // - bhavya (causes nalopa of an)
+        p.get_mut(i_anga)?.remove_tag(T::Ghi);
+        op::aadesha("7.1.75", p, i_anga, Aadesha::anaN);
+    }
+
     // Adds Agamas for words like trayA-R-Am, sarve-z-Am, etc.
     {
         let anga = p.nyapu_pratipadika(i_anga)?;
@@ -908,7 +927,7 @@ pub fn run_before_stritva(p: &mut Prakriya) -> Option<()> {
             if ends_in_sarvanama(&anga) {
                 // sarvezAm, ...
                 op::add_agama("7.1.52", p, i_v, A::suw);
-            } else if anga.has_tag(T::zaw) || anga.has_u_in(&["tri", "catur"]) {
+            } else if anga.has_tag(T::zaw) || anga.last().has_u("catur") {
                 // zaRRAm, katInAm, ...
                 //
                 // 7.1.55 is later than 7.1.54 and so wins for a short zaw-stem such as `kati`.
@@ -942,22 +961,6 @@ fn run_before_bhasya(p: &mut Prakriya) -> Option<()> {
     let i_anga = p.find_last_where(|t| t.is_pratipadika_or_nyapu())?;
     let i_next = i_anga + 1;
 
-    let anga = p.get(i_anga)?;
-    let sup = p.get(i_next)?;
-    if anga.has_text_in(&["asTi", "daDi", "sakTi", "akzi"])
-        && sup.has_tag_in(&[T::V3, T::V4, T::V5, T::V6, T::V7])
-    {
-        // Must run before num-Agama. Order is:
-        // - an-Adeza
-        // - wA -> nA adesha (blocked by an-Adeza)
-        // - insertion of num-Agama
-        // - bhavya (causes nalopa of an)
-        p.run_at("7.1.75", i_anga, |t| {
-            t.set_antya("an");
-            t.remove_tag(T::Ghi);
-        });
-    }
-
     // This might cause "A --> nA" which blocks num-Agama.
     try_taa_adesha(p, i_anga, i_next);
 
@@ -980,7 +983,12 @@ fn run_after_bhasya(p: &mut Prakriya) -> Option<()> {
     }
 
     let i_anga = p.find_last_with_tag(T::Pratipadika)?;
-    let i_sup = p.find_next_where(i_anga, |t| t.is_sup())?;
+    let Some(i_sup) = p.find_next_where(i_anga, |t| t.is_sup()) else {
+        // A stem derived without a sup (e.g. `gacCantI`) still takes its num (7.1.80, 7.1.81),
+        // since that depends on the strI-pratyaya and not on a sup.
+        try_add_num_agama_to_anga(p, i_anga);
+        return Some(());
+    };
 
     try_misc_rules(p, i_anga, i_sup);
     try_dirgha_adesha_before_num_agama(p);

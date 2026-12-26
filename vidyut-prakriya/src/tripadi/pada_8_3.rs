@@ -62,7 +62,8 @@ fn try_na_adesha(p: &mut Prakriya) -> Option<()> {
         if c.has_text("pum") && n.has_adi(KHAY) && n.has_at(1, AM) {
             do_ru_adesha("8.3.7", p, i);
         } else if c.has_antya('n')
-            && c.is_pada()
+            // In a vakya, the pada tag of a finished word can be on an empty sup after `c`.
+            && (c.is_pada() || (p.is_in_derived_pada(i) && p.is_pada(i)))
             && n.has_adi(CHAV)
             && n.has_at(1, AM)
             && !c.has_text("praSAn")
@@ -218,7 +219,14 @@ fn try_mn_to_anusvara(p: &mut Prakriya) -> Option<()> {
         if (x == 'm' || x == 'n') && JHAL.contains(y) {
             let t_x = ip.term_at(i_x);
 
+            // In a finished pada of a vakya, the pada can end in a later, empty term (such as
+            // the lost `su~` of `paSyan`), so the term of the `n` is not itself a pada.
+            let ends_derived_pada = ip.is_term_end(i_x)
+                && ip.p.is_in_derived_pada(i_x.i_term)
+                && ip.p.is_pada(i_x.i_term);
+
             if t_x.is_pada() && ip.is_term_end(i_x)
+                || ends_derived_pada
                 || ip.p.is_inside_derived_pada(i_x.i_term, ip.is_term_end(i_x))
                 || t_x.is(Unadi::qumsun)
                 || t_x.has_text("pums") && !ip.p.has(i_x.i_term + 1, |t| t.is_pada())
@@ -734,7 +742,7 @@ fn run_shatva_rules_at_char_index(sp: &mut ShaPrakriya) -> Option<()> {
                 sp.optional_try_shatva("8.3.76");
             } else if prev.is(U::vi) && dhatu.has_u("skanBu~") {
                 sp.try_shatva("8.3.77");
-            } else if ((prev.is_upasarga() && prev.has_antya(IN1)) || prev.has_u("prAdus"))
+            } else if ((prev.is_upasarga() && prev.has_antya(IN1)) || prev.has_u_in(&["prAdus", "prAdur"]))
                 && (dhatu.has_u("asa~") && dhatu.has_text("s"))
                 // yac-paraH
                 && sp

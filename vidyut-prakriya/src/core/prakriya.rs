@@ -4,7 +4,7 @@ Manages the derivation state.
 Users interested in understanding this module should start by reading the comments on the
 `Prakriya` struct, which manages a derivation from start to finish.
 */
-use crate::args::{Agama as A, Artha, TaddhitaArtha};
+use crate::args::{Agama as A, Artha, Linga, TaddhitaArtha};
 use crate::core::{PrakriyaTag, PrakriyaTag as PT, Tag, Term, TermView};
 use crate::sounds::Set;
 use enumset::{enum_set, EnumSet};
@@ -133,6 +133,10 @@ pub struct Step {
     rule: Rule,
     result: Vec<StepTerm>,
     taddhita_artha: Option<TaddhitaArtha>,
+    /// The pada tags (`Atmanepada`, `Parasmaipada`) that the prakriya has after this step.
+    pada: EnumSet<PrakriyaTag>,
+    /// Whether this step changed `pada`.
+    pada_changed: bool,
 }
 
 impl Step {
@@ -150,6 +154,18 @@ impl Step {
     /// The result of applying `rule`.
     pub fn result(&self) -> &[StepTerm] {
         &self.result
+    }
+
+    /// Whether this step decided the pada of the prakriya (it added `Atmanepada` or
+    /// `Parasmaipada`). Such a rule, such as 1.3.68 or 1.3.78, changes no term, so a display that
+    /// shows only the steps that change a term should also show this step.
+    pub fn pada_changed(&self) -> bool {
+        self.pada_changed
+    }
+
+    /// Whether this step changed any term or decided the pada of the prakriya.
+    pub fn any_changed(&self) -> bool {
+        self.pada_changed || self.result.iter().any(|t| t.was_changed())
     }
 }
 
@@ -405,6 +421,21 @@ impl Prakriya {
             }
         }
         ret
+    }
+
+    /// Returns the lingas that the derivation has assigned to its output, in the order puM, strI,
+    /// napuMsaka. The result is empty if no rule has set a linga, which means that the linga is
+    /// not known (as for most uṇādi words).
+    pub fn lingas(&self) -> Vec<Linga> {
+        [
+            (PT::Pum, Linga::Pum),
+            (PT::Stri, Linga::Stri),
+            (PT::Napumsaka, Linga::Napumsaka),
+        ]
+        .into_iter()
+        .filter(|(tag, _)| self.tags.contains(*tag))
+        .map(|(_, linga)| linga)
+        .collect()
     }
 
     /// Returns all the optional rules that were encountered during the derivation and whether
@@ -732,6 +763,23 @@ impl Prakriya {
             }
         }
         None
+    }
+
+    /// Returns the index of the dhatu that this prakriya derives.
+    ///
+    /// A krdanta can have an upapada that is itself a krdanta, such as `ko` in `kovida`. The
+    /// upapada is derived in this prakriya, and its dhatu keeps the `Dhatu` tag. But it ends at its
+    /// own `Sup` term, and the dhatu we derive starts after that term. (A `Sup` that has no dhatu
+    /// before it, or that is lupta, belongs to the base of a nama-dhatu and is not such a term.)
+    pub(crate) fn find_dhatu(&self) -> Option<usize> {
+        let i_last = self.find_last_with_tag(Tag::Dhatu)?;
+        let i_first = self.find_first_with_tag(Tag::Dhatu)?;
+        let start = self.terms[..i_last]
+            .iter()
+            .rposition(|t| t.has_tag(Tag::Sup) && !t.is_lupta())
+            .filter(|&i| i > i_first)
+            .map_or(i_first, |i| i + 1);
+        (start..=i_last).find(|&i| self.terms[i].has_tag(Tag::Dhatu))
     }
 
     /// Returns the index of the last `Term` that has the given tag or `None` if no such term
@@ -1372,6 +1420,17 @@ impl Prakriya {
             return;
         }
 
+        // Compare to the previous step (ignoring debug steps) to see whether this one decided the
+        // pada.
+        let pada = self.tags & enum_set!(PT::Atmanepada | PT::Parasmaipada);
+        let prev_pada = self
+            .history
+            .iter()
+            .rfind(|st| st.rule != Rule::Ashtadhyayi("    "))
+            .map(|st| st.pada)
+            .unwrap_or_default();
+        let pada_changed = pada != prev_pada;
+
         let mut result: Vec<StepTerm> = self
             .terms
             .iter()
@@ -1420,6 +1479,8 @@ impl Prakriya {
             taddhita_artha: None,
             rule: rule.into(),
             result,
+            pada,
+            pada_changed,
         })
     }
 
@@ -1501,6 +1562,8 @@ impl Prakriya {
                 joins: "",
                 is_agama: false,
             }],
+            pada: EnumSet::new(),
+            pada_changed: false,
         });
     }
 
@@ -1560,6 +1623,8 @@ mod samjna_tests {
             rule: Rule::Ashtadhyayi(rule),
             result,
             taddhita_artha: None,
+            pada: EnumSet::new(),
+            pada_changed: false,
         }
     }
 

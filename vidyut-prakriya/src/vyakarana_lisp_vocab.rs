@@ -1080,4 +1080,10 @@ pub(crate) const VOCAB: &[&str] = &[
     // the pratyayas and artha of 5.2.45 - 5.2.58 (appended later)
     "tamaw",
     "adhika",
+    // the artha of 5.2.94.1 (appended later)
+    "GunavacanaMatup",
+    "guRavacana-matup",
+    // stri arthas of 4.1.66 (appended later)
+    "manuzya-jAtiH",
+    "aprARi-jAtiH",
 ];
