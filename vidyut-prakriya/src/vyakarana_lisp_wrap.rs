@@ -6125,14 +6125,17 @@ mod tests {
         let SectionBody::Derivations(ds) = &r.blocks[0].sections[0].body else {
             panic!("expected derivations");
         };
-        let flagged: Vec<_> = ds[0]
-            .steps
-            .iter()
-            .filter(|s| s.code == "1.3.78")
-            .collect();
+        let flagged: Vec<_> = ds[0].steps.iter().filter(|s| s.code == "1.3.78").collect();
         assert_eq!(flagged.len(), 1);
         assert!(flagged[0].any_changed);
-        assert!(!ds[0].steps.iter().find(|s| s.code == "8.4.68").unwrap().any_changed);
+        assert!(
+            !ds[0]
+                .steps
+                .iter()
+                .find(|s| s.code == "8.4.68")
+                .unwrap()
+                .any_changed
+        );
     }
 
     #[test]
@@ -7450,6 +7453,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(non_snake_case)]
     fn a_strI_after_iyasun_shows_the_exception_to_1_2_48() {
         let steps = pada_steps(
             r"(samAsa bahuvrIhi
@@ -7465,6 +7469,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(non_snake_case)]
     fn a_strI_at_the_end_of_a_bahuvrihi_is_shortened_by_1_2_48() {
         // Without `kap` the wAp is shortened (bahukumAra). With `kap`, the samasa ends in `ka`, and
         // 1.2.48 does not apply (bahukumArAka).

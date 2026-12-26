@@ -611,7 +611,12 @@ fn pada_rules_count_as_changes() {
             for step in p.history() {
                 let code = step.rule().code();
                 if code.starts_with("1.3.") && matches!(code, "1.3.68" | "1.3.78") {
-                    ret.push((p.text(), code.to_string(), step.pada_changed(), step.any_changed()));
+                    ret.push((
+                        p.text(),
+                        code.to_string(),
+                        step.pada_changed(),
+                        step.any_changed(),
+                    ));
                 }
             }
         }

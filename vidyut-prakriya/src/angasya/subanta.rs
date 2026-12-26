@@ -917,7 +917,6 @@ pub fn run_before_stritva(p: &mut Prakriya) -> Option<()> {
         op::aadesha("7.1.75", p, i_anga, Aadesha::anaN);
     }
 
-
     // Adds Agamas for words like trayA-R-Am, sarve-z-Am, etc.
     {
         let anga = p.nyapu_pratipadika(i_anga)?;
