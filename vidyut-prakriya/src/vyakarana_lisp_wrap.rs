@@ -6969,6 +6969,14 @@ mod tests {
     }
 
     #[test]
+    fn sutra_8_4_65_does_not_leave_a_stale_index_after_its_deletion() {
+        // 8.4.65 deletes the `c` in `Y + c + C`; the loop must then continue from the `C`.
+        let mut forms = derived_forms("(sup (:prAtipadika cs) napuMsaka praTamA bahu)");
+        forms.sort();
+        assert_eq!(forms, vec!["YCi", "YcCi", "YcSi"]);
+    }
+
+    #[test]
     fn a_stri_stem_without_a_sup_takes_its_num() {
         // 7.1.81 and 7.1.80 do not need a sup.
         assert_eq!(
