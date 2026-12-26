@@ -313,6 +313,17 @@ pub struct WebCompletions {
     taddhita_artha_sutras: Vec<WebWordSutra>,
 }
 
+/// The antargana that the dhatupatha gives to one of its dhatus.
+#[derive(Serialize)]
+pub struct WebDhatuAntargana {
+    /// The code of the entry in the dhatupatha, such as `06.0136`.
+    code: String,
+    /// The name of the `Antargana` variant, such as `Kutadi`.
+    name: String,
+    /// The label that a Lisp expression uses, such as `kuwAdi`.
+    label: String,
+}
+
 /// A word that an expression takes, with the sutra that names it.
 #[derive(Serialize)]
 pub struct WebWordSutra {
@@ -770,6 +781,28 @@ impl Vidyut {
             }
             Err(_) => false,
         }
+    }
+
+    /// Returns the antargana of each dhatu in the loaded dhatupatha that has one, as a list of
+    /// `{ code, name, label }`. The list is empty if no dhatupatha is loaded.
+    #[allow(non_snake_case)]
+    pub fn dhatuAntarganas(&self) -> JsValue {
+        let borrowed = self.dhatupatha.borrow();
+        let list: Vec<WebDhatuAntargana> = match borrowed.as_ref() {
+            Some(d) => d
+                .iter()
+                .filter_map(|e| {
+                    let a = e.dhatu().antargana()?;
+                    Some(WebDhatuAntargana {
+                        code: e.code().to_string(),
+                        name: format!("{:?}", a),
+                        label: a.as_str().to_string(),
+                    })
+                })
+                .collect(),
+            None => Vec::new(),
+        };
+        serde_wasm_bindgen::to_value(&list).expect("wasm")
     }
 
     /// Returns the values that an expression accepts in its enum-valued slots (krts, taddhitas,

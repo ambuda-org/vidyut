@@ -240,6 +240,15 @@ export class Vidyut {
     }
 
     /**
+     * Returns the antargana that the loaded dhatupatha gives to each dhatu that has one, as a list
+     * of `{ code, name, label }`: the entry's code (`06.0136`), the name of the `Antargana`
+     * (`Kutadi`) and the label of a Lisp expression (`kuwAdi`).
+     */
+    dhatuAntarganas() {
+        return this.wasm.dhatuAntarganas();
+    }
+
+    /**
      * Returns the values that `evaluateLisp` accepts in its enum-valued slots, for an editor that
      * suggests them. All labels are SLP1 (the lakaras and prayogas are variant names).
      *

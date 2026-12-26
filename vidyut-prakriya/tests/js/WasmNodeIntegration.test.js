@@ -294,6 +294,18 @@ describe("Lisp expressions", () => {
     expect(r.error).toBeFalsy();
   });
 
+  it("lists the antargana that the dhatupatha gives each dhatu", () => {
+    const own = new Vidyut();
+    expect(own.dhatuAntarganas()).toEqual([]);
+    own.loadDhatupatha(
+      "code\tdhatu\tartha\n01.0001\tBU\tsattAyAm\n01.0867\tGawa~\\\tceSwAyAm\n06.0136\tku\\N\tSabde\n",
+    );
+    const list = own.dhatuAntarganas();
+    expect(list.find((x) => x.code === "06.0136")).toEqual({ code: "06.0136", name: "Kutadi", label: "kuwAdi" });
+    expect(list.find((x) => x.code === "01.0867")).toEqual({ code: "01.0867", name: "Ghatadi", label: "GawAdi" });
+    expect(list.find((x) => x.code === "01.0001")).toBeUndefined();
+  });
+
   it("encodes a Lisp expression and decodes it back, and refuses a changed string", () => {
     const text = "(krt (:dhatu (BU BvAdi)) tavya (artha Bhava))";
     const enc = vidyut.encodeLisp(text);

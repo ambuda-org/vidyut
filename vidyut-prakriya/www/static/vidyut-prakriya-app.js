@@ -63,23 +63,17 @@ function parseDhatus(vidyut, tsvText) {
         "10": Gana.Curadi,
     }
     let dhatus = [];
+    const antarganaByCode = new Map(vidyut.dhatuAntarganas().map((x) => [x.code, x]));
     tsvText.split(/\r?\n/).forEach((line) => {
         const [code, aupadeshika, artha] = line.split(/\t/);
         // Ignore TSV header, which is just the string "code".
         if (!!code && code !== 'code') {
             const [ganaCode, antarganaCode] = code.split(".");
             const gana = ganaMap[ganaCode];
-            let antargana = null;
-            if (antarganaCode) {
-                const codeNum = parseInt(antarganaCode);
-                if (ganaCode === "01" && codeNum >= 867 && codeNum <= 932) {
-                    antargana = Antargana.Ghatadi
-                } else if (ganaCode === "10") {
-                    if (codeNum >= 279 && codeNum <= 337) antargana = Antargana.Asvadiya;
-                    else if (codeNum >= 192 && codeNum <= 236) antargana = Antargana.Akusmiya;
-                    else if (codeNum >= 338 && codeNum <= 388) antargana = Antargana.Adhrshiya;
-                }
-            }
+            // The antargana comes from the Rust dhatupatha.
+            const found = antarganaByCode.get(code);
+            const antargana = found ? Antargana[found.name] : null;
+            const antarganaLabel = found ? found.label : null;
             let normalDhatu = "";
             if (aupadeshika !== "-") {
                 // TODO: more than 1? for now, just take the first.
@@ -94,6 +88,7 @@ function parseDhatus(vidyut, tsvText) {
                 normalDhatu,
                 gana,
                 antargana,
+                antarganaLabel,
                 artha
             });
         }
