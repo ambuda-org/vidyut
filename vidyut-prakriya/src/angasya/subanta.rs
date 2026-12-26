@@ -308,6 +308,10 @@ fn try_sup_adesha(p: &mut Prakriya, i_anga: usize, i_sup: usize) -> Option<()> {
 
 fn try_add_num_agama_to_anga(p: &mut Prakriya, i_anga: usize) -> Option<()> {
     let anga = p.get(i_anga)?;
+    if anga.has_tag(T::FlagNum) {
+        // A stem derived earlier without a sup (`gacCantI`) already has its num.
+        return None;
+    }
     let sup = p.get_if(i_anga + 1, |t| !t.is_lupta())?;
     let napum = p.has_tag(PT::Napumsaka);
 
@@ -980,7 +984,12 @@ fn run_after_bhasya(p: &mut Prakriya) -> Option<()> {
     }
 
     let i_anga = p.find_last_with_tag(T::Pratipadika)?;
-    let i_sup = p.find_next_where(i_anga, |t| t.is_sup())?;
+    let Some(i_sup) = p.find_next_where(i_anga, |t| t.is_sup()) else {
+        // A stem derived without a sup (e.g. `gacCantI`) still takes its num (7.1.80, 7.1.81),
+        // since that depends on the strI-pratyaya and not on a sup.
+        try_add_num_agama_to_anga(p, i_anga);
+        return Some(());
+    };
 
     try_misc_rules(p, i_anga, i_sup);
     try_dirgha_adesha_before_num_agama(p);

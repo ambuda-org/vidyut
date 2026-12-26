@@ -6951,6 +6951,18 @@ mod tests {
     }
 
     #[test]
+    fn a_stri_stem_without_a_sup_takes_its_num() {
+        // 7.1.81 and 7.1.80 do not need a sup.
+        assert_eq!(
+            derived_forms("(strI (:kft (:DAtu (ga\\mx~ BvAdi)) Satf~ (lakAra la~w)))"),
+            vec!["gacCantI"]
+        );
+        let mut forms = derived_forms("(strI (:kft (:DAtu (tuda~ tudAdi)) Satf~ (lakAra la~w)))");
+        forms.sort();
+        assert_eq!(forms, vec!["tudantI", "tudatI"]);
+    }
+
+    #[test]
     fn a_base_is_not_changed_again_by_rules_that_already_applied() {
         // 7.3.86 and 6.1.67 apply once, inside the base, not again once `su~` is added.
         assert_eq!(
