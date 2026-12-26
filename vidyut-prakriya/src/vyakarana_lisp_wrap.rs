@@ -6951,6 +6951,15 @@ mod tests {
     }
 
     #[test]
+    fn sutra_6_4_92_does_not_apply_again_once_the_ric_is_deleted() {
+        // `jYAp + aka` keeps its vrddhi after 6.4.51; `wAp` must not shorten it again.
+        assert_eq!(
+            derived_forms("(sup (:kft (:DAtu (jYapa~ curAdi)) Rvu~l) strI praTamA eka)"),
+            vec!["jYApikA"]
+        );
+    }
+
+    #[test]
     fn a_stri_stem_without_a_sup_takes_its_num() {
         // 7.1.81 and 7.1.80 do not need a sup.
         assert_eq!(

@@ -874,7 +874,10 @@ pub fn run_for_ni_at_index(p: &mut Prakriya, i_ni: usize) -> Option<()> {
     // 6.4.92 mitAM hrasvaH. This depends on the Ric alone, so it must run even if no pratyaya
     // follows the Ric yet (`jYap + Ric`); the pair is sealed once `prepare_dhatu` is done.
     // `kraTa~` is excluded: krATayati is by nipAtana (see below).
-    if p.get(i_dhatu)?.has_tag(T::mit) && !p.get(i_dhatu)?.has_u("kraTa~") {
+    if p.get(i_dhatu)?.has_tag(T::mit)
+        && !p.get(i_dhatu)?.has_u("kraTa~")
+        && !p.get(i_ni)?.is_empty()
+    {
         // Skip a dhatu that is already short, so that later passes do not log a step that changes
         // nothing.
         let is_long = p
