@@ -847,6 +847,33 @@ fn ends_in_sarvanama(anga: &TermView) -> bool {
         .is_some_and(|t| t.is_sarvanama())
 }
 
+/// Adds Agamas for words like trayA-R-Am, sarve-z-Am, etc.
+///
+/// This runs again after the strI-pratyaya is added, since only then can a stem such as `rAjan`
+/// be seen as a nadI (`rAjYInAm`). Once the Agama has joined `Am` into `nAm`, the `Am` check fails,
+/// so the Agama is not added twice.
+fn try_agamas_for_am(p: &mut Prakriya, i_anga: usize, i_v: usize) -> Option<()> {
+    let anga = p.nyapu_pratipadika(i_anga)?;
+    let sup = p.get(i_v)?;
+
+    // Check for `Bahuvacana` explicitly to exclude the `Am`-adesha for mAlAyAm, etc.
+    if sup.has_text("Am") && sup.has_tag(T::Bahuvacana) {
+        if ends_in_sarvanama(&anga) {
+            // sarvezAm, ...
+            op::add_agama("7.1.52", p, i_v, A::suw);
+        } else if anga.has_tag(T::zaw) || anga.last().has_u("catur") {
+            // zaRRAm, katInAm, ...
+            //
+            // 7.1.55 is later than 7.1.54 and so wins for a short zaw-stem such as `kati`.
+            op::add_agama("7.1.55", p, i_v, A::nuw);
+        } else if anga.is_hrasva() || anga.has_tag(T::Nadi) || anga.last().is_aap_pratyaya() {
+            // vfkzARAm, ...
+            op::add_agama("7.1.54", p, i_v, A::nuw);
+        }
+    }
+    Some(())
+}
+
 pub fn run_before_stritva(p: &mut Prakriya) -> Option<()> {
     try_agamas_for_aluk_members(p);
 
@@ -918,31 +945,18 @@ pub fn run_before_stritva(p: &mut Prakriya) -> Option<()> {
         op::aadesha("7.1.75", p, i_anga, Aadesha::anaN);
     }
 
-    // Adds Agamas for words like trayA-R-Am, sarve-z-Am, etc.
-    {
-        let anga = p.nyapu_pratipadika(i_anga)?;
-        let sup = p.get(i_v)?;
-
-        // Check for `Bahuvacana` explicitly to exclude the `Am`-adesha for mAlAyAm, etc.
-        if sup.has_text("Am") && sup.has_tag(T::Bahuvacana) {
-            if ends_in_sarvanama(&anga) {
-                // sarvezAm, ...
-                op::add_agama("7.1.52", p, i_v, A::suw);
-            } else if anga.has_tag(T::zaw) || anga.last().has_u("catur") {
-                // zaRRAm, katInAm, ...
-                //
-                // 7.1.55 is later than 7.1.54 and so wins for a short zaw-stem such as `kati`.
-                op::add_agama("7.1.55", p, i_v, A::nuw);
-            } else if anga.is_hrasva() || anga.has_tag(T::Nadi) || anga.last().is_aap_pratyaya() {
-                // vfkzARAm, ...
-                op::add_agama("7.1.54", p, i_v, A::nuw);
-            }
-        }
-    }
+    try_agamas_for_am(p, i_anga, i_v);
 
     try_anga_adesha_before_vibhakti_changes(p, i_anga, i_v);
 
     Some(())
+}
+
+/// Runs the rules that depend on the strI-pratyaya that `stritva::run` has just added.
+pub fn run_after_stritva(p: &mut Prakriya) -> Option<()> {
+    let i_anga = p.find_last_where(|t| t.is_pratipadika_or_nyapu())?;
+    let i_v = p.find_next_where(i_anga, |t| t.is_vibhakti())?;
+    try_agamas_for_am(p, i_anga, i_v)
 }
 
 /// Applies various rules before the "bhasya" section in 6.4.

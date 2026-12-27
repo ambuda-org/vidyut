@@ -6977,6 +6977,22 @@ mod tests {
     }
 
     #[test]
+    fn a_stem_that_becomes_a_nadi_takes_nuw_before_am() {
+        // 7.1.54 is checked again once the strI-pratyaya is added (`rAjan` + `NIp`).
+        let mut a = derived_forms("(sup (:strI (:prAtipadika rAjan)) strI zazWI bahu)");
+        let mut b = derived_forms("(sup (:prAtipadika rAjan) strI zazWI bahu)");
+        a.sort();
+        b.sort();
+        assert_eq!(a, vec!["rAjYInAm"]);
+        assert_eq!(a, b);
+        // `nuw` is not added twice for a stem that already had it.
+        assert_eq!(
+            derived_forms("(sup (:prAtipadika kalyARa) strI zazWI bahu)").len(),
+            2
+        );
+    }
+
+    #[test]
     fn a_stri_stem_without_a_sup_takes_its_num() {
         // 7.1.81 and 7.1.80 do not need a sup.
         assert_eq!(

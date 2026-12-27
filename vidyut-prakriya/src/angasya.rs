@@ -595,6 +595,10 @@ pub fn run_before_stritva(p: &mut Prakriya) -> Option<()> {
     Some(())
 }
 
+pub fn run_after_stritva(p: &mut Prakriya) -> Option<()> {
+    subanta::run_after_stritva(p)
+}
+
 /// Runs rules that can introduce an `Iw`-agama. (7.3.93 - 7.3.99)
 ///
 /// Example: bru -> bravIti

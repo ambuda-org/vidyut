@@ -896,6 +896,7 @@ fn run_main_rules(p: &mut Prakriya, dhatu_args: Option<&Dhatu>, args: MainArgs) 
         // - ada must be in place before running stritva (4.1.4)
         angasya::run_before_stritva(p);
         stritva::run(p);
+        angasya::run_after_stritva(p);
     }
 
     angasya::maybe_do_jha_adesha(p);
