@@ -221,6 +221,11 @@ fn detect_latin(input: &str) -> Option<Scheme> {
         matches!(c, 'ē' | 'ō' | COMBINING_RING | 'ṁ' | 'ẖ' | 'ḫ')
     }
 
+    /// `x` and `X` are consonants in WX, but vowels in SLP1. So before a vowel, they indicate WX.
+    fn is_wx_bigram(bigram: &[u8]) -> bool {
+        matches!(bigram, [b'x' | b'X', next] if b"aAiIuUqQeEoO".contains(next))
+    }
+
     use Scheme::*;
     if input.chars().all(|x| x.is_ascii()) {
         const ITRANS_ONLY_TRIGRAMS: &[&[u8]] = &[b"chh", b"RRi", b"RRI", b"LLi", b"LLI"];
@@ -232,6 +237,16 @@ fn detect_latin(input: &str) -> Option<Scheme> {
             b"IR", b"uR", b"UR", b"eR", b"oR",
         ];
         const VELTHUIS_ONLY_BIGRAMS: &[&[u8]] = &[b"\"n", b"~s"];
+
+        // Most of the letters that indicate SLP1 are also used in WX, so check the entire text for
+        // WX before choosing SLP1.
+        let slp1_or_wx = || {
+            if input.as_bytes().windows(2).any(is_wx_bigram) {
+                Some(Wx)
+            } else {
+                Some(Slp1)
+            }
+        };
 
         for (i, c) in input.char_indices() {
             // Trigrams
@@ -254,33 +269,18 @@ fn detect_latin(input: &str) -> Option<Scheme> {
                 if ITRANS_ONLY_BIGRAMS.contains(&bigram) {
                     return Some(Itrans);
                 } else if SLP1_ONLY_BIGRAMS.contains(&bigram) {
-                    return Some(Slp1);
+                    return slp1_or_wx();
                 } else if VELTHUIS_ONLY_BIGRAMS.contains(&bigram)
                     || bigram[0] == b'.' && b"mhnrltds".contains(&bigram[1])
                 {
                     return Some(Velthuis);
-                } else if matches!(bigram[0], b'x' | b'X')
-                    && matches!(
-                        bigram[1],
-                        b'a' | b'A'
-                            | b'i'
-                            | b'I'
-                            | b'u'
-                            | b'U'
-                            | b'q'
-                            | b'Q'
-                            | b'e'
-                            | b'E'
-                            | b'o'
-                            | b'O'
-                    )
-                {
+                } else if is_wx_bigram(bigram) {
                     return Some(Wx);
                 }
             }
 
             if "fFxXEOCYwWqQPB".contains(c) {
-                return Some(Slp1);
+                return slp1_or_wx();
             }
         }
 
@@ -411,7 +411,17 @@ mod tests {
                 "yudDa",
             ],
         ),
-        (Wx, &["xeva", "Xarma"]),
+        (
+            Wx,
+            &[
+                "xeva",
+                "Xarma",
+                // SLP1 letters or bigrams before the first `x` or `X`
+                "namaskqwya xevIM",
+                "puruRaH xeva",
+                "wawo jayamuxIrayew",
+            ],
+        ),
         (
             Velthuis,
             &[
