@@ -6993,6 +6993,19 @@ mod tests {
     }
 
     #[test]
+    fn a_kvip_stem_is_not_shortened_by_7_3_80_before_a_sit_sup() {
+        // 7.3.80 is for a dhatu before a `Sit` pratyaya, not for the sup `Sas`.
+        assert_eq!(
+            derived_forms("(sup (:kft (:DAtu (pUY kryAdi)) kvip) puM dvitIyA bahu)"),
+            vec!["puvaH"]
+        );
+        assert_eq!(
+            derived_forms("(sup (:kft (:DAtu (lUY kryAdi)) kvip) puM tftIyA eka)"),
+            vec!["luvA"]
+        );
+    }
+
+    #[test]
     fn a_stri_stem_without_a_sup_takes_its_num() {
         // 7.1.81 and 7.1.80 do not need a sup.
         assert_eq!(
