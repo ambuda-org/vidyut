@@ -1166,7 +1166,9 @@ fn try_pu_adi_hrasva(p: &mut Prakriya) {
     option_block(p, |p| {
         let i = p.find_last_with_tag(T::Dhatu)?;
         let i_n = p.next_not_empty(i)?;
-        let _n = p.get_if(i_n, |t| t.has_tag(T::Sit))?;
+        // A sup with `S` as an it-letter (`Sas`) does not count: a kvip-anta stem is no longer a
+        // dhatu before it.
+        let _n = p.get_if(i_n, |t| t.has_tag(T::Sit) && !t.is_sup())?;
 
         let anga = p.get(i)?;
         if anga.has_gana(Kryadi) && anga.has_u_in(gana::PU_ADI) {
