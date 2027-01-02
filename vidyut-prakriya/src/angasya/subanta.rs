@@ -651,6 +651,14 @@ fn try_anga_adesha_after_vibhakti_changes(p: &mut Prakriya) -> Option<()> {
                 t.find_and_replace_text("asm", "ma");
             });
         }
+    } else if anga.has_u("idam")
+        && p.has_tag(PT::Napumsaka)
+        && anga.has_tag(T::FlagNum)
+        && anga.has_antya('n')
+        && sup.last().has_tag_in(&[T::V1, T::V2])
+    {
+        // imAni: 7.1.72 has already added num in the neuter plural.
+        p.run_at("7.2.109", i, |t| t.find_and_replace_text("d", "m"));
     } else if anga.has_u("idam") && anga.has_antya('a') {
         if sup.last().has_tag_in(&[T::V1, T::V2]) {
             // imam

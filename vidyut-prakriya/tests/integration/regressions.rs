@@ -1095,3 +1095,16 @@ fn namadhatu_of_a_krdanta_with_a_pada_or_no_derivation() {
     let pacya = Pratipadika::from(krdanta(&[], &d("qupa\\ca~^z", Bhvadi), Krt::yat));
     assert_has_tip(&[], &kyac(pacya), Lat, &[]);
 }
+
+#[test]
+fn idam_neuter_plural() {
+    // 7.2.109 applies even after 7.1.72 has added num.
+    assert_has_sup_1p("idam", Napumsaka, &["imAni"]);
+    assert_has_sup_2p("idam", Napumsaka, &["imAni"]);
+
+    assert_has_sup_1s("idam", Napumsaka, &["idam"]);
+    assert_has_sup_1d("idam", Napumsaka, &["ime"]);
+    assert_has_sup_2d("idam", Napumsaka, &["ime"]);
+    assert_has_sup_3p("idam", Napumsaka, &["eBiH"]);
+    assert_has_sup_7p("idam", Napumsaka, &["ezu"]);
+}
