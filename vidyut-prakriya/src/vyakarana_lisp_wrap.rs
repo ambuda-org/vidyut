@@ -7018,6 +7018,18 @@ mod tests {
     }
 
     #[test]
+    fn sutra_7_2_109_applies_before_the_num_of_a_napumsaka_plural() {
+        for vibhakti in ["praTamA", "dvitIyA"] {
+            let expr = format!("(sup (:prAtipadika idam) napuMsaka {} bahu)", vibhakti);
+            assert_eq!(derived_forms(&expr), vec!["imAni"], "{}", vibhakti);
+        }
+        assert_eq!(
+            derived_forms("(sup (:prAtipadika idam) napuMsaka praTamA dvi)"),
+            vec!["ime"]
+        );
+    }
+
+    #[test]
     fn a_stri_stem_without_a_sup_takes_its_num() {
         // 7.1.81 and 7.1.80 do not need a sup.
         assert_eq!(
