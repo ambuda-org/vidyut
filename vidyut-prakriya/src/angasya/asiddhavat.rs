@@ -1197,6 +1197,15 @@ fn try_bhasya_for_index(p: &mut Prakriya, i: usize) -> Option<()> {
                 p.set(i-1, op::text("us"));
             } else {
                 p.set(i, op::text("us"));
+                // `us` is ajAdi and kit, so 6.4.98 now applies although it could not before, when
+                // the pratyaya was `vas` (jagmuzaH, jaGnuzaH).
+                if let Some(i_d) = p.find_prev_where(i, |t| !t.is_empty() && !t.is_abhyasa()) {
+                    if p.has(i_d, |t| {
+                        t.is_dhatu() && t.has_text_in(&["gam", "han", "Gan", "jan", "Kan", "Gas"])
+                    }) {
+                        p.run_at("6.4.98", i_d, op::upadha_lopa);
+                    }
+                }
             }
         });
     } else if i > 0 && p.has(i - 1, |t| t.has_text("vAh")) && p.has(i, |t| t.is(K::Rvi)) {
