@@ -7006,6 +7006,30 @@ mod tests {
     }
 
     #[test]
+    fn sutra_6_4_98_applies_once_vas_becomes_us() {
+        // Without the optional iw-Agama, 6.4.98 cannot apply to `gam + vas`. It can once 6.4.131
+        // makes the pratyaya `us`.
+        for (dhatu, expected) in [("ga\\mx~ BvAdi", "jagmuzaH"), ("ha\\na~ adAdi", "jaGnuzaH")] {
+            let expr = format!("(sup (:kft (:DAtu ({})) kvasu) puM dvitIyA bahu)", dhatu);
+            let mut forms = derived_forms(&expr);
+            forms.dedup();
+            assert_eq!(forms, vec![expected], "{}", dhatu);
+        }
+    }
+
+    #[test]
+    fn sutra_7_2_109_applies_before_the_num_of_a_napumsaka_plural() {
+        for vibhakti in ["praTamA", "dvitIyA"] {
+            let expr = format!("(sup (:prAtipadika idam) napuMsaka {} bahu)", vibhakti);
+            assert_eq!(derived_forms(&expr), vec!["imAni"], "{}", vibhakti);
+        }
+        assert_eq!(
+            derived_forms("(sup (:prAtipadika idam) napuMsaka praTamA dvi)"),
+            vec!["ime"]
+        );
+    }
+
+    #[test]
     fn a_stri_stem_without_a_sup_takes_its_num() {
         // 7.1.81 and 7.1.80 do not need a sup.
         assert_eq!(

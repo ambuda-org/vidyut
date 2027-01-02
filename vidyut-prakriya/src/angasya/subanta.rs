@@ -653,8 +653,7 @@ fn try_anga_adesha_after_vibhakti_changes(p: &mut Prakriya) -> Option<()> {
         }
     } else if anga.has_u("idam") && anga.has_antya('a') {
         if sup.last().has_tag_in(&[T::V1, T::V2]) {
-            // imam
-            p.run_at("7.2.109", i, |t| t.set_text("ima"));
+            // imam. This is `try_ima_for_idam`, which runs before the num-Agama.
         } else {
             // Other vibhaktis
             if sup.has_adi(HAL) {
@@ -952,6 +951,26 @@ pub fn run_before_stritva(p: &mut Prakriya) -> Option<()> {
     Some(())
 }
 
+/// Changes `idam` to `ima` before a prathama or dvitiya sup. (7.2.109)
+///
+/// This runs before the num-Agama of a napumsaka stem, which would otherwise make the anga end in
+/// `n` (imAni).
+fn try_ima_for_idam(p: &mut Prakriya) -> Option<()> {
+    let i = p.find_last_with_tag(T::Pratipadika)?;
+    let i_sup = p.find_next_where(i, |t| !t.is_nyap_pratyaya())?;
+
+    let anga = p.get(i)?;
+    let sup = p.pratyaya(i_sup)?;
+    if !sup.last().has_tag(T::Sup) || sup.last().is_lupta() {
+        return None;
+    }
+
+    if anga.has_u("idam") && anga.has_antya('a') && sup.last().has_tag_in(&[T::V1, T::V2]) {
+        p.run_at("7.2.109", i, |t| t.set_text("ima"));
+    }
+    Some(())
+}
+
 /// Runs the rules that depend on the strI-pratyaya that `stritva::run` has just added.
 pub fn run_after_stritva(p: &mut Prakriya) -> Option<()> {
     let i_anga = p.find_last_where(|t| t.is_pratipadika_or_nyapu())?;
@@ -1005,6 +1024,7 @@ fn run_after_bhasya(p: &mut Prakriya) -> Option<()> {
         return Some(());
     };
 
+    try_ima_for_idam(p);
     try_misc_rules(p, i_anga, i_sup);
     try_dirgha_adesha_before_num_agama(p);
     try_add_num_agama_to_anga(p, i_anga);
